@@ -1,0 +1,623 @@
+'use client';
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { gameAudio } from '@/game/audio';
+import { CHARACTERS, DifficultyId, PERM_UPGRADES, PermUpgradeId, WEAPONS, WeaponId } from '@/game/data';
+import { Enemy, Pickup, Player } from '@/game/entities';
+import {
+  buildUpgradePool,
+  createInitialEngineState,
+  spawnEnemy,
+  spawnScatteredItems,
+  updateEngine,
+} from '@/game/engine';
+import { renderGame } from '@/game/renderer';
+import { getDefaultMeta, loadHighScore, loadMeta, saveHighScoreIfBetter, saveMeta } from '@/game/storage';
+import {
+  ChestReward,
+  EngineState,
+  GameState,
+  getUpgradeCost,
+  HighScore,
+  HudSnapshot,
+  MetaProgress,
+  UpgradeChoice,
+} from '@/game/types';
+import { Hud } from './Hud';
+import { MainMenu } from './MainMenu';
+import { ChestModal, GameOverModal, LevelUpModal, PauseModal } from './Modals';
+
+export default function SurvivorGame() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [gameState, setGameState] = useState<GameState>('menu');
+  const [selectedCharId, setSelectedCharId] = useState<string>('kael');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyId>('normal');
+  const [highScore, setHighScore] = useState<HighScore | null>(null);
+  const [meta, setMeta] = useState<MetaProgress>(getDefaultMeta);
+  const metaRef = useRef<MetaProgress>(meta);
+  metaRef.current = meta;
+  const [unlockToast, setUnlockToast] = useState<string | null>(null);
+  const unlockToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [isTouch, setIsTouch] = useState(false);
+  const [upgradeChoices, setUpgradeChoices] = useState<UpgradeChoice[]>([]);
+  const [chestReward, setChestReward] = useState<ChestReward | null>(null);
+  const [devMode, setDevMode] = useState(false);
+  const [godMode, setGodMode] = useState(false);
+
+  const [hud, setHud] = useState<HudSnapshot>({
+    charName: 'Kael, o Andarilho',
+    charIcon: '⚔️',
+    hp: 100,
+    maxHp: 100,
+    damageMult: 1,
+    cooldownMult: 1,
+    speed: 205,
+    pickupRadius: 85,
+    level: 1,
+    xpPercent: 0,
+    elapsed: 0,
+    kills: 0,
+    gold: 0,
+    weapons: [],
+    passives: [],
+    boss: null,
+    difficulty: 'normal',
+  });
+
+  const engRef = useRef<EngineState>(createInitialEngineState());
+
+  const clearInputs = useCallback(() => {
+    const eng = engRef.current;
+    eng.keys = {};
+    eng.joyVec = { x: 0, y: 0, active: false };
+  }, []);
+
+  const syncHud = useCallback((activeBoss: Enemy | null = null) => {
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p) return;
+    setHud({
+      charName: p.charDef.name,
+      charIcon: p.charDef.icon,
+      hp: Math.max(0, Math.ceil(p.hp)),
+      maxHp: p.maxHp,
+      damageMult: p.damageMult,
+      cooldownMult: p.cooldownMult,
+      speed: Math.round(p.speed),
+      pickupRadius: Math.round(p.pickupRadius),
+      level: p.level,
+      xpPercent: Math.min(100, (p.xp / p.xpToNext) * 100),
+      elapsed: eng.elapsed,
+      kills: p.kills,
+      gold: p.gold,
+      weapons: Object.entries(p.weapons).map(([id, w]) => ({
+        id: id as WeaponId,
+        level: w.level,
+        damageDealt: w.damageDealt,
+        evolved: w.evolved,
+      })),
+      passives: Object.entries(p.passives).map(([id, level]) => ({
+        id: id as HudSnapshot['passives'][number]['id'],
+        level: level || 1,
+      })),
+      boss: activeBoss
+        ? {
+            name: activeBoss.type.name,
+            hpPercent: Math.max(0, (activeBoss.hp / activeBoss.maxHp) * 100),
+          }
+        : null,
+      difficulty: eng.difficulty,
+    });
+  }, []);
+
+  const grantUnlock = useCallback(
+    (opts: { charId?: string; weaponId?: WeaponId; label: string }) => {
+      const current = metaRef.current;
+      let changed = false;
+      let nextChars = current.unlockedChars;
+      let nextWeapons = current.unlockedWeapons;
+
+      if (opts.charId && !current.unlockedChars.includes(opts.charId)) {
+        nextChars = [...current.unlockedChars, opts.charId];
+        changed = true;
+      }
+      if (opts.weaponId && !current.unlockedWeapons.includes(opts.weaponId)) {
+        nextWeapons = [...current.unlockedWeapons, opts.weaponId];
+        changed = true;
+      }
+
+      if (changed) {
+        const updated: MetaProgress = { ...current, unlockedChars: nextChars, unlockedWeapons: nextWeapons };
+        metaRef.current = updated;
+        setMeta(updated);
+        saveMeta(updated);
+        setUnlockToast(opts.label);
+        if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
+        unlockToastTimerRef.current = setTimeout(() => setUnlockToast(null), 4000);
+        gameAudio.playChest();
+      }
+    },
+    []
+  );
+
+  const startGame = useCallback(
+    (charId: string, diffId: DifficultyId) => {
+      gameAudio.init();
+      const charDef = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
+      const fresh = createInitialEngineState(diffId);
+      fresh.state = 'playing';
+      fresh.godMode = godMode;
+      fresh.player = new Player(charDef, metaRef.current.permUpgrades);
+      engRef.current = fresh;
+
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+      for (let i = 0; i < 4; i++) {
+        spawnEnemy(fresh, viewW, viewH);
+      }
+      spawnScatteredItems(fresh, 14, 180, 760);
+
+      clearInputs();
+      setUpgradeChoices([]);
+      setGameState('playing');
+      syncHud(null);
+    },
+    [clearInputs, godMode, syncHud]
+  );
+
+  const togglePause = useCallback(() => {
+    const eng = engRef.current;
+    if (eng.state === 'playing') {
+      eng.state = 'paused';
+      clearInputs();
+      setGameState('paused');
+      syncHud(null);
+    } else if (eng.state === 'paused') {
+      eng.state = 'playing';
+      clearInputs();
+      setGameState('playing');
+      syncHud(null);
+    }
+  }, [clearInputs, syncHud]);
+
+  const backToMenu = useCallback(() => {
+    engRef.current.state = 'menu';
+    clearInputs();
+    setGameState('menu');
+  }, [clearInputs]);
+
+  const applyUpgradeChoice = useCallback(
+    (index: number) => {
+      const eng = engRef.current;
+      const p = eng.player;
+      const choice = eng.upgradeChoices[index];
+      if (!p || !choice) return;
+
+      if (choice.kind === 'weapon') {
+        const wId = choice.id as WeaponId;
+        if (choice.isEvolution) {
+          p.evolveWeapon(wId);
+          gameAudio.playChest();
+        } else {
+          p.addWeapon(wId);
+        }
+      } else {
+        p.addPassive(choice.id as HudSnapshot['passives'][number]['id']);
+      }
+
+      eng.state = 'playing';
+      clearInputs();
+      setGameState('playing');
+      syncHud(null);
+    },
+    [clearInputs, godMode, syncHud]
+  );
+
+  const handleToggleMute = useCallback(() => {
+    setMuted(gameAudio.toggleMute());
+  }, []);
+
+  const handleJoystickMove = useCallback((x: number, y: number, active: boolean) => {
+    engRef.current.joyVec = { x, y, active };
+  }, []);
+
+  const buyPermUpgrade = useCallback((id: PermUpgradeId) => {
+    gameAudio.init();
+    const def = PERM_UPGRADES.find((u) => u.id === id);
+    if (!def) return;
+    const current = metaRef.current;
+    const lvl = current.permUpgrades[id] || 0;
+    if (lvl >= def.maxLevel) return;
+    const cost = getUpgradeCost(def.baseCost, def.costStep, lvl);
+    if (current.totalGold < cost) return;
+
+    const updated: MetaProgress = {
+      ...current,
+      totalGold: current.totalGold - cost,
+      permUpgrades: { ...current.permUpgrades, [id]: lvl + 1 },
+    };
+    metaRef.current = updated;
+    setMeta(updated);
+    saveMeta(updated);
+    gameAudio.playLevelUp();
+  }, []);
+
+  const refundAllPermUpgrades = useCallback(() => {
+    gameAudio.init();
+    const current = metaRef.current;
+    let refunded = 0;
+    for (const [id, lvl] of Object.entries(current.permUpgrades) as Array<[PermUpgradeId, number]>) {
+      const def = PERM_UPGRADES.find((u) => u.id === id);
+      if (!def || !lvl) continue;
+      for (let i = 0; i < lvl; i++) {
+        refunded += getUpgradeCost(def.baseCost, def.costStep, i);
+      }
+    }
+    if (refunded === 0) return;
+
+    const updated: MetaProgress = {
+      ...current,
+      totalGold: current.totalGold + refunded,
+      permUpgrades: {},
+    };
+    metaRef.current = updated;
+    setMeta(updated);
+    saveMeta(updated);
+    gameAudio.playChest();
+  }, []);
+
+  const toggleDevMode = useCallback(() => {
+    setDevMode((prev) => !prev);
+  }, []);
+
+  const devUnlockAll = useCallback(() => {
+    const updated: MetaProgress = {
+      ...metaRef.current,
+      unlockedChars: CHARACTERS.map((c) => c.id),
+      unlockedWeapons: Object.keys(WEAPONS) as WeaponId[],
+    };
+    metaRef.current = updated;
+    setMeta(updated);
+    saveMeta(updated);
+    gameAudio.playChest();
+  }, []);
+
+  const devAddGold = useCallback(() => {
+    const updated: MetaProgress = {
+      ...metaRef.current,
+      totalGold: metaRef.current.totalGold + 5000,
+    };
+    metaRef.current = updated;
+    setMeta(updated);
+    saveMeta(updated);
+    gameAudio.playGem();
+  }, []);
+
+  const devResetMeta = useCallback(() => {
+    const fresh = getDefaultMeta();
+    metaRef.current = fresh;
+    setMeta(fresh);
+    saveMeta(fresh);
+    setSelectedCharId('kael');
+  }, []);
+
+  const devLevelUp = useCallback(() => {
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p || eng.state !== 'playing') return;
+    const pool = buildUpgradePool(eng, metaRef.current.unlockedWeapons);
+    if (pool.length === 0) return;
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    eng.upgradeChoices = shuffled;
+    eng.state = 'levelup';
+    clearInputs();
+    setUpgradeChoices(shuffled);
+    setGameState('levelup');
+  }, [clearInputs]);
+
+  const devEvolveAll = useCallback(() => {
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p) return;
+    for (const id of Object.keys(p.weapons) as WeaponId[]) {
+      p.evolveWeapon(id);
+    }
+    gameAudio.playChest();
+    syncHud(null);
+  }, [syncHud]);
+
+  const collectChestModal = useCallback(() => {
+    const p = engRef.current.player;
+    if (p && chestReward) {
+      p.hp = Math.min(p.maxHp, p.hp + chestReward.heal);
+      p.gold += chestReward.gold;
+      if (chestReward.kind === 'weapon' && chestReward.itemId) {
+        if (chestReward.isEvolution) {
+          p.evolveWeapon(chestReward.itemId as WeaponId);
+        } else {
+          p.addWeapon(chestReward.itemId as WeaponId);
+        }
+      } else if (chestReward.kind === 'passive' && chestReward.itemId) {
+        p.addPassive(chestReward.itemId as HudSnapshot['passives'][number]['id']);
+      }
+      gameAudio.playLevelUp();
+    }
+    setChestReward(null);
+    engRef.current.state = 'playing';
+    clearInputs();
+    setGameState('playing');
+    syncHud(null);
+  }, [chestReward, clearInputs, syncHud]);
+
+  const skipChestModal = useCallback(() => {
+    setChestReward(null);
+    engRef.current.state = 'playing';
+    clearInputs();
+    setGameState('playing');
+    syncHud(null);
+  }, [clearInputs, syncHud]);
+
+  const devSpawnBoss = useCallback(() => {
+    const eng = engRef.current;
+    if (!eng.player) return;
+    eng.bossCount++;
+    const bossOrder = ['boss_vampire', 'boss_necromancer', 'boss_golem', 'boss_dragon'] as const;
+    const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
+    const boss = spawnEnemy(eng, window.innerWidth, window.innerHeight, bossType);
+    eng.bannerText = `🛠️ DEV: ${boss.type.name}`;
+    eng.bannerTimer = 2.0;
+    syncHud(boss);
+  }, [syncHud]);
+
+  const devSpawnChest = useCallback(() => {
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p) return;
+    eng.pickups.push(new Pickup(p.x + 70, p.y, 'chest', 1));
+  }, []);
+
+  const devAdvanceWave = useCallback(() => {
+    const eng = engRef.current;
+    eng.elapsed += 30;
+    syncHud(null);
+  }, [syncHud]);
+
+  const devHealFull = useCallback(() => {
+    const eng = engRef.current;
+    if (!eng.player) return;
+    eng.player.hp = eng.player.maxHp;
+    syncHud(null);
+  }, [syncHud]);
+
+  const devToggleGodMode = useCallback(() => {
+    setGodMode((prev) => {
+      const next = !prev;
+      engRef.current.godMode = next;
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    setHighScore(loadHighScore());
+    const loadedMeta = loadMeta();
+    metaRef.current = loadedMeta;
+    setMeta(loadedMeta);
+    setIsTouch('ontouchstart' in window || navigator.maxTouchPoints > 0);
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const handleResize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = `${window.innerWidth}px`;
+      canvas.style.height = `${window.innerHeight}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'F9') {
+        e.preventDefault();
+        toggleDevMode();
+        return;
+      }
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        clearInputs();
+        return;
+      }
+      const eng = engRef.current;
+      if (eng.state === 'playing') {
+        eng.keys[e.code] = true;
+      }
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (eng.state === 'playing' || eng.state === 'paused') {
+          togglePause();
+        }
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const keys = engRef.current.keys;
+      delete keys[e.code];
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') {
+        delete keys['KeyW'];
+        delete keys['ArrowUp'];
+      } else if (k === 's' || e.key === 'ArrowDown') {
+        delete keys['KeyS'];
+        delete keys['ArrowDown'];
+      } else if (k === 'a' || e.key === 'ArrowLeft') {
+        delete keys['KeyA'];
+        delete keys['ArrowLeft'];
+      } else if (k === 'd' || e.key === 'ArrowRight') {
+        delete keys['KeyD'];
+        delete keys['ArrowRight'];
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) clearInputs();
+    };
+
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    window.addEventListener('keyup', handleKeyUp, { capture: true });
+    window.addEventListener('blur', clearInputs);
+    window.addEventListener('focus', clearInputs);
+    window.addEventListener('contextmenu', clearInputs);
+    window.addEventListener('pagehide', clearInputs);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    let lastTime = performance.now();
+    let rafId = 0;
+
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const eng = engRef.current;
+      const viewW = window.innerWidth;
+      const viewH = window.innerHeight;
+
+      if (eng.state === 'playing') {
+        updateEngine(eng, dt, viewW, viewH, {
+          unlockedWeapons: metaRef.current.unlockedWeapons,
+          onUnlock: grantUnlock,
+          onClearInputs: clearInputs,
+          onSyncHud: syncHud,
+          onLevelUp: (choices) => {
+            setUpgradeChoices(choices);
+            setGameState('levelup');
+          },
+          onChestOpen: (reward) => {
+            setChestReward(reward);
+            setGameState('chest');
+          },
+          onGameOver: (elapsed, kills, level, gold) => {
+            setHighScore(saveHighScoreIfBetter(elapsed, kills, level));
+            if (gold > 0) {
+              const updated: MetaProgress = {
+                ...metaRef.current,
+                totalGold: metaRef.current.totalGold + gold,
+              };
+              metaRef.current = updated;
+              setMeta(updated);
+              saveMeta(updated);
+            }
+            syncHud(null);
+            setGameState('gameover');
+          },
+        });
+      }
+
+      renderGame(ctx, canvas, eng);
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('keydown', handleKeyDown, { capture: true });
+      window.removeEventListener('keyup', handleKeyUp, { capture: true });
+      window.removeEventListener('blur', clearInputs);
+      window.removeEventListener('focus', clearInputs);
+      window.removeEventListener('contextmenu', clearInputs);
+      window.removeEventListener('pagehide', clearInputs);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [clearInputs, grantUnlock, syncHud, toggleDevMode, togglePause]);
+
+  return (
+    <div className="relative w-screen h-screen overflow-hidden bg-[#0a0a12] text-slate-100 select-none font-sans">
+      <canvas ref={canvasRef} className="block w-full h-full" />
+
+      {unlockToast && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-5 py-2.5 rounded-xl bg-amber-500/95 text-slate-950 font-black text-sm shadow-2xl border border-amber-200/70 animate-bounce">
+          🔓 DESBLOQUEADO: {unlockToast}
+        </div>
+      )}
+
+      {gameState !== 'menu' && (
+        <Hud
+          hud={hud}
+          muted={muted}
+          isTouch={isTouch}
+          onToggleMute={handleToggleMute}
+          onTogglePause={togglePause}
+          onJoystickMove={handleJoystickMove}
+        />
+      )}
+
+      {gameState === 'menu' && (
+        <MainMenu
+          selectedCharId={selectedCharId}
+          onSelectChar={setSelectedCharId}
+          selectedDifficulty={selectedDifficulty}
+          onSelectDifficulty={setSelectedDifficulty}
+          meta={meta}
+          highScore={highScore}
+          onStartGame={() => startGame(selectedCharId, selectedDifficulty)}
+          onBuyUpgrade={buyPermUpgrade}
+          onRefundAll={refundAllPermUpgrades}
+          devMode={devMode}
+          onToggleDevMode={toggleDevMode}
+          onDevUnlockAll={devUnlockAll}
+          onDevAddGold={devAddGold}
+          onDevResetMeta={devResetMeta}
+        />
+      )}
+
+      {devMode && gameState === 'playing' && (
+        <div className="dev-hud-panel">
+          <span className="dev-tag">🛠️ DEV</span>
+          <button type="button" className="dev-btn" onClick={devLevelUp}>
+            ⬆️ +1 Nível
+          </button>
+          <button type="button" className="dev-btn" onClick={devEvolveAll}>
+            ⚡ Evoluir Armas
+          </button>
+          <button type="button" className="dev-btn" onClick={devSpawnBoss}>
+            👹 Chefe
+          </button>
+          <button type="button" className="dev-btn" onClick={devSpawnChest}>
+            📦 Baú
+          </button>
+          <button type="button" className="dev-btn" onClick={devAdvanceWave}>
+            ⏩ +30s
+          </button>
+          <button type="button" className="dev-btn" onClick={devHealFull}>
+            ❤️ Curar
+          </button>
+          <button type="button" className={`dev-btn ${godMode ? 'active' : ''}`} onClick={devToggleGodMode}>
+            🛡️ God: {godMode ? 'ON' : 'OFF'}
+          </button>
+          <button type="button" className="dev-btn danger" onClick={toggleDevMode}>
+            ✖
+          </button>
+        </div>
+      )}
+
+      {gameState === 'levelup' && <LevelUpModal choices={upgradeChoices} onSelect={applyUpgradeChoice} />}
+
+      {gameState === 'chest' && chestReward && (
+        <ChestModal reward={chestReward} onCollect={collectChestModal} onSkip={skipChestModal} />
+      )}
+
+      {gameState === 'paused' && <PauseModal hud={hud} onResume={togglePause} onQuit={backToMenu} />}
+
+      {gameState === 'gameover' && (
+        <GameOverModal hud={hud} onRetry={() => startGame(selectedCharId, selectedDifficulty)} onMenu={backToMenu} />
+      )}
+    </div>
+  );
+}

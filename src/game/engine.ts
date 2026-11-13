@@ -1,0 +1,585 @@
+import { gameAudio } from './audio';
+import { DIFFICULTIES, DifficultyId, ENEMY_TYPES, PASSIVES, PassiveId, WEAPONS, WeaponId } from './data';
+import { Enemy, FloatingText, Particle, Pickup } from './entities';
+import { ChestReward, EngineState, UpgradeChoice } from './types';
+import { updateWeapons } from './weapons';
+
+export function getDifficultyDef(id: DifficultyId) {
+  return DIFFICULTIES.find((d) => d.id === id) || DIFFICULTIES[1];
+}
+
+export function createInitialEngineState(difficulty: DifficultyId = 'normal'): EngineState {
+  return {
+    state: 'menu',
+    difficulty,
+    player: null,
+    enemies: [],
+    projectiles: [],
+    pickups: [],
+    particles: [],
+    floatingTexts: [],
+    visualEffects: [],
+    elapsed: 0,
+    spawnTimer: 0,
+    nextBossTime: 60,
+    bossCount: 0,
+    screenShake: 0,
+    orbAngle: 0,
+    bannerText: '',
+    bannerTimer: 0,
+    keys: {},
+    joyVec: { x: 0, y: 0, active: false },
+    upgradeChoices: [],
+    hudTick: 0,
+  };
+}
+
+export function buildUpgradePool(eng: EngineState, unlockedWeapons: WeaponId[]): UpgradeChoice[] {
+  const p = eng.player;
+  if (!p) return [];
+  const pool: UpgradeChoice[] = [];
+  const weaponCount = Object.keys(p.weapons).length;
+  const passiveCount = Object.keys(p.passives).length;
+
+  for (const [id, def] of Object.entries(WEAPONS) as Array<[WeaponId, (typeof WEAPONS)[WeaponId]]>) {
+    const owned = p.weapons[id];
+    if (owned) {
+      if (owned.level < def.maxLevel) {
+        pool.push({
+          kind: 'weapon',
+          id,
+          nextLevel: owned.level + 1,
+          isNew: false,
+          name: def.name,
+          icon: def.icon,
+          desc: def.levelDesc[owned.level] || def.description,
+        });
+      } else if (!owned.evolved && (p.passives[def.evolution.passive] || 0) > 0) {
+        pool.push({
+          kind: 'weapon',
+          id,
+          nextLevel: def.maxLevel,
+          isNew: false,
+          isEvolution: true,
+          name: def.evolution.name,
+          icon: def.evolution.icon,
+          desc: def.evolution.description,
+        });
+      }
+    } else if (weaponCount < 6 && unlockedWeapons.includes(id)) {
+      pool.push({
+        kind: 'weapon',
+        id,
+        nextLevel: 1,
+        isNew: true,
+        name: def.name,
+        icon: def.icon,
+        desc: def.description,
+      });
+    }
+  }
+
+  for (const [id, def] of Object.entries(PASSIVES) as Array<[PassiveId, (typeof PASSIVES)[PassiveId]]>) {
+    const lvl = p.passives[id] || 0;
+    if (lvl > 0) {
+      if (lvl < def.maxLevel) {
+        pool.push({
+          kind: 'passive',
+          id,
+          nextLevel: lvl + 1,
+          isNew: false,
+          name: def.name,
+          icon: def.icon,
+          desc: def.description,
+        });
+      }
+    } else if (passiveCount < 6) {
+      pool.push({
+        kind: 'passive',
+        id,
+        nextLevel: 1,
+        isNew: true,
+        name: def.name,
+        icon: def.icon,
+        desc: def.description,
+      });
+    }
+  }
+
+  return pool;
+}
+
+export function spawnParticles(
+  eng: EngineState,
+  x: number,
+  y: number,
+  color: string,
+  count = 6,
+  speed = 130
+): void {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = speed * (0.4 + Math.random() * 0.7);
+    eng.particles.push(
+      new Particle(x, y, Math.cos(a) * s, Math.sin(a) * s, color, 2.5 + Math.random() * 2.5, 0.25 + Math.random() * 0.25)
+    );
+  }
+}
+
+export function spawnScatteredItems(
+  eng: EngineState,
+  count: number,
+  minRadius = 200,
+  maxRadius = 780
+): void {
+  const p = eng.player;
+  if (!p) return;
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = minRadius + Math.random() * (maxRadius - minRadius);
+    const x = p.x + Math.cos(angle) * dist;
+    const y = p.y + Math.sin(angle) * dist;
+    const roll = Math.random();
+    if (roll < 0.35) {
+      eng.pickups.push(new Pickup(x, y, 'gold', 8));
+    } else if (roll < 0.58) {
+      eng.pickups.push(new Pickup(x, y, 'xp_green', 5));
+    } else if (roll < 0.78) {
+      eng.pickups.push(new Pickup(x, y, 'heal', 25));
+    } else if (roll < 0.92) {
+      eng.pickups.push(new Pickup(x, y, 'xp_purple', 10));
+    } else {
+      eng.pickups.push(new Pickup(x, y, 'magnet', 1));
+    }
+  }
+}
+
+export function spawnEnemy(
+  eng: EngineState,
+  viewW: number,
+  viewH: number,
+  forceType?: keyof typeof ENEMY_TYPES
+): Enemy {
+  const p = eng.player!;
+  const angle = Math.random() * Math.PI * 2;
+  const dist = Math.hypot(viewW, viewH) * 0.56 + 60;
+  const x = p.x + Math.cos(angle) * dist;
+  const y = p.y + Math.sin(angle) * dist;
+
+  let typeKey = forceType;
+  if (!typeKey) {
+    const r = Math.random();
+    if (eng.elapsed < 25) {
+      typeKey = r < 0.62 ? 'bat' : r < 0.85 ? 'spider' : 'skeleton';
+    } else if (eng.elapsed < 60) {
+      typeKey = r < 0.3 ? 'bat' : r < 0.55 ? 'spider' : r < 0.8 ? 'skeleton' : 'cultist';
+    } else if (eng.elapsed < 105) {
+      typeKey =
+        r < 0.16 ? 'spider' : r < 0.36 ? 'skeleton' : r < 0.56 ? 'cultist' : r < 0.8 ? 'zombie' : 'wraith';
+    } else if (eng.elapsed < 155) {
+      typeKey =
+        r < 0.14 ? 'skeleton' : r < 0.32 ? 'cultist' : r < 0.52 ? 'zombie' : r < 0.76 ? 'wraith' : 'gargoyle';
+    } else {
+      typeKey =
+        r < 0.12 ? 'cultist' : r < 0.3 ? 'zombie' : r < 0.52 ? 'wraith' : r < 0.78 ? 'gargoyle' : 'demon';
+    }
+  }
+
+  const diff = getDifficultyDef(eng.difficulty);
+  const hpMult = (1 + eng.elapsed / 95) * diff.enemyHpMult;
+  const dmgMult = (1 + eng.elapsed / 180) * diff.enemyDmgMult;
+  const enemy = new Enemy(ENEMY_TYPES[typeKey], x, y, hpMult, dmgMult, diff.enemySpeedMult);
+  eng.enemies.push(enemy);
+  return enemy;
+}
+
+export interface EngineCallbacks {
+  unlockedWeapons: WeaponId[];
+  onUnlock: (opts: { charId?: string; weaponId?: WeaponId; label: string }) => void;
+  onGameOver: (elapsed: number, kills: number, level: number, gold: number) => void;
+  onLevelUp: (choices: UpgradeChoice[]) => void;
+  onChestOpen: (reward: ChestReward) => void;
+  onSyncHud: (activeBoss: Enemy | null) => void;
+  onClearInputs: () => void;
+}
+
+export function updateEngine(
+  eng: EngineState,
+  dt: number,
+  viewW: number,
+  viewH: number,
+  cb: EngineCallbacks
+): void {
+  if (eng.state !== 'playing' || !eng.player) return;
+  const p = eng.player;
+
+  eng.elapsed += dt;
+  if (eng.elapsed >= 60) {
+    cb.onUnlock({
+      charId: 'vesper',
+      weaponId: 'dagger',
+      label: '🥷 Vesper & 🗡️ Adaga Sombria',
+    });
+  }
+  if (eng.screenShake > 0) eng.screenShake = Math.max(0, eng.screenShake - dt * 28);
+  if (eng.bannerTimer > 0) eng.bannerTimer -= dt;
+
+  let mx = 0;
+  let my = 0;
+  if (eng.keys['KeyW'] || eng.keys['ArrowUp']) my -= 1;
+  if (eng.keys['KeyS'] || eng.keys['ArrowDown']) my += 1;
+  if (eng.keys['KeyA'] || eng.keys['ArrowLeft']) mx -= 1;
+  if (eng.keys['KeyD'] || eng.keys['ArrowRight']) mx += 1;
+  if (eng.joyVec.active) {
+    mx += eng.joyVec.x;
+    my += eng.joyVec.y;
+  }
+
+  const mag = Math.hypot(mx, my);
+  if (mag > 0.01) {
+    mx /= mag;
+    my /= mag;
+    p.x += mx * p.speed * dt;
+    p.y += my * p.speed * dt;
+    p.facingX = mx;
+    p.facingY = my;
+    p.walkAnim += dt;
+  }
+
+  if (p.invulnTimer > 0) p.invulnTimer -= dt;
+  if (p.regenPerSec > 0 && p.hp < p.maxHp) {
+    p.hp = Math.min(p.maxHp, p.hp + p.regenPerSec * dt);
+  }
+
+  const diff = getDifficultyDef(eng.difficulty);
+  eng.spawnTimer -= dt;
+  const maxEnemies = Math.min(180, 26 + Math.floor(eng.elapsed * 0.85));
+  const spawnInterval = Math.max(0.12, (0.95 - eng.elapsed * 0.0045) / diff.spawnRateMult);
+  if (eng.spawnTimer <= 0 && eng.enemies.length < maxEnemies) {
+    eng.spawnTimer = spawnInterval;
+    const batch = eng.elapsed > 90 ? 3 : eng.elapsed > 40 ? 2 : 1;
+    for (let i = 0; i < batch; i++) spawnEnemy(eng, viewW, viewH);
+  }
+
+  if (eng.pickups.length < 160 && Math.random() < dt * 0.3) {
+    spawnScatteredItems(eng, 1, 460, 840);
+  }
+
+  const hasBossAlive = eng.enemies.some((e) => e.isBoss && e.hp > 0);
+  if (!hasBossAlive && eng.elapsed >= eng.nextBossTime) {
+    eng.nextBossTime = Number.POSITIVE_INFINITY;
+    eng.bossCount++;
+    const bossOrder: Array<keyof typeof ENEMY_TYPES> = [
+      'boss_vampire',
+      'boss_necromancer',
+      'boss_golem',
+      'boss_dragon',
+    ];
+    const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
+    const boss = spawnEnemy(eng, viewW, viewH, bossType);
+    gameAudio.playBossWarning();
+    eng.screenShake = 10;
+    eng.bannerText = `⚠️ ${boss.type.name} CHEGOU!`;
+    eng.bannerTimer = 3.2;
+  }
+
+  const damageEnemy = (
+    enemy: Enemy,
+    rawDamage: number,
+    weaponId: WeaponId,
+    knockDirX = 0,
+    knockDirY = 0,
+    knockForce = 90
+  ) => {
+    const dmg = Math.max(1, Math.round(rawDamage * p.damageMult));
+    enemy.hp -= dmg;
+    enemy.hitFlash = 0.09;
+    if (!enemy.isBoss) {
+      enemy.knockX += knockDirX * knockForce;
+      enemy.knockY += knockDirY * knockForce;
+    }
+    if (p.weapons[weaponId]) {
+      p.weapons[weaponId]!.damageDealt += dmg;
+    }
+    if (eng.floatingTexts.length < 40) {
+      eng.floatingTexts.push(
+        new FloatingText(
+          enemy.x + (Math.random() - 0.5) * 14,
+          enemy.y - enemy.radius - 4,
+          String(dmg),
+          dmg >= 45 ? '#fbbf24' : '#ffffff',
+          dmg >= 45 ? 16 : 13
+        )
+      );
+    }
+    gameAudio.playHit();
+
+    if (enemy.hp <= 0) {
+      p.kills++;
+      if (p.kills === 100) {
+        cb.onUnlock({ weaponId: 'fireball', label: '🔥 Lança Infernal' });
+      }
+      if (eng.particles.length < 120) {
+        spawnParticles(eng, enemy.x, enemy.y, enemy.type.color, enemy.isBoss ? 18 : 5, enemy.isBoss ? 220 : 120);
+      }
+      if (enemy.isBoss) {
+        cb.onUnlock({ charId: 'ignis', label: '🌋 Ignis, o Piromante' });
+        eng.nextBossTime = eng.elapsed + 45;
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, 'chest', 1));
+        eng.screenShake = 12;
+        eng.bannerText = 'CHEFE DERROTADO! PEGUE O BAÚ!';
+        eng.bannerTimer = 2.5;
+      } else {
+        const roll = Math.random();
+        if (roll < 0.012) eng.pickups.push(new Pickup(enemy.x, enemy.y, 'heal', 30));
+        else if (roll < 0.019) eng.pickups.push(new Pickup(enemy.x, enemy.y, 'magnet', 1));
+        else if (roll < 0.05) eng.pickups.push(new Pickup(enemy.x, enemy.y, 'gold', 5));
+        else if (eng.pickups.length < 200) {
+          const xpKind = enemy.xp >= 8 ? 'xp_purple' : enemy.xp >= 3 ? 'xp_green' : 'xp_blue';
+          eng.pickups.push(new Pickup(enemy.x, enemy.y, xpKind, enemy.xp));
+        } else {
+          const existing = eng.pickups.find((pk) => pk.kind.startsWith('xp_'));
+          if (existing) existing.value += enemy.xp;
+        }
+      }
+    }
+  };
+
+  updateWeapons(eng, dt, damageEnemy, (x, y, color, count, speed) => spawnParticles(eng, x, y, color, count, speed));
+
+  for (let i = eng.projectiles.length - 1; i >= 0; i--) {
+    const proj = eng.projectiles[i];
+    proj.update(dt);
+    if (proj.life <= 0) {
+      eng.projectiles.splice(i, 1);
+      continue;
+    }
+    for (const e of eng.enemies) {
+      if (e.hp <= 0 || proj.hitSet.has(e)) continue;
+      const dx = e.x - proj.x;
+      const dy = e.y - proj.y;
+      const r = e.radius + proj.radius;
+      if (dx * dx + dy * dy <= r * r) {
+        proj.hitSet.add(e);
+        const len = Math.hypot(proj.vx, proj.vy) || 1;
+        if (proj.aoeRadius > 0) {
+          const r2 = proj.aoeRadius * proj.aoeRadius;
+          eng.visualEffects.push({
+            kind: 'explosion',
+            x: proj.x,
+            y: proj.y,
+            radius: proj.aoeRadius,
+            life: 0.25,
+            maxLife: 0.25,
+          });
+          if (eng.particles.length < 120) {
+            spawnParticles(eng, proj.x, proj.y, '#fb923c', 10, 190);
+          }
+          for (const other of eng.enemies) {
+            if (other.hp <= 0) continue;
+            const odx = other.x - proj.x;
+            const ody = other.y - proj.y;
+            if (odx * odx + ody * ody <= r2) {
+              const olen = Math.hypot(odx, ody) || 1;
+              damageEnemy(other, proj.damage, proj.weaponId, odx / olen, ody / olen, 100);
+            }
+          }
+        } else {
+          damageEnemy(e, proj.damage, proj.weaponId, proj.vx / len, proj.vy / len, 80);
+        }
+        proj.pierce--;
+        if (proj.pierce <= 0) {
+          eng.projectiles.splice(i, 1);
+          break;
+        }
+      }
+    }
+  }
+
+  let activeBoss: Enemy | null = null;
+  for (let i = 0; i < eng.enemies.length; i++) {
+    const e = eng.enemies[i];
+    if (e.hp <= 0) continue;
+    if (e.isBoss) activeBoss = e;
+
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+    if (e.slowTimer > 0) e.slowTimer -= dt;
+    if (e.orbHitCooldown > 0) e.orbHitCooldown -= dt;
+
+    const dx = p.x - e.x;
+    const dy = p.y - e.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (Math.abs(dx) > 1) e.facingX = dx >= 0 ? 1 : -1;
+
+    const spd = e.speed * (e.slowTimer > 0 ? 0.55 : 1);
+    e.x += ((dx / dist) * spd + e.knockX) * dt;
+    e.y += ((dy / dist) * spd + e.knockY) * dt;
+    e.knockX *= 0.82;
+    e.knockY *= 0.82;
+
+    for (let j = i + 1; j < Math.min(eng.enemies.length, i + 14); j++) {
+      const o = eng.enemies[j];
+      if (o.hp <= 0) continue;
+      const sdx = e.x - o.x;
+      const sdy = e.y - o.y;
+      const minDist = e.radius + o.radius;
+      const d2 = sdx * sdx + sdy * sdy;
+      if (d2 > 0 && d2 < minDist * minDist) {
+        const d = Math.sqrt(d2);
+        const push = (minDist - d) * 0.45;
+        const nx = sdx / d;
+        const ny = sdy / d;
+        e.x += nx * push;
+        e.y += ny * push;
+        o.x -= nx * push;
+        o.y -= ny * push;
+      }
+    }
+
+    if (dist <= p.radius + e.radius - 3) {
+      if (!eng.godMode && p.takeDamage(e.damage)) {
+        gameAudio.playPlayerHurt();
+        eng.screenShake = 8;
+        if (eng.particles.length < 120) {
+          spawnParticles(eng, p.x, p.y, '#ef4444', 8, 150);
+        }
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 22, `-${e.damage}`, '#f43f5e', 16));
+        if (p.hp <= 0) {
+          eng.state = 'gameover';
+          gameAudio.playGameOver();
+          cb.onClearInputs();
+          cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
+          return;
+        }
+      }
+    }
+  }
+
+  eng.enemies = eng.enemies.filter((e) => e.hp > 0);
+
+  const pRadius = p.pickupRadius;
+  let leveledUp = false;
+  for (let i = eng.pickups.length - 1; i >= 0; i--) {
+    const pk = eng.pickups[i];
+    const dx = p.x - pk.x;
+    const dy = p.y - pk.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (pk.kind !== 'chest' && dist <= pRadius) pk.magnetized = true;
+    if (pk.magnetized && dist > 1) {
+      pk.x += (dx / dist) * 480 * dt;
+      pk.y += (dy / dist) * 480 * dt;
+    }
+
+    if (dist <= p.radius + 14) {
+      eng.pickups.splice(i, 1);
+      if (pk.kind.startsWith('xp_')) {
+        gameAudio.playGem();
+        if (p.gainXp(pk.value)) leveledUp = true;
+      } else if (pk.kind === 'heal') {
+        p.hp = Math.min(p.maxHp, p.hp + pk.value);
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 24, `+${pk.value} HP`, '#4ade80', 15));
+        gameAudio.playGem();
+      } else if (pk.kind === 'gold') {
+        const gained = Math.max(1, Math.round(pk.value * diff.goldMult));
+        p.gold += gained;
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 24, `+${gained} 🪙`, '#fbbf24', 14));
+        gameAudio.playGem();
+      } else if (pk.kind === 'magnet') {
+        for (const other of eng.pickups) {
+          if (other.kind.startsWith('xp_') || other.kind === 'gold') other.magnetized = true;
+        }
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 26, 'ÍMÃ GLOBAL!', '#38bdf8', 15));
+        gameAudio.playLevelUp();
+      } else if (pk.kind === 'chest') {
+        gameAudio.playChest();
+        spawnParticles(eng, p.x, p.y, '#fbbf24', 24, 240);
+        const goldBonus = Math.max(50, Math.round(50 * diff.goldMult));
+        const healBonus = 40;
+
+        const pool = buildUpgradePool(eng, cb.unlockedWeapons);
+        const evolutions = pool.filter((c) => c.isEvolution);
+        let reward: ChestReward;
+        if (evolutions.length > 0) {
+          const evo = evolutions[0];
+          reward = {
+            title: evo.name,
+            subtitle: `Evolução desbloqueada! ${evo.desc}`,
+            icon: evo.icon,
+            isEvolution: true,
+            gold: goldBonus,
+            heal: healBonus,
+            kind: 'weapon',
+            itemId: evo.id as WeaponId,
+          };
+        } else if (pool.length > 0) {
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          reward = {
+            title: `${pick.name} (Nv ${pick.nextLevel})`,
+            subtitle: pick.desc,
+            icon: pick.icon,
+            isEvolution: false,
+            gold: goldBonus,
+            heal: healBonus,
+            kind: pick.kind,
+            itemId: pick.id,
+          };
+        } else {
+          reward = {
+            title: 'Tesouro da Madrugada',
+            subtitle: 'Todas as armas e passivos já estão no nível máximo!',
+            icon: '👑',
+            isEvolution: false,
+            gold: goldBonus,
+            heal: healBonus,
+          };
+        }
+        eng.state = 'chest';
+        cb.onClearInputs();
+        cb.onSyncHud(activeBoss);
+        cb.onChestOpen(reward);
+        return;
+      }
+    }
+  }
+
+  for (let i = eng.particles.length - 1; i >= 0; i--) {
+    eng.particles[i].update(dt);
+    if (eng.particles[i].life <= 0) eng.particles.splice(i, 1);
+  }
+  for (let i = eng.floatingTexts.length - 1; i >= 0; i--) {
+    eng.floatingTexts[i].update(dt);
+    if (eng.floatingTexts[i].life <= 0) eng.floatingTexts.splice(i, 1);
+  }
+  for (let i = eng.visualEffects.length - 1; i >= 0; i--) {
+    eng.visualEffects[i].life -= dt;
+    if (eng.visualEffects[i].life <= 0) eng.visualEffects.splice(i, 1);
+  }
+
+  eng.hudTick += dt;
+  if (eng.hudTick >= 0.08 || leveledUp) {
+    eng.hudTick = 0;
+    cb.onSyncHud(activeBoss);
+  }
+
+  if (leveledUp) {
+    const pool = buildUpgradePool(eng, cb.unlockedWeapons);
+    if (pool.length === 0) {
+      p.hp = Math.min(p.maxHp, p.hp + 30);
+      p.gold += 25;
+      eng.floatingTexts.push(new FloatingText(p.x, p.y - 26, '+30 HP & +25 Ouro!', '#fbbf24', 15));
+    } else {
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const choices = pool.slice(0, 3);
+      eng.upgradeChoices = choices;
+      gameAudio.playLevelUp();
+      cb.onClearInputs();
+      eng.state = 'levelup';
+      cb.onLevelUp(choices);
+    }
+  }
+}
+
