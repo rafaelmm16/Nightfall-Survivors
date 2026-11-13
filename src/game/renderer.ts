@@ -201,13 +201,25 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   if (p.weapons.aura) {
     const aState = p.weapons.aura;
     const aStats = WEAPONS.aura.getStats(aState.level, aState.evolved);
+    const r = aStats.radius ?? 74;
+    const px = p.x - camX;
+    const py = p.y - camY;
     ctx.save();
-    ctx.strokeStyle = aState.evolved ? 'rgba(244, 63, 94, 0.45)' : 'rgba(168, 85, 247, 0.32)';
-    ctx.fillStyle = aState.evolved ? 'rgba(190, 18, 60, 0.12)' : 'rgba(168, 85, 247, 0.08)';
+    const auraGrad = ctx.createRadialGradient(px, py, r * 0.2, px, py, r);
+    auraGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    auraGrad.addColorStop(1, aState.evolved ? 'rgba(244, 63, 94, 0.22)' : 'rgba(168, 85, 247, 0.18)');
+    ctx.fillStyle = auraGrad;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(px, py);
+    ctx.rotate(eng.elapsed * 0.9);
+    ctx.setLineDash([10, 8]);
+    ctx.strokeStyle = aState.evolved ? 'rgba(251, 113, 133, 0.65)' : 'rgba(192, 132, 252, 0.52)';
     ctx.lineWidth = aState.evolved ? 3 : 2;
     ctx.beginPath();
-    ctx.arc(p.x - camX, p.y - camY, aStats.radius ?? 74, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
@@ -232,43 +244,74 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       const dir = fx.dir ?? 1;
       const range = fx.range ?? 135;
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = fx.evolved ? '#f43f5e' : '#fda4af';
-      ctx.lineWidth = (fx.evolved ? 14 : 10) * alpha;
+      ctx.strokeStyle = fx.evolved ? 'rgba(244, 63, 94, 0.4)' : 'rgba(253, 164, 175, 0.35)';
+      ctx.lineWidth = (fx.evolved ? 22 : 16) * alpha;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo(sx + dir * range * 0.55, sy - 28, sx + dir * range, sy + 6);
+      ctx.quadraticCurveTo(sx + dir * range * 0.55, sy - 30, sx + dir * range, sy + 6);
+      ctx.stroke();
+
+      ctx.strokeStyle = fx.evolved ? '#fb7185' : '#ffe4e6';
+      ctx.lineWidth = (fx.evolved ? 7 : 5) * alpha;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + dir * range * 0.55, sy - 30, sx + dir * range, sy + 6);
       ctx.stroke();
     } else if (fx.kind === 'lightning') {
       const sx = fx.x - camX;
       const sy = fx.y - camY;
+      const rad = fx.radius ?? 46;
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.4)';
+      ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.moveTo(sx + (Math.random() - 0.5) * 20, sy - 280);
-      ctx.lineTo(sx - 12, sy - 140);
-      ctx.lineTo(sx + 10, sy - 60);
+      ctx.moveTo(sx + (Math.random() - 0.5) * 18, sy - 280);
+      ctx.lineTo(sx - 16, sy - 160);
+      ctx.lineTo(sx + 14, sy - 85);
+      ctx.lineTo(sx - 6, sy - 35);
       ctx.lineTo(sx, sy);
       ctx.stroke();
+
+      ctx.strokeStyle = '#fef9c3';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
       ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
       ctx.beginPath();
-      ctx.arc(sx, sy, fx.radius ?? 46, 0, Math.PI * 2);
+      ctx.arc(sx, sy, rad * (1.15 - alpha * 0.25), 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     } else if (fx.kind === 'aura') {
-      ctx.globalAlpha = alpha * 0.5;
-      ctx.strokeStyle = '#c084fc';
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.strokeStyle = '#d8b4fe';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(fx.x - camX, fx.y - camY, (fx.radius ?? 74) * (1 - alpha * 0.2), 0, Math.PI * 2);
+      ctx.arc(fx.x - camX, fx.y - camY, (fx.radius ?? 74) * (1.05 - alpha * 0.18), 0, Math.PI * 2);
       ctx.stroke();
     } else if (fx.kind === 'explosion') {
-      ctx.globalAlpha = alpha * 0.65;
-      ctx.fillStyle = 'rgba(249, 115, 22, 0.35)';
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 3;
+      const ex = fx.x - camX;
+      const ey = fx.y - camY;
+      const er = (fx.radius ?? 60) * (1.12 - alpha * 0.35);
+      ctx.globalAlpha = alpha * 0.78;
+      const eGrad = ctx.createRadialGradient(ex, ey, 4, ex, ey, er);
+      eGrad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+      eGrad.addColorStop(0.6, 'rgba(249, 115, 22, 0.35)');
+      eGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = eGrad;
       ctx.beginPath();
-      ctx.arc(fx.x - camX, fx.y - camY, (fx.radius ?? 60) * (1.1 - alpha * 0.35), 0, Math.PI * 2);
+      ctx.arc(ex, ey, er, 0, Math.PI * 2);
       ctx.fill();
+
+      ctx.strokeStyle = fx.evolved ? '#fef08a' : '#fb923c';
+      ctx.lineWidth = 3.5 * alpha;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5 * alpha;
+      ctx.beginPath();
+      ctx.arc(ex, ey, er * 0.65, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
@@ -283,6 +326,29 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     if (proj.x >= minX && proj.x <= maxX && proj.y >= minY && proj.y <= maxY) {
       proj.draw(ctx, camX, camY);
     }
+  }
+  if (eng.activeChallenge) {
+    const ch = eng.activeChallenge;
+    const px = p.x - camX;
+    const py = p.y - camY + 6;
+    const pct = Math.max(0, Math.min(1, ch.progress / ch.target));
+    const pulse = 1 + Math.sin(eng.elapsed * 5) * 0.05;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(px, py, 28 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (pct > 0) {
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(px, py, 28 * pulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   p.draw(ctx, camX, camY, eng.elapsed);
 
@@ -336,15 +402,45 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (eng.bannerTimer > 0 && eng.bannerText) {
+    const viewW = canvas.clientWidth || canvas.width;
+    const alpha = Math.min(1, eng.bannerTimer * 1.3);
     ctx.save();
-    ctx.globalAlpha = Math.min(1, eng.bannerTimer);
-    ctx.font = '900 22px "Segoe UI", sans-serif';
+    ctx.globalAlpha = alpha;
+    ctx.font = '900 18px "Segoe UI", sans-serif';
+    const textW = ctx.measureText(eng.bannerText).width;
+    const boxW = Math.max(300, textW + 64);
+    const boxH = eng.activeChallenge ? 54 : 42;
+    const bx = viewW / 2 - boxW / 2;
+    const hasBoss = eng.enemies.some((e) => e.isBoss && e.hp > 0);
+    const by = hasBoss ? 146 : 92;
+
+    const bgGrad = ctx.createLinearGradient(bx, by, bx + boxW, by);
+    bgGrad.addColorStop(0, 'rgba(12, 10, 18, 0.1)');
+    bgGrad.addColorStop(0.18, 'rgba(20, 16, 30, 0.94)');
+    bgGrad.addColorStop(0.82, 'rgba(20, 16, 30, 0.94)');
+    bgGrad.addColorStop(1, 'rgba(12, 10, 18, 0.1)');
+    ctx.fillStyle = bgGrad;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 8);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fef08a';
-    ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-    ctx.lineWidth = 4;
-    ctx.strokeText(eng.bannerText, canvas.width / 2, 145);
-    ctx.fillText(eng.bannerText, canvas.width / 2, 145);
+    ctx.fillText(eng.bannerText, viewW / 2, by + 26);
+
+    if (eng.activeChallenge && eng.bannerText.includes('MISSÃO')) {
+      ctx.font = '700 12px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillText(
+        `Meta: ${eng.activeChallenge.target} • Tempo: ${eng.activeChallenge.duration}s • Recompensa: +${eng.activeChallenge.rewardGold}🪙`,
+        viewW / 2,
+        by + 44
+      );
+    }
     ctx.restore();
   }
 
@@ -465,6 +561,14 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
       ctx.fill();
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 1.2;
+      ctx.stroke();
+    } else if (e.isMiniBoss) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 1;
       ctx.stroke();
     } else {
       ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';

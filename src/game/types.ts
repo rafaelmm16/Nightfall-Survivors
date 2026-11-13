@@ -132,6 +132,7 @@ export interface EngineState {
   hudTick: number;
   activeChallenge?: InGameChallenge | null;
   challengeCooldown?: number;
+  nextMiniBossTime?: number;
 }
 
 export function getUpgradeCost(baseCost: number, costStep: number, currentLvl: number): number {

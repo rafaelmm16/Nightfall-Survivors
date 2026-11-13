@@ -2542,14 +2542,39 @@ body {
   position: fixed;
   top: 78px;
   right: 16px;
-  width: 240px;
+  width: 248px;
   padding: 9px 12px;
   border-radius: 6px;
-  background: linear-gradient(180deg, rgba(20, 16, 29, 0.92), rgba(12, 10, 18, 0.92));
-  border: 1px solid rgba(217, 170, 99, 0.55);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(24, 19, 36, 0.95), rgba(12, 10, 18, 0.95));
+  border: 1px solid rgba(251, 191, 36, 0.72);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 18px rgba(251, 191, 36, 0.16);
   z-index: 25;
   pointer-events: none;
+  animation: challengePop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud-challenge-card.urgent {
+  border-color: rgba(244, 63, 94, 0.88);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 20px rgba(244, 63, 94, 0.28);
+}
+
+.hud-challenge-tag {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #fbbf24;
+  margin-bottom: 3px;
+}
+
+@keyframes challengePop {
+  0% {
+    opacity: 0;
+    transform: translateX(22px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 
 .hud-challenge-head {

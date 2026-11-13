@@ -328,6 +328,7 @@ export function updateWeapons(
             damage: stats.damage,
             pierce,
             life: 1.5,
+            spin: 14,
             color: wState.evolved ? '#fb7185' : '#cbd5e1',
             weaponId: 'scythe',
           })

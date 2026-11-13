@@ -63,7 +63,7 @@ export function getPlayerSprite(charDef: CharacterDef): HTMLCanvasElement | null
   const [c, ctx] = makeCanvas(56, 56);
   if (!ctx) return null;
 
-  const body = CHARACTER_ICON_BODIES[charDef.id] || CHARACTER_ICON_BODIES.kael;
+  const body = CHARACTER_ICON_BODIES[charDef.id] || CHARACTER_ICON_BODIES.alaric;
   renderGameIconToCanvas(c, ctx, body, charDef.color, false);
 
   playerSpriteCache.set(charDef.id, c);

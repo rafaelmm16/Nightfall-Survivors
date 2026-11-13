@@ -3,6 +3,7 @@
 import React from 'react';
 import { DIFFICULTIES, WEAPONS } from '@/game/data';
 import { ChestReward, formatTime, HudSnapshot, UpgradeChoice } from '@/game/types';
+import { GameIcon } from './GameIcon';
 
 export function LevelUpModal({
   choices,
@@ -40,7 +41,14 @@ export function LevelUpModal({
                 onClick={() => onSelect(idx)}
               >
                 <div className="upgrade-top">
-                  <div className="upgrade-icon">{choice.icon}</div>
+                  <div className="upgrade-icon">
+                    <GameIcon
+                      kind={choice.kind === 'passive' ? 'passive' : 'weapon'}
+                      id={choice.id}
+                      color={choice.isEvolution ? '#fde047' : choice.kind === 'passive' ? '#c4b5fd' : '#f8fafc'}
+                      size={30}
+                    />
+                  </div>
                   <span className={`upgrade-badge ${badgeClass}`}>{badgeText}</span>
                 </div>
                 <div className="upgrade-kind">
@@ -176,7 +184,10 @@ export function GameOverModal({
             return (
               <div key={w.id} className="dmg-item">
                 <div className="dmg-row">
-                  <span>{label}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <GameIcon kind="weapon" id={w.id} color={w.evolved ? '#fde047' : '#e2e8f0'} size={16} />
+                    {w.evolved ? `${def.evolution.name} (★)` : `${def.name} (Nv ${w.level})`}
+                  </span>
                   <strong>{w.damageDealt.toLocaleString('pt-BR')} dano</strong>
                 </div>
                 <div className="dmg-bar-bg">
@@ -241,7 +252,18 @@ export function ChestModal({
           <div className="chest-multi-list">
             {reward.items.map((item, idx) => (
               <div key={idx} className={`chest-multi-item ${item.isEvolution ? 'evo' : ''}`}>
-                <span className="chest-multi-ico">{item.icon}</span>
+                <span className="chest-multi-ico">
+                  {item.itemId ? (
+                    <GameIcon
+                      kind={item.kind === 'passive' ? 'passive' : 'weapon'}
+                      id={item.itemId}
+                      color={item.isEvolution ? '#fde047' : item.kind === 'passive' ? '#c4b5fd' : '#fef3c7'}
+                      size={22}
+                    />
+                  ) : (
+                    item.icon
+                  )}
+                </span>
                 <div className="chest-multi-text">
                   <strong>{item.title}</strong>
                   <small>{item.subtitle}</small>

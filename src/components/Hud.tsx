@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useRef } from 'react';
-import { DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
+import { CHARACTERS, DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
 import { formatTime, HudSnapshot, TIMED_MODE_DURATION } from '@/game/types';
+import { GameIcon } from './GameIcon';
 
 interface HudProps {
   hud: HudSnapshot;
@@ -55,8 +56,14 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
         <div id="hud-left">
           <div className="hud-hp-card">
             <div className="hud-hp-header">
-              <span>
-                {hud.charIcon} {hud.charName}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <GameIcon
+                  kind="char"
+                  id={CHARACTERS.find((c) => c.name === hud.charName)?.id || 'alaric'}
+                  color={CHARACTERS.find((c) => c.name === hud.charName)?.color || '#fef3c7'}
+                  size={18}
+                />
+                {hud.charName}
               </span>
               <span>
                 ❤️ {hud.hp} / {hud.maxHp}
@@ -89,7 +96,12 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
                   >
                     {w && wDef && (
                       <>
-                        {w.evolved ? wDef.evolution.icon : wDef.icon}
+                        <GameIcon
+                          kind="weapon"
+                          id={w.id}
+                          color={w.evolved ? '#fde047' : '#e2e8f0'}
+                          size={22}
+                        />
                         <span className="inv-slot-lvl">{w.evolved ? '★' : w.level}</span>
                       </>
                     )}
@@ -108,7 +120,7 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
                   >
                     {ps && (
                       <>
-                        {PASSIVES[ps.id].icon}
+                        <GameIcon kind="passive" id={ps.id} color="#c4b5fd" size={20} />
                         <span className="inv-slot-lvl">{ps.level}</span>
                       </>
                     )}
@@ -153,7 +165,11 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
       )}
 
       {hud.activeChallenge && (
-        <div className="hud-challenge-card">
+        <div
+          key={hud.activeChallenge.id}
+          className={`hud-challenge-card ${hud.activeChallenge.timeLeft <= 7 ? 'urgent' : ''}`}
+        >
+          <div className="hud-challenge-tag">MISSÃO NO MAPA</div>
           <div className="hud-challenge-head">
             <span>
               {hud.activeChallenge.icon} {hud.activeChallenge.title}

@@ -216,6 +216,7 @@ export class Enemy {
   public damage: number;
   public xp: number;
   public isBoss: boolean;
+  public isMiniBoss = false;
 
   public hitFlash = 0;
   public slowTimer = 0;
@@ -277,6 +278,21 @@ export class Enemy {
       ctx.beginPath();
       ctx.arc(sx, sy, this.radius + 8 + Math.sin(time * 6) * 3, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (this.isMiniBoss) {
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy + bounceY, this.radius + 6 + Math.sin(time * 5) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const bw = 34;
+      const bh = 4;
+      const bx = sx - bw / 2;
+      const by = sy + bounceY - this.radius - 13;
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(bx, by, bw * Math.max(0, this.hp / this.maxHp), bh);
     }
 
     if (this.hitFlash > 0) {
@@ -364,33 +380,84 @@ export class Projectile {
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
     const sx = this.x - camX;
     const sy = this.y - camY;
+    const flightAngle = Math.atan2(this.vy, this.vx);
     ctx.save();
     ctx.translate(sx, sy);
-    ctx.rotate(this.angle);
 
     if (this.weaponId === 'axe') {
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(-3, -12, 6, 24);
+      ctx.rotate(this.angle);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-2.5, -13, 5, 26);
       ctx.fillStyle = this.color;
       ctx.beginPath();
-      ctx.arc(4, -6, 9, -Math.PI / 2, Math.PI / 2);
+      ctx.arc(4, -6, 10, -Math.PI / 2, Math.PI / 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-4, -6, 7, Math.PI / 2, (Math.PI * 3) / 2);
       ctx.fill();
       ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
-    } else if (this.weaponId === 'dagger') {
+    } else if (this.weaponId === 'scythe') {
+      ctx.rotate(this.angle);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius + 3, 0, Math.PI * 1.4);
+      ctx.stroke();
+
       ctx.fillStyle = this.color;
       ctx.beginPath();
-      ctx.moveTo(12, 0);
-      ctx.lineTo(-6, -4);
-      ctx.lineTo(-3, 0);
-      ctx.lineTo(-6, 4);
+      ctx.arc(0, 0, this.radius + 2, -Math.PI * 0.75, Math.PI * 0.45);
+      ctx.arc(-3, -2, this.radius * 0.65, Math.PI * 0.45, -Math.PI * 0.75, true);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else if (this.weaponId === 'dagger') {
+      ctx.rotate(flightAngle);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-18, -3);
+      ctx.lineTo(-18, 3);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(-7, -4.5);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-7, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else if (this.weaponId === 'frost') {
+      ctx.rotate(flightAngle);
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.28)';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.moveTo(this.radius + 6, 0);
+      ctx.lineTo(0, -this.radius * 0.65);
+      ctx.lineTo(-this.radius - 4, 0);
+      ctx.lineTo(0, this.radius * 0.65);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#f0f9ff';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
     } else if (this.weaponId === 'fireball') {
       ctx.fillStyle = 'rgba(249, 115, 22, 0.35)';
       ctx.beginPath();
-      ctx.arc(0, 0, this.radius * 1.45, 0, Math.PI * 2);
+      ctx.arc(0, 0, this.radius * 1.65, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = this.color;
       ctx.beginPath();
@@ -401,6 +468,11 @@ export class Projectile {
       ctx.arc(0, 0, this.radius * 0.55, 0, Math.PI * 2);
       ctx.fill();
     } else {
+      ctx.rotate(flightAngle);
+      ctx.fillStyle = 'rgba(167, 139, 250, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(-5, 0, this.radius * 1.8, this.radius * 0.75, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = this.color;
       ctx.beginPath();
       ctx.arc(0, 0, this.radius, 0, Math.PI * 2);

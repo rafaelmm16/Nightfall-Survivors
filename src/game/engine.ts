@@ -1,19 +1,34 @@
-import { gameAudio } from './audio';
-import { DIFFICULTIES, DifficultyId, ENEMY_TYPES, PASSIVES, PassiveId, WEAPONS, WeaponId } from './data';
-import { Enemy, FloatingText, Particle, Pickup } from './entities';
-import { ChestReward, ChestRewardItem, EngineState, GameMode, TIMED_MODE_DURATION, UpgradeChoice } from './types';
-import { updateWeapons } from './weapons';
+import { gameAudio } from "./audio";
+import {
+  DIFFICULTIES,
+  DifficultyId,
+  ENEMY_TYPES,
+  PASSIVES,
+  PassiveId,
+  WEAPONS,
+  WeaponId,
+} from "./data";
+import { Enemy, FloatingText, Particle, Pickup } from "./entities";
+import {
+  ChestReward,
+  ChestRewardItem,
+  EngineState,
+  GameMode,
+  TIMED_MODE_DURATION,
+  UpgradeChoice,
+} from "./types";
+import { updateWeapons } from "./weapons";
 
 export function getDifficultyDef(id: DifficultyId) {
   return DIFFICULTIES.find((d) => d.id === id) || DIFFICULTIES[1];
 }
 
 export function createInitialEngineState(
-  difficulty: DifficultyId = 'normal',
-  mode: GameMode = 'timed'
+  difficulty: DifficultyId = "normal",
+  mode: GameMode = "timed",
 ): EngineState {
   return {
-    state: 'menu',
+    state: "menu",
     difficulty,
     mode,
     worldDestroyed: false,
@@ -30,7 +45,7 @@ export function createInitialEngineState(
     bossCount: 0,
     screenShake: 0,
     orbAngle: 0,
-    bannerText: '',
+    bannerText: "",
     bannerTimer: 0,
     keys: {},
     joyVec: { x: 0, y: 0, active: false },
@@ -38,22 +53,28 @@ export function createInitialEngineState(
     hudTick: 0,
     activeChallenge: null,
     challengeCooldown: 30,
+    nextMiniBossTime: 35,
   };
 }
 
-export function buildUpgradePool(eng: EngineState, unlockedWeapons: WeaponId[]): UpgradeChoice[] {
+export function buildUpgradePool(
+  eng: EngineState,
+  unlockedWeapons: WeaponId[],
+): UpgradeChoice[] {
   const p = eng.player;
   if (!p) return [];
   const pool: UpgradeChoice[] = [];
   const weaponCount = Object.keys(p.weapons).length;
   const passiveCount = Object.keys(p.passives).length;
 
-  for (const [id, def] of Object.entries(WEAPONS) as Array<[WeaponId, (typeof WEAPONS)[WeaponId]]>) {
+  for (const [id, def] of Object.entries(WEAPONS) as Array<
+    [WeaponId, (typeof WEAPONS)[WeaponId]]
+  >) {
     const owned = p.weapons[id];
     if (owned) {
       if (owned.level < def.maxLevel) {
         pool.push({
-          kind: 'weapon',
+          kind: "weapon",
           id,
           nextLevel: owned.level + 1,
           isNew: false,
@@ -61,9 +82,12 @@ export function buildUpgradePool(eng: EngineState, unlockedWeapons: WeaponId[]):
           icon: def.icon,
           desc: def.levelDesc[owned.level] || def.description,
         });
-      } else if (!owned.evolved && (p.passives[def.evolution.passive] || 0) > 0) {
+      } else if (
+        !owned.evolved &&
+        (p.passives[def.evolution.passive] || 0) > 0
+      ) {
         pool.push({
-          kind: 'weapon',
+          kind: "weapon",
           id,
           nextLevel: def.maxLevel,
           isNew: false,
@@ -72,20 +96,20 @@ export function buildUpgradePool(eng: EngineState, unlockedWeapons: WeaponId[]):
           icon: def.evolution.icon,
           desc: def.evolution.description,
         });
-      } else if (eng.mode === 'infinite') {
+      } else if (eng.mode === "infinite") {
         pool.push({
-          kind: 'weapon',
+          kind: "weapon",
           id,
           nextLevel: owned.level + 1,
           isNew: false,
           name: owned.evolved ? def.evolution.name : def.name,
           icon: owned.evolved ? def.evolution.icon : def.icon,
-          desc: '+18% de dano e -4% recarga (Escala Infinita).',
+          desc: "+18% de dano e -4% recarga (Escala Infinita).",
         });
       }
     } else if (weaponCount < 6 && unlockedWeapons.includes(id)) {
       pool.push({
-        kind: 'weapon',
+        kind: "weapon",
         id,
         nextLevel: 1,
         isNew: true,
@@ -96,23 +120,28 @@ export function buildUpgradePool(eng: EngineState, unlockedWeapons: WeaponId[]):
     }
   }
 
-  for (const [id, def] of Object.entries(PASSIVES) as Array<[PassiveId, (typeof PASSIVES)[PassiveId]]>) {
+  for (const [id, def] of Object.entries(PASSIVES) as Array<
+    [PassiveId, (typeof PASSIVES)[PassiveId]]
+  >) {
     const lvl = p.passives[id] || 0;
     if (lvl > 0) {
-      if (lvl < def.maxLevel || eng.mode === 'infinite') {
+      if (lvl < def.maxLevel || eng.mode === "infinite") {
         pool.push({
-          kind: 'passive',
+          kind: "passive",
           id,
           nextLevel: lvl + 1,
           isNew: false,
           name: def.name,
           icon: def.icon,
-          desc: lvl >= def.maxLevel ? `${def.description} (Nível Infinito)` : def.description,
+          desc:
+            lvl >= def.maxLevel
+              ? `${def.description} (Nível Infinito)`
+              : def.description,
         });
       }
     } else if (passiveCount < 6) {
       pool.push({
-        kind: 'passive',
+        kind: "passive",
         id,
         nextLevel: 1,
         isNew: true,
@@ -132,13 +161,21 @@ export function spawnParticles(
   y: number,
   color: string,
   count = 6,
-  speed = 130
+  speed = 130,
 ): void {
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2;
     const s = speed * (0.4 + Math.random() * 0.7);
     eng.particles.push(
-      new Particle(x, y, Math.cos(a) * s, Math.sin(a) * s, color, 2.5 + Math.random() * 2.5, 0.25 + Math.random() * 0.25)
+      new Particle(
+        x,
+        y,
+        Math.cos(a) * s,
+        Math.sin(a) * s,
+        color,
+        2.5 + Math.random() * 2.5,
+        0.25 + Math.random() * 0.25,
+      ),
     );
   }
 }
@@ -147,7 +184,7 @@ export function spawnScatteredItems(
   eng: EngineState,
   count: number,
   minRadius = 200,
-  maxRadius = 780
+  maxRadius = 780,
 ): void {
   const p = eng.player;
   if (!p) return;
@@ -158,15 +195,15 @@ export function spawnScatteredItems(
     const y = p.y + Math.sin(angle) * dist;
     const roll = Math.random();
     if (roll < 0.35) {
-      eng.pickups.push(new Pickup(x, y, 'gold', 8));
+      eng.pickups.push(new Pickup(x, y, "gold", 8));
     } else if (roll < 0.58) {
-      eng.pickups.push(new Pickup(x, y, 'xp_green', 5));
+      eng.pickups.push(new Pickup(x, y, "xp_green", 5));
     } else if (roll < 0.78) {
-      eng.pickups.push(new Pickup(x, y, 'heal', 25));
+      eng.pickups.push(new Pickup(x, y, "heal", 25));
     } else if (roll < 0.92) {
-      eng.pickups.push(new Pickup(x, y, 'xp_purple', 10));
+      eng.pickups.push(new Pickup(x, y, "xp_purple", 10));
     } else {
-      eng.pickups.push(new Pickup(x, y, 'magnet', 1));
+      eng.pickups.push(new Pickup(x, y, "magnet", 1));
     }
   }
 }
@@ -175,7 +212,7 @@ export function spawnEnemy(
   eng: EngineState,
   viewW: number,
   viewH: number,
-  forceType?: keyof typeof ENEMY_TYPES
+  forceType?: keyof typeof ENEMY_TYPES,
 ): Enemy {
   const p = eng.player!;
   const angle = Math.random() * Math.PI * 2;
@@ -187,40 +224,98 @@ export function spawnEnemy(
   if (!typeKey) {
     const r = Math.random();
     if (eng.elapsed < 25) {
-      typeKey = r < 0.62 ? 'bat' : r < 0.85 ? 'spider' : 'skeleton';
+      typeKey = r < 0.62 ? "bat" : r < 0.85 ? "spider" : "skeleton";
     } else if (eng.elapsed < 60) {
-      typeKey = r < 0.3 ? 'bat' : r < 0.55 ? 'spider' : r < 0.8 ? 'skeleton' : 'cultist';
+      typeKey =
+        r < 0.3
+          ? "bat"
+          : r < 0.55
+            ? "spider"
+            : r < 0.8
+              ? "skeleton"
+              : "cultist";
     } else if (eng.elapsed < 105) {
       typeKey =
-        r < 0.16 ? 'spider' : r < 0.36 ? 'skeleton' : r < 0.56 ? 'cultist' : r < 0.8 ? 'zombie' : 'wraith';
+        r < 0.16
+          ? "spider"
+          : r < 0.36
+            ? "skeleton"
+            : r < 0.56
+              ? "cultist"
+              : r < 0.8
+                ? "zombie"
+                : "wraith";
     } else if (eng.elapsed < 155) {
       typeKey =
-        r < 0.14 ? 'skeleton' : r < 0.32 ? 'cultist' : r < 0.52 ? 'zombie' : r < 0.76 ? 'wraith' : 'gargoyle';
+        r < 0.14
+          ? "skeleton"
+          : r < 0.32
+            ? "cultist"
+            : r < 0.52
+              ? "zombie"
+              : r < 0.76
+                ? "wraith"
+                : "gargoyle";
     } else {
       typeKey =
-        r < 0.12 ? 'cultist' : r < 0.3 ? 'zombie' : r < 0.52 ? 'wraith' : r < 0.78 ? 'gargoyle' : 'demon';
+        r < 0.12
+          ? "cultist"
+          : r < 0.3
+            ? "zombie"
+            : r < 0.52
+              ? "wraith"
+              : r < 0.78
+                ? "gargoyle"
+                : "demon";
     }
   }
 
   const diff = getDifficultyDef(eng.difficulty);
-  const infOvertime = eng.mode === 'infinite' ? Math.max(0, eng.elapsed - 600) : 0;
+  const infOvertime =
+    eng.mode === "infinite" ? Math.max(0, eng.elapsed - 600) : 0;
   const hpMult = (1 + eng.elapsed / 95 + infOvertime / 65) * diff.enemyHpMult;
-  const dmgMult = (1 + eng.elapsed / 180 + infOvertime / 130) * diff.enemyDmgMult;
-  const infSpeedScale = eng.mode === 'infinite' ? 1 + Math.min(0.65, Math.max(0, eng.elapsed - 300) / 900) : 1;
-  const enemy = new Enemy(ENEMY_TYPES[typeKey], x, y, hpMult, dmgMult, diff.enemySpeedMult * infSpeedScale);
+  const dmgMult =
+    (1 + eng.elapsed / 180 + infOvertime / 130) * diff.enemyDmgMult;
+  const infSpeedScale =
+    eng.mode === "infinite"
+      ? 1 + Math.min(0.65, Math.max(0, eng.elapsed - 300) / 900)
+      : 1;
+  const enemy = new Enemy(
+    ENEMY_TYPES[typeKey],
+    x,
+    y,
+    hpMult,
+    dmgMult,
+    diff.enemySpeedMult * infSpeedScale,
+  );
   eng.enemies.push(enemy);
   return enemy;
 }
 
 export interface EngineCallbacks {
   unlockedWeapons: WeaponId[];
-  onUnlock: (opts: { charId?: string; weaponId?: WeaponId; label: string }) => void;
-  onGameOver: (elapsed: number, kills: number, level: number, gold: number) => void;
+  onUnlock: (opts: {
+    charId?: string;
+    weaponId?: WeaponId;
+    label: string;
+  }) => void;
+  onGameOver: (
+    elapsed: number,
+    kills: number,
+    level: number,
+    gold: number,
+  ) => void;
   onLevelUp: (choices: UpgradeChoice[]) => void;
   onChestOpen: (reward: ChestReward) => void;
   onSyncHud: (activeBoss: Enemy | null) => void;
   onClearInputs: () => void;
-  onDailyProgress?: (patch: { kills?: number; bosses?: number; gold?: number; elapsed?: number; level?: number }) => void;
+  onDailyProgress?: (patch: {
+    kills?: number;
+    bosses?: number;
+    gold?: number;
+    elapsed?: number;
+    level?: number;
+  }) => void;
 }
 
 export function updateEngine(
@@ -228,24 +323,24 @@ export function updateEngine(
   dt: number,
   viewW: number,
   viewH: number,
-  cb: EngineCallbacks
+  cb: EngineCallbacks,
 ): void {
-  if (eng.state !== 'playing' || !eng.player) return;
+  if (eng.state !== "playing" || !eng.player) return;
   const p = eng.player;
 
   eng.elapsed += dt;
-  if (eng.mode === 'timed') {
+  if (eng.mode === "timed") {
     if (eng.elapsed >= 590 && eng.elapsed - dt < 590) {
-      eng.bannerText = '⚠️ 10s PARA A DESTRUIÇÃO DO MUNDO!';
+      eng.bannerText = "⚠️ 10s PARA A DESTRUIÇÃO DO MUNDO!";
       eng.bannerTimer = 3.5;
       gameAudio.playBossWarning();
     }
     if (eng.elapsed >= TIMED_MODE_DURATION) {
       eng.elapsed = TIMED_MODE_DURATION;
       eng.worldDestroyed = true;
-      eng.state = 'gameover';
+      eng.state = "gameover";
       eng.screenShake = 20;
-      spawnParticles(eng, p.x, p.y, '#ef4444', 36, 320);
+      spawnParticles(eng, p.x, p.y, "#ef4444", 36, 320);
       gameAudio.playChest();
       cb.onClearInputs();
       cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
@@ -254,20 +349,21 @@ export function updateEngine(
   }
   if (eng.elapsed >= 60) {
     cb.onUnlock({
-      charId: 'vesper',
-      weaponId: 'dagger',
-      label: '🥷 Vesper & 🗡️ Adaga Sombria',
+      charId: "vesper",
+      weaponId: "dagger",
+      label: "🥷 Vesper & 🗡️ Adaga Sombria",
     });
   }
-  if (eng.screenShake > 0) eng.screenShake = Math.max(0, eng.screenShake - dt * 28);
+  if (eng.screenShake > 0)
+    eng.screenShake = Math.max(0, eng.screenShake - dt * 28);
   if (eng.bannerTimer > 0) eng.bannerTimer -= dt;
 
   let mx = 0;
   let my = 0;
-  if (eng.keys['KeyW'] || eng.keys['ArrowUp']) my -= 1;
-  if (eng.keys['KeyS'] || eng.keys['ArrowDown']) my += 1;
-  if (eng.keys['KeyA'] || eng.keys['ArrowLeft']) mx -= 1;
-  if (eng.keys['KeyD'] || eng.keys['ArrowRight']) mx += 1;
+  if (eng.keys["KeyW"] || eng.keys["ArrowUp"]) my -= 1;
+  if (eng.keys["KeyS"] || eng.keys["ArrowDown"]) my += 1;
+  if (eng.keys["KeyA"] || eng.keys["ArrowLeft"]) mx -= 1;
+  if (eng.keys["KeyD"] || eng.keys["ArrowRight"]) mx += 1;
   if (eng.joyVec.active) {
     mx += eng.joyVec.x;
     my += eng.joyVec.y;
@@ -292,7 +388,10 @@ export function updateEngine(
   const diff = getDifficultyDef(eng.difficulty);
   eng.spawnTimer -= dt;
   const maxEnemies = Math.min(180, 26 + Math.floor(eng.elapsed * 0.85));
-  const spawnInterval = Math.max(0.12, (0.95 - eng.elapsed * 0.0045) / diff.spawnRateMult);
+  const spawnInterval = Math.max(
+    0.12,
+    (0.95 - eng.elapsed * 0.0045) / diff.spawnRateMult,
+  );
   if (eng.spawnTimer <= 0 && eng.enemies.length < maxEnemies) {
     eng.spawnTimer = spawnInterval;
     const batch = eng.elapsed > 90 ? 3 : eng.elapsed > 40 ? 2 : 1;
@@ -308,10 +407,10 @@ export function updateEngine(
     eng.nextBossTime = Number.POSITIVE_INFINITY;
     eng.bossCount++;
     const bossOrder: Array<keyof typeof ENEMY_TYPES> = [
-      'boss_vampire',
-      'boss_necromancer',
-      'boss_golem',
-      'boss_dragon',
+      "boss_vampire",
+      "boss_necromancer",
+      "boss_golem",
+      "boss_dragon",
     ];
     const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
     const boss = spawnEnemy(eng, viewW, viewH, bossType);
@@ -319,6 +418,24 @@ export function updateEngine(
     eng.screenShake = 10;
     eng.bannerText = `⚠️ ${boss.type.name} CHEGOU!`;
     eng.bannerTimer = 3.2;
+  } else if (eng.elapsed >= (eng.nextMiniBossTime ?? 35)) {
+    eng.nextMiniBossTime = eng.elapsed + 35;
+    const pool =
+      eng.elapsed < 120
+        ? ["skeleton", "cultist"]
+        : ["cultist", "wraith", "gargoyle", "demon"];
+    const mbType = pool[
+      Math.floor(Math.random() * pool.length)
+    ] as keyof typeof ENEMY_TYPES;
+    const mb = spawnEnemy(eng, viewW, viewH, mbType);
+    mb.isMiniBoss = true;
+    mb.maxHp = Math.round(mb.maxHp * 4.5);
+    mb.hp = mb.maxHp;
+    mb.damage = Math.round(mb.damage * 1.35);
+    mb.radius = Math.round(mb.radius * 1.32);
+    mb.xp *= 4;
+    eng.bannerText = `⚔️ MINICHEFE: ${mb.type.name}`;
+    eng.bannerTimer = 2.6;
   }
 
   const damageEnemy = (
@@ -327,7 +444,7 @@ export function updateEngine(
     weaponId: WeaponId,
     knockDirX = 0,
     knockDirY = 0,
-    knockForce = 90
+    knockForce = 90,
   ) => {
     const dmg = Math.max(1, Math.round(rawDamage * p.damageMult));
     enemy.hp -= dmg;
@@ -345,49 +462,72 @@ export function updateEngine(
           enemy.x + (Math.random() - 0.5) * 14,
           enemy.y - enemy.radius - 4,
           String(dmg),
-          dmg >= 45 ? '#fbbf24' : '#ffffff',
-          dmg >= 45 ? 16 : 13
-        )
+          dmg >= 45 ? "#fbbf24" : "#ffffff",
+          dmg >= 45 ? 16 : 13,
+        ),
       );
     }
     gameAudio.playHit();
 
     if (enemy.hp <= 0) {
       p.kills++;
-      if (eng.activeChallenge?.kind === 'kills') {
+      if (eng.activeChallenge?.kind === "kills") {
         eng.activeChallenge.progress += 1;
       }
       cb.onDailyProgress?.({ kills: 1, bosses: enemy.isBoss ? 1 : 0 });
       if (p.kills === 100) {
-        cb.onUnlock({ weaponId: 'fireball', label: '🔥 Lança Infernal' });
+        cb.onUnlock({ weaponId: "fireball", label: "🔥 Lança Infernal" });
       }
       if (eng.particles.length < 120) {
-        spawnParticles(eng, enemy.x, enemy.y, enemy.type.color, enemy.isBoss ? 18 : 5, enemy.isBoss ? 220 : 120);
+        spawnParticles(
+          eng,
+          enemy.x,
+          enemy.y,
+          enemy.type.color,
+          enemy.isBoss ? 18 : 5,
+          enemy.isBoss ? 220 : 120,
+        );
       }
       if (enemy.isBoss) {
-        cb.onUnlock({ charId: 'ignis', label: '🌋 Ignis, o Piromante' });
+        cb.onUnlock({ charId: "ignis", label: "🌋 Ignis, o Piromante" });
         eng.nextBossTime = eng.elapsed + 45;
-        eng.pickups.push(new Pickup(enemy.x, enemy.y, 'chest', 1));
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "chest", 1));
         eng.screenShake = 12;
-        eng.bannerText = 'CHEFE DERROTADO! PEGUE O BAÚ!';
+        eng.bannerText = "CHEFE DERROTADO! PEGUE O BAÚ!";
         eng.bannerTimer = 2.5;
+      } else if (enemy.isMiniBoss) {
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "chest", 1));
+        spawnParticles(eng, enemy.x, enemy.y, "#fbbf24", 14, 180);
+        eng.floatingTexts.push(
+          new FloatingText(enemy.x, enemy.y - 16, "BAÚ!", "#fbbf24", 16),
+        );
       } else {
         const roll = Math.random();
-        if (roll < 0.012) eng.pickups.push(new Pickup(enemy.x, enemy.y, 'heal', 30));
-        else if (roll < 0.019) eng.pickups.push(new Pickup(enemy.x, enemy.y, 'magnet', 1));
-        else if (roll < 0.05) eng.pickups.push(new Pickup(enemy.x, enemy.y, 'gold', 5));
+        if (roll < 0.012)
+          eng.pickups.push(new Pickup(enemy.x, enemy.y, "heal", 30));
+        else if (roll < 0.019)
+          eng.pickups.push(new Pickup(enemy.x, enemy.y, "magnet", 1));
+        else if (roll < 0.05)
+          eng.pickups.push(new Pickup(enemy.x, enemy.y, "gold", 5));
         else if (eng.pickups.length < 200) {
-          const xpKind = enemy.xp >= 8 ? 'xp_purple' : enemy.xp >= 3 ? 'xp_green' : 'xp_blue';
+          const xpKind =
+            enemy.xp >= 8
+              ? "xp_purple"
+              : enemy.xp >= 3
+                ? "xp_green"
+                : "xp_blue";
           eng.pickups.push(new Pickup(enemy.x, enemy.y, xpKind, enemy.xp));
         } else {
-          const existing = eng.pickups.find((pk) => pk.kind.startsWith('xp_'));
+          const existing = eng.pickups.find((pk) => pk.kind.startsWith("xp_"));
           if (existing) existing.value += enemy.xp;
         }
       }
     }
   };
 
-  updateWeapons(eng, dt, damageEnemy, (x, y, color, count, speed) => spawnParticles(eng, x, y, color, count, speed));
+  updateWeapons(eng, dt, damageEnemy, (x, y, color, count, speed) =>
+    spawnParticles(eng, x, y, color, count, speed),
+  );
 
   for (let i = eng.projectiles.length - 1; i >= 0; i--) {
     const proj = eng.projectiles[i];
@@ -407,7 +547,7 @@ export function updateEngine(
         if (proj.aoeRadius > 0) {
           const r2 = proj.aoeRadius * proj.aoeRadius;
           eng.visualEffects.push({
-            kind: 'explosion',
+            kind: "explosion",
             x: proj.x,
             y: proj.y,
             radius: proj.aoeRadius,
@@ -415,7 +555,7 @@ export function updateEngine(
             maxLife: 0.25,
           });
           if (eng.particles.length < 120) {
-            spawnParticles(eng, proj.x, proj.y, '#fb923c', 10, 190);
+            spawnParticles(eng, proj.x, proj.y, "#fb923c", 10, 190);
           }
           for (const other of eng.enemies) {
             if (other.hp <= 0) continue;
@@ -423,13 +563,29 @@ export function updateEngine(
             const ody = other.y - proj.y;
             if (odx * odx + ody * ody <= r2) {
               const olen = Math.hypot(odx, ody) || 1;
-              if (proj.weaponId === 'frost') other.slowTimer = Math.max(other.slowTimer, 1.5);
-              damageEnemy(other, proj.damage, proj.weaponId, odx / olen, ody / olen, 100);
+              if (proj.weaponId === "frost")
+                other.slowTimer = Math.max(other.slowTimer, 1.5);
+              damageEnemy(
+                other,
+                proj.damage,
+                proj.weaponId,
+                odx / olen,
+                ody / olen,
+                100,
+              );
             }
           }
         } else {
-          if (proj.weaponId === 'frost') e.slowTimer = Math.max(e.slowTimer, 1.5);
-          damageEnemy(e, proj.damage, proj.weaponId, proj.vx / len, proj.vy / len, 80);
+          if (proj.weaponId === "frost")
+            e.slowTimer = Math.max(e.slowTimer, 1.5);
+          damageEnemy(
+            e,
+            proj.damage,
+            proj.weaponId,
+            proj.vx / len,
+            proj.vy / len,
+            80,
+          );
         }
         proj.pierce--;
         if (proj.pierce <= 0) {
@@ -485,17 +641,19 @@ export function updateEngine(
         gameAudio.playPlayerHurt();
         eng.screenShake = 8;
         if (eng.particles.length < 120) {
-          spawnParticles(eng, p.x, p.y, '#ef4444', 8, 150);
+          spawnParticles(eng, p.x, p.y, "#ef4444", 8, 150);
         }
-        eng.floatingTexts.push(new FloatingText(p.x, p.y - 22, `-${e.damage}`, '#f43f5e', 16));
-        if (eng.activeChallenge?.kind === 'no_hit') {
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 22, `-${e.damage}`, "#f43f5e", 16),
+        );
+        if (eng.activeChallenge?.kind === "no_hit") {
           eng.activeChallenge = null;
           eng.challengeCooldown = 28;
-          eng.bannerText = '❌ DESAFIO INTOCÁVEL FALHOU!';
+          eng.bannerText = "❌ DESAFIO INTOCÁVEL FALHOU!";
           eng.bannerTimer = 2.0;
         }
         if (p.hp <= 0) {
-          eng.state = 'gameover';
+          eng.state = "gameover";
           gameAudio.playGameOver();
           cb.onClearInputs();
           cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
@@ -515,7 +673,7 @@ export function updateEngine(
     const dy = p.y - pk.y;
     const dist = Math.hypot(dx, dy);
 
-    if (pk.kind !== 'chest' && dist <= pRadius) pk.magnetized = true;
+    if (pk.kind !== "chest" && dist <= pRadius) pk.magnetized = true;
     if (pk.magnetized && dist > 1) {
       pk.x += (dx / dist) * 480 * dt;
       pk.y += (dy / dist) * 480 * dt;
@@ -523,41 +681,53 @@ export function updateEngine(
 
     if (dist <= p.radius + 14) {
       eng.pickups.splice(i, 1);
-      if (pk.kind.startsWith('xp_')) {
+      if (pk.kind.startsWith("xp_")) {
         gameAudio.playGem();
         if (p.gainXp(pk.value)) leveledUp = true;
-      } else if (pk.kind === 'heal') {
+      } else if (pk.kind === "heal") {
         p.hp = Math.min(p.maxHp, p.hp + pk.value);
-        eng.floatingTexts.push(new FloatingText(p.x, p.y - 24, `+${pk.value} HP`, '#4ade80', 15));
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 24, `+${pk.value} HP`, "#4ade80", 15),
+        );
         gameAudio.playGem();
-      } else if (pk.kind === 'gold') {
+      } else if (pk.kind === "gold") {
         const gained = Math.max(1, Math.round(pk.value * diff.goldMult));
         p.gold += gained;
-        if (eng.activeChallenge?.kind === 'gold') {
+        if (eng.activeChallenge?.kind === "gold") {
           eng.activeChallenge.progress += gained;
         }
         cb.onDailyProgress?.({ gold: gained });
-        eng.floatingTexts.push(new FloatingText(p.x, p.y - 24, `+${gained} 🪙`, '#fbbf24', 14));
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 24, `+${gained} 🪙`, "#fbbf24", 14),
+        );
         gameAudio.playGem();
-      } else if (pk.kind === 'magnet') {
+      } else if (pk.kind === "magnet") {
         for (const other of eng.pickups) {
-          if (other.kind.startsWith('xp_') || other.kind === 'gold') other.magnetized = true;
+          if (other.kind.startsWith("xp_") || other.kind === "gold")
+            other.magnetized = true;
         }
-        eng.floatingTexts.push(new FloatingText(p.x, p.y - 26, 'ÍMÃ GLOBAL!', '#38bdf8', 15));
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 26, "ÍMÃ GLOBAL!", "#38bdf8", 15),
+        );
         gameAudio.playLevelUp();
-      } else if (pk.kind === 'chest') {
+      } else if (pk.kind === "chest") {
         gameAudio.playChest();
-        spawnParticles(eng, p.x, p.y, '#fbbf24', 24, 240);
+        spawnParticles(eng, p.x, p.y, "#fbbf24", 24, 240);
 
         const chestRoll = Math.random();
         const tier: 1 | 3 | 5 = chestRoll < 0.1 ? 5 : chestRoll < 0.35 ? 3 : 1;
         const goldMultTier = tier === 5 ? 3 : tier === 3 ? 2 : 1;
-        const goldBonus = Math.max(50, Math.round(50 * goldMultTier * diff.goldMult));
+        const goldBonus = Math.max(
+          50,
+          Math.round(50 * goldMultTier * diff.goldMult),
+        );
         const healBonus = 40;
 
         const pool = buildUpgradePool(eng, cb.unlockedWeapons);
         const evolutions = pool.filter((c) => c.isEvolution);
-        const normals = pool.filter((c) => !c.isEvolution).sort(() => Math.random() - 0.5);
+        const normals = pool
+          .filter((c) => !c.isEvolution)
+          .sort(() => Math.random() - 0.5);
         const ordered = [...evolutions, ...normals].slice(0, tier);
 
         const items: ChestRewardItem[] = ordered.map((c) => ({
@@ -575,9 +745,15 @@ export function updateEngine(
           items.length > 0
             ? {
                 tier,
-                title: items.length > 1 ? `Baú com ${items.length} Power-Ups!` : lead.title,
-                subtitle: items.length > 1 ? 'Você recebeu múltiplas melhorias de uma só vez:' : lead.subtitle,
-                icon: tier === 5 ? '👑' : tier === 3 ? '💎' : lead.icon,
+                title:
+                  items.length > 1
+                    ? `Baú com ${items.length} Power-Ups!`
+                    : lead.title,
+                subtitle:
+                  items.length > 1
+                    ? "Você recebeu múltiplas melhorias de uma só vez:"
+                    : lead.subtitle,
+                icon: tier === 5 ? "👑" : tier === 3 ? "💎" : lead.icon,
                 isEvolution: hasEvo,
                 gold: goldBonus,
                 heal: healBonus,
@@ -585,16 +761,16 @@ export function updateEngine(
               }
             : {
                 tier: 1,
-                title: 'Tesouro da Madrugada',
-                subtitle: 'Todas as armas e passivos já estão no nível máximo!',
-                icon: '👑',
+                title: "Tesouro da Madrugada",
+                subtitle: "Todas as armas e passivos já estão no nível máximo!",
+                icon: "👑",
                 isEvolution: false,
                 gold: goldBonus,
                 heal: healBonus,
                 items: [],
               };
 
-        eng.state = 'chest';
+        eng.state = "chest";
         cb.onClearInputs();
         cb.onSyncHud(activeBoss);
         cb.onChestOpen(reward);
@@ -621,40 +797,40 @@ export function updateEngine(
     if (eng.challengeCooldown <= 0) {
       const templates = [
         {
-          id: 'kills',
-          title: 'Ceifa Relâmpago',
-          icon: '💀',
-          kind: 'kills' as const,
+          id: "kills",
+          title: "Ceifa Relâmpago",
+          icon: "💀",
+          kind: "kills" as const,
           target: 25 + Math.floor(eng.elapsed / 45) * 5,
           duration: 35,
           rewardGold: 45,
           rewardXp: 60,
         },
         {
-          id: 'gold',
-          title: 'Caça ao Tesouro',
-          icon: '🪙',
-          kind: 'gold' as const,
+          id: "gold",
+          title: "Caça ao Tesouro",
+          icon: "🪙",
+          kind: "gold" as const,
           target: 20 + Math.floor(eng.elapsed / 60) * 10,
           duration: 40,
           rewardGold: 55,
           rewardXp: 50,
         },
         {
-          id: 'no_hit',
-          title: 'Intocável',
-          icon: '🛡️',
-          kind: 'no_hit' as const,
+          id: "no_hit",
+          title: "Intocável",
+          icon: "🛡️",
+          kind: "no_hit" as const,
           target: 20,
           duration: 20,
           rewardGold: 60,
           rewardXp: 70,
         },
         {
-          id: 'survive',
-          title: 'Fôlego de Ferro',
-          icon: '⏱️',
-          kind: 'survive' as const,
+          id: "survive",
+          title: "Fôlego de Ferro",
+          icon: "⏱️",
+          kind: "survive" as const,
           target: 25,
           duration: 25,
           rewardGold: 40,
@@ -667,21 +843,40 @@ export function updateEngine(
         progress: 0,
         timeLeft: pick.duration,
       };
-      eng.bannerText = `🎯 DESAFIO: ${pick.title}!`;
-      eng.bannerTimer = 2.6;
+      spawnParticles(eng, p.x, p.y, "#fbbf24", 18, 210);
+      eng.visualEffects.push({
+        kind: "explosion",
+        x: p.x,
+        y: p.y,
+        radius: 115,
+        evolved: true,
+        life: 0.45,
+        maxLife: 0.45,
+      });
+      gameAudio.playLevelUp();
+      eng.bannerText = `🎯 MISSÃO: ${pick.title}!`;
+      eng.bannerTimer = 3.2;
     }
   } else {
     const ch = eng.activeChallenge;
     ch.timeLeft -= dt;
-    if (ch.kind === 'survive' || ch.kind === 'no_hit') {
+    if (ch.kind === "survive" || ch.kind === "no_hit") {
       ch.progress = Math.min(ch.target, ch.progress + dt);
     }
     if (ch.progress >= ch.target) {
       p.gold += ch.rewardGold;
       if (p.gainXp(ch.rewardXp)) leveledUp = true;
       cb.onDailyProgress?.({ gold: ch.rewardGold });
-      spawnParticles(eng, p.x, p.y, '#fbbf24', 20, 210);
-      eng.floatingTexts.push(new FloatingText(p.x, p.y - 34, `+${ch.rewardGold}🪙 +${ch.rewardXp}XP`, '#fde047', 16));
+      spawnParticles(eng, p.x, p.y, "#fbbf24", 20, 210);
+      eng.floatingTexts.push(
+        new FloatingText(
+          p.x,
+          p.y - 34,
+          `+${ch.rewardGold}🪙 +${ch.rewardXp}XP`,
+          "#fde047",
+          16,
+        ),
+      );
       gameAudio.playLevelUp();
       eng.bannerText = `✅ DESAFIO CONCLUÍDO: ${ch.title}!`;
       eng.bannerTimer = 2.6;
@@ -707,7 +902,9 @@ export function updateEngine(
     if (pool.length === 0) {
       p.hp = Math.min(p.maxHp, p.hp + 30);
       p.gold += 25;
-      eng.floatingTexts.push(new FloatingText(p.x, p.y - 26, '+30 HP & +25 Ouro!', '#fbbf24', 15));
+      eng.floatingTexts.push(
+        new FloatingText(p.x, p.y - 26, "+30 HP & +25 Ouro!", "#fbbf24", 15),
+      );
     } else {
       for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -717,9 +914,8 @@ export function updateEngine(
       eng.upgradeChoices = choices;
       gameAudio.playLevelUp();
       cb.onClearInputs();
-      eng.state = 'levelup';
+      eng.state = "levelup";
       cb.onLevelUp(choices);
     }
   }
 }
-

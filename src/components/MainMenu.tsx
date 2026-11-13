@@ -15,6 +15,7 @@ import {
 } from '@/game/data';
 import { getTodayKey } from '@/game/storage';
 import { formatTime, GameMode, getUpgradeCost, HighScore, MetaProgress } from '@/game/types';
+import { GameIcon } from './GameIcon';
 
 interface MainMenuProps {
   selectedCharId: string;
@@ -184,7 +185,9 @@ export function MainMenu({
               style={{ '--hero-color': selectedChar.color } as React.CSSProperties}
             >
               <div className="nf-altar-left">
-                <div className="nf-altar-emblem">{selectedChar.icon}</div>
+                <div className="nf-altar-emblem">
+                  <GameIcon kind="char" id={selectedChar.id} color={selectedChar.color} size={42} />
+                </div>
                 <div className="nf-altar-identity">
                   <span className="nf-altar-title">{selectedChar.title}</span>
                   <h2>{selectedChar.name}</h2>
@@ -194,7 +197,9 @@ export function MainMenu({
 
               <div className="nf-altar-right">
                 <div className="nf-altar-weapon">
-                  <span className="nf-weapon-ico">{startWeapon.icon}</span>
+                  <span className="nf-weapon-ico">
+                    <GameIcon kind="weapon" id={startWeapon.id} color="#fef3c7" size={24} />
+                  </span>
                   <div>
                     <small>ARMA INICIAL</small>
                     <strong>{startWeapon.name}</strong>
@@ -249,14 +254,21 @@ export function MainMenu({
                       disabled={!isUnlocked && !canBuyChar}
                     >
                       <div className="nf-hunter-top">
-                        <span className="nf-hunter-ico">{isUnlocked ? c.icon : '🔒'}</span>
+                        <span className="nf-hunter-ico">
+                          {isUnlocked ? (
+                            <GameIcon kind="char" id={c.id} color={c.color} size={26} />
+                          ) : (
+                            '🔒'
+                          )}
+                        </span>
                         {isSelected && <span className="nf-selected-tag">ATIVO</span>}
                       </div>
                       <div className="nf-hunter-name">{c.name}</div>
                       <div className="nf-hunter-sub">{c.title}</div>
                       {isUnlocked ? (
-                        <div className="nf-hunter-wpn">
-                          {w.icon} {w.name}
+                        <div className="nf-hunter-wpn" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <GameIcon kind="weapon" id={w.id} color="#e2e8f0" size={14} />
+                          {w.name}
                         </div>
                       ) : (
                         <div className="nf-hunter-lock">
@@ -387,7 +399,9 @@ export function MainMenu({
                 return (
                   <div key={c.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
                     <div className="shop-card-top">
-                      <div className="shop-icon">{c.icon}</div>
+                      <div className="shop-icon">
+                        <GameIcon kind="char" id={c.id} color={c.color} size={28} />
+                      </div>
                     </div>
                     <div className="shop-name">{c.name}</div>
                     <div className="shop-desc">
@@ -417,7 +431,9 @@ export function MainMenu({
                   return (
                     <div key={w.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
                       <div className="shop-card-top">
-                        <div className="shop-icon">{w.icon}</div>
+                        <div className="shop-icon">
+                          <GameIcon kind="weapon" id={w.id} color="#fef3c7" size={28} />
+                        </div>
                       </div>
                       <div className="shop-name">{w.name}</div>
                       <div className="shop-desc">
@@ -494,7 +510,9 @@ export function MainMenu({
                 const passive = PASSIVES[w.evolution.passive];
                 return (
                   <div key={w.id} className={`codex-item ${!unlocked ? 'locked' : ''}`}>
-                    <span className="codex-icon">{unlocked ? w.icon : '🔒'}</span>
+                    <span className="codex-icon">
+                      {unlocked ? <GameIcon kind="weapon" id={w.id} color="#fef3c7" size={28} /> : '🔒'}
+                    </span>
                     <div>
                       <div className="codex-name">
                         {w.name} {!unlocked && <small className="codex-locked-tag">(Bloqueada)</small>}
@@ -502,8 +520,11 @@ export function MainMenu({
                       <div className="codex-desc">
                         {unlocked ? w.description : `Desbloqueio: ${w.unlockHint}`}
                       </div>
-                      <div className="codex-evo">
-                        {w.icon} + {passive.icon} ({passive.name}) →{' '}
+                      <div className="codex-evo" style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                        <GameIcon kind="weapon" id={w.id} color="#fef3c7" size={15} />
+                        <span>+</span>
+                        <GameIcon kind="passive" id={w.evolution.passive} color="#c4b5fd" size={15} />
+                        <span>({passive.name}) →</span>
                         <strong>
                           {w.evolution.icon} {w.evolution.name}
                         </strong>
