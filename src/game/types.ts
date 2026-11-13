@@ -2,16 +2,28 @@ import { Enemy, FloatingText, Particle, Pickup, Player, Projectile } from './ent
 import { DifficultyId, PassiveId, PermUpgradeId, WeaponId } from './data';
 
 export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'paused' | 'gameover';
+export type GameMode = 'timed' | 'infinite';
+
+export const TIMED_MODE_DURATION = 600; // 10 minutos em segundos
+
+export interface ChestRewardItem {
+  title: string;
+  subtitle: string;
+  icon: string;
+  isEvolution: boolean;
+  kind?: 'weapon' | 'passive';
+  itemId?: WeaponId | PassiveId;
+}
 
 export interface ChestReward {
+  tier: 1 | 3 | 5;
   title: string;
   subtitle: string;
   icon: string;
   isEvolution: boolean;
   gold: number;
   heal: number;
-  kind?: 'weapon' | 'passive';
-  itemId?: WeaponId | PassiveId;
+  items: ChestRewardItem[];
 }
 
 export interface UpgradeChoice {
@@ -43,6 +55,28 @@ export interface HudSnapshot {
   passives: Array<{ id: PassiveId; level: number }>;
   boss: { name: string; hpPercent: number } | null;
   difficulty: DifficultyId;
+  mode: GameMode;
+  worldDestroyed?: boolean;
+  activeChallenge?: InGameChallenge | null;
+}
+
+export interface InGameChallenge {
+  id: string;
+  title: string;
+  icon: string;
+  kind: 'kills' | 'survive' | 'boss' | 'gold' | 'no_hit';
+  target: number;
+  progress: number;
+  timeLeft: number;
+  duration: number;
+  rewardGold: number;
+  rewardXp: number;
+}
+
+export interface DailyProgress {
+  dateKey: string;
+  progress: Record<string, number>;
+  claimed: string[];
 }
 
 export interface VisualEffect {
@@ -68,11 +102,14 @@ export interface MetaProgress {
   permUpgrades: Partial<Record<PermUpgradeId, number>>;
   unlockedChars: string[];
   unlockedWeapons: WeaponId[];
+  daily?: DailyProgress;
 }
 
 export interface EngineState {
   state: GameState;
   difficulty: DifficultyId;
+  mode: GameMode;
+  worldDestroyed?: boolean;
   godMode?: boolean;
   player: Player | null;
   enemies: Enemy[];
@@ -93,6 +130,8 @@ export interface EngineState {
   joyVec: { x: number; y: number; active: boolean };
   upgradeChoices: UpgradeChoice[];
   hudTick: number;
+  activeChallenge?: InGameChallenge | null;
+  challengeCooldown?: number;
 }
 
 export function getUpgradeCost(baseCost: number, costStep: number, currentLvl: number): number {

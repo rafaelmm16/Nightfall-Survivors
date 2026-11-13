@@ -142,9 +142,12 @@ export function GameOverModal({
     <div className="overlay">
       <div className="panel gameover-panel">
         <div className="levelup-tag">
-          VOCÊ CAIU NA ESCURIDÃO • {diff.icon} {diff.name.toUpperCase()}
+          {hud.worldDestroyed ? '🌑 O MUNDO FOI DESTRUÍDO' : 'VOCÊ CAIU NA ESCURIDÃO'} • {diff.icon}{' '}
+          {diff.name.toUpperCase()}
         </div>
-        <h2 className="gameover-title">FIM DE JOGO</h2>
+        <h2 className="gameover-title" style={hud.worldDestroyed ? { color: '#fde68a' } : undefined}>
+          {hud.worldDestroyed ? 'SOBREVIVÊNCIA COMPLETA!' : 'FIM DE JOGO'}
+        </h2>
         <div className="summary-grid">
           <div className="summary-box">
             <span>Tempo</span>
@@ -205,16 +208,25 @@ export function ChestModal({
   onCollect: () => void;
   onSkip: () => void;
 }) {
+  const tagText =
+    reward.tier === 5
+      ? '🌟 BAÚ MÍTICO • 5 POWER-UPS!'
+      : reward.tier === 3
+        ? '✨ BAÚ RARO • 3 POWER-UPS!'
+        : reward.isEvolution
+          ? '🌟 EVOLUÇÃO LENDÁRIA!'
+          : '🧰 BAÚ DE TESOURO!';
+
   return (
     <div className="overlay">
-      <div className={`panel chest-panel ${reward.isEvolution ? 'evolution' : ''}`}>
+      <div className={`panel chest-panel ${reward.isEvolution || reward.tier === 5 ? 'evolution' : ''}`}>
         <div className="chest-sparkles" aria-hidden="true">
           <span>✦</span>
           <span>✧</span>
           <span>✦</span>
           <span>✧</span>
         </div>
-        <div className="chest-tag">{reward.isEvolution ? '🌟 EVOLUÇÃO LENDÁRIA!' : '🧰 BAÚ DE TESOURO!'}</div>
+        <div className="chest-tag">{tagText}</div>
         <div className="chest-emblem">
           <div className="chest-glow-ring" />
           <span className="chest-main-icon">{reward.icon}</span>
@@ -224,6 +236,20 @@ export function ChestModal({
           <h2>{reward.title}</h2>
           <p>{reward.subtitle}</p>
         </div>
+
+        {reward.items.length > 1 && (
+          <div className="chest-multi-list">
+            {reward.items.map((item, idx) => (
+              <div key={idx} className={`chest-multi-item ${item.isEvolution ? 'evo' : ''}`}>
+                <span className="chest-multi-ico">{item.icon}</span>
+                <div className="chest-multi-text">
+                  <strong>{item.title}</strong>
+                  <small>{item.subtitle}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="chest-bonuses">
           <div className="chest-bonus-pill">🪙 +{reward.gold} Ouro</div>

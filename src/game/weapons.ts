@@ -1,5 +1,5 @@
 import { gameAudio } from './audio';
-import { WEAPONS, WeaponId } from './data';
+import { getWeaponStats, WEAPONS, WeaponId } from './data';
 import { Enemy, Projectile } from './entities';
 import { EngineState } from './types';
 
@@ -33,7 +33,7 @@ export function updateWeapons(
   for (const [id, wState] of Object.entries(p.weapons) as Array<
     [WeaponId, NonNullable<(typeof p.weapons)[WeaponId]>]
   >) {
-    const stats = WEAPONS[id].getStats(wState.level, wState.evolved);
+    const stats = getWeaponStats(id, wState.level, wState.evolved);
 
     if (id === 'orbs') {
       eng.orbAngle += (stats.rotSpeed ?? 2.6) * dt;
@@ -264,6 +264,100 @@ export function updateWeapons(
             damageEnemy(e, stats.damage, 'lightning', 0, 0, 40);
           }
         }
+      }
+    } else if (id === 'hammer') {
+      const aoeRadius = stats.aoeRadius ?? 90;
+      const count = stats.count ?? 1;
+      gameAudio.playShoot('whip');
+      for (let i = 0; i < count; i++) {
+        const angle = count === 1 ? (p.facingX >= 0 ? 0 : Math.PI) : (Math.PI * 2 * i) / count;
+        const offsetDist = count === 1 ? 52 : 68;
+        const tx = p.x + Math.cos(angle) * offsetDist;
+        const ty = p.y + Math.sin(angle) * offsetDist;
+        eng.visualEffects.push({
+          kind: 'explosion',
+          x: tx,
+          y: ty,
+          radius: aoeRadius,
+          evolved: wState.evolved,
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        if (eng.particles.length < 140) {
+          spawnParticles(tx, ty, wState.evolved ? '#fde047' : '#f59e0b', 10, 220);
+        }
+        eng.screenShake = Math.max(eng.screenShake, wState.evolved ? 6 : 3);
+        const r2 = aoeRadius * aoeRadius;
+        for (const e of eng.enemies) {
+          if (e.hp <= 0) continue;
+          const dx = e.x - tx;
+          const dy = e.y - ty;
+          if (dx * dx + dy * dy <= r2) {
+            const dist = Math.hypot(dx, dy) || 1;
+            damageEnemy(e, stats.damage, 'hammer', dx / dist, dy / dist, 320);
+          }
+        }
+      }
+    } else if (id === 'scythe') {
+      if (eng.enemies.length === 0) continue;
+      gameAudio.playShoot('axe');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 380;
+      const pierce = stats.pierce ?? 4;
+      let nearest = eng.enemies[0];
+      let bestDist = Infinity;
+      for (const e of eng.enemies) {
+        if (e.hp <= 0) continue;
+        const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = e;
+        }
+      }
+      const baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+      for (let i = 0; i < count; i++) {
+        const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.34;
+        const angle = baseAngle + spread;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 16 : 12,
+            damage: stats.damage,
+            pierce,
+            life: 1.5,
+            color: wState.evolved ? '#fb7185' : '#cbd5e1',
+            weaponId: 'scythe',
+          })
+        );
+      }
+    } else if (id === 'frost') {
+      if (eng.enemies.length === 0) continue;
+      gameAudio.playShoot('wand');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 440;
+      const pierce = stats.pierce ?? 2;
+      const aoeRadius = stats.aoeRadius ?? 0;
+      for (let i = 0; i < count; i++) {
+        const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x);
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 10 : 7,
+            damage: stats.damage,
+            pierce,
+            life: 1.4,
+            color: wState.evolved ? '#e0f2fe' : '#38bdf8',
+            weaponId: 'frost',
+            aoeRadius,
+          })
+        );
       }
     }
   }

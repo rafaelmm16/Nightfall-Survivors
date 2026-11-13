@@ -6,23 +6,31 @@ import {
   DIFFICULTIES,
   DifficultyId,
   ENEMY_TYPES,
+  getDailyChallengesForDate,
   PASSIVES,
   PERM_UPGRADES,
   PermUpgradeId,
   WEAPONS,
+  WeaponId,
 } from '@/game/data';
-import { formatTime, getUpgradeCost, HighScore, MetaProgress } from '@/game/types';
+import { getTodayKey } from '@/game/storage';
+import { formatTime, GameMode, getUpgradeCost, HighScore, MetaProgress } from '@/game/types';
 
 interface MainMenuProps {
   selectedCharId: string;
   onSelectChar: (id: string) => void;
   selectedDifficulty: DifficultyId;
   onSelectDifficulty: (id: DifficultyId) => void;
+  selectedMode: GameMode;
+  onSelectMode: (mode: GameMode) => void;
   meta: MetaProgress;
   highScore: HighScore | null;
   onStartGame: () => void;
   onBuyUpgrade: (id: PermUpgradeId) => void;
   onRefundAll: () => void;
+  onBuyCharacter: (id: string) => void;
+  onBuyWeapon: (id: WeaponId) => void;
+  onClaimDaily: (id: string) => void;
   devMode: boolean;
   onToggleDevMode: () => void;
   onDevUnlockAll: () => void;
@@ -35,19 +43,31 @@ export function MainMenu({
   onSelectChar,
   selectedDifficulty,
   onSelectDifficulty,
+  selectedMode,
+  onSelectMode,
   meta,
   highScore,
   onStartGame,
   onBuyUpgrade,
   onRefundAll,
+  onBuyCharacter,
+  onBuyWeapon,
+  onClaimDaily,
   devMode,
   onToggleDevMode,
   onDevUnlockAll,
   onDevAddGold,
   onDevResetMeta,
 }: MainMenuProps) {
-  const [menuTab, setMenuTab] = useState<'play' | 'shop' | 'codex' | 'bestiary'>('play');
+  const [menuTab, setMenuTab] = useState<'play' | 'shop' | 'daily' | 'codex' | 'bestiary'>('play');
   const [secretClicks, setSecretClicks] = useState(0);
+
+  const todayKey = getTodayKey();
+  const dailyChallenges = getDailyChallengesForDate(todayKey);
+  const dailyState = meta.daily && meta.daily.dateKey === todayKey ? meta.daily : { dateKey: todayKey, progress: {}, claimed: [] };
+  const claimableCount = dailyChallenges.filter(
+    (c) => (dailyState.progress[c.id] || 0) >= c.target && !dailyState.claimed.includes(c.id)
+  ).length;
 
   const activeDiff = DIFFICULTIES.find((d) => d.id === selectedDifficulty) || DIFFICULTIES[1];
   const selectedChar = CHARACTERS.find((c) => c.id === selectedCharId) || CHARACTERS[0];
@@ -98,6 +118,13 @@ export function MainMenu({
             onClick={() => setMenuTab('shop')}
           >
             🛒 Loja
+          </button>
+          <button
+            type="button"
+            className={`nf-nav-btn ${menuTab === 'daily' ? 'active' : ''}`}
+            onClick={() => setMenuTab('daily')}
+          >
+            🎯 Desafios{claimableCount > 0 ? ` (${claimableCount})` : ''}
           </button>
           <button
             type="button"
@@ -207,14 +234,19 @@ export function MainMenu({
                   const w = WEAPONS[c.startWeapon];
                   const isUnlocked = meta.unlockedChars.includes(c.id);
                   const isSelected = c.id === selectedCharId && isUnlocked;
+                  const buyCost = c.unlockCost ?? 0;
+                  const canBuyChar = !isUnlocked && buyCost > 0 && meta.totalGold >= buyCost;
                   return (
                     <button
                       key={c.id}
                       type="button"
                       className={`nf-hunter-card ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''}`}
                       style={{ '--hero-color': c.color } as React.CSSProperties}
-                      onClick={() => isUnlocked && onSelectChar(c.id)}
-                      disabled={!isUnlocked}
+                      onClick={() => {
+                        if (isUnlocked) onSelectChar(c.id);
+                        else if (canBuyChar) onBuyCharacter(c.id);
+                      }}
+                      disabled={!isUnlocked && !canBuyChar}
                     >
                       <div className="nf-hunter-top">
                         <span className="nf-hunter-ico">{isUnlocked ? c.icon : '🔒'}</span>
@@ -227,7 +259,9 @@ export function MainMenu({
                           {w.icon} {w.name}
                         </div>
                       ) : (
-                        <div className="nf-hunter-lock">{c.unlockHint}</div>
+                        <div className="nf-hunter-lock">
+                          {buyCost > 0 ? `🪙 ${buyCost} • Comprar` : c.unlockHint}
+                        </div>
                       )}
                     </button>
                   );
@@ -239,8 +273,28 @@ export function MainMenu({
             <section className="nf-launch-dock">
               <div className="nf-diff-group">
                 <div className="nf-diff-header">
-                  <span>Nível de Dificuldade</span>
-                  <small>{activeDiff.description}</small>
+                  <span>Modo & Dificuldade</span>
+                  <small>
+                    {selectedMode === 'timed'
+                      ? '⏳ Sobreviva 10:00 até o fim do mundo'
+                      : '♾️ Armas, passivos e inimigos evoluem sem limite'}
+                  </small>
+                </div>
+                <div className="nf-mode-row">
+                  <button
+                    type="button"
+                    onClick={() => onSelectMode('timed')}
+                    className={`nf-mode-btn ${selectedMode === 'timed' ? 'active' : ''}`}
+                  >
+                    ⏳ Fase (10 min)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectMode('infinite')}
+                    className={`nf-mode-btn ${selectedMode === 'infinite' ? 'active' : ''}`}
+                  >
+                    ♾️ Infinito
+                  </button>
                 </div>
                 <div className="nf-diff-cards">
                   {DIFFICULTIES.map((diff) => {
@@ -318,6 +372,108 @@ export function MainMenu({
                       onClick={() => onBuyUpgrade(u.id)}
                     >
                       {isMax ? 'NÍVEL MÁXIMO' : `COMPRAR • 🪙 ${cost}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="nf-shop-section-title">Caçadores à Venda</div>
+            <div className="shop-grid">
+              {CHARACTERS.filter((c) => (c.unlockCost ?? 0) > 0).map((c) => {
+                const owned = meta.unlockedChars.includes(c.id);
+                const cost = c.unlockCost ?? 0;
+                const canBuy = !owned && meta.totalGold >= cost;
+                return (
+                  <div key={c.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
+                    <div className="shop-card-top">
+                      <div className="shop-icon">{c.icon}</div>
+                    </div>
+                    <div className="shop-name">{c.name}</div>
+                    <div className="shop-desc">
+                      {c.title} • {c.bonusText}
+                    </div>
+                    <button
+                      type="button"
+                      className={`shop-buy-btn ${canBuy ? 'can-buy' : ''}`}
+                      disabled={!canBuy}
+                      onClick={() => onBuyCharacter(c.id)}
+                    >
+                      {owned ? 'DESBLOQUEADO' : `COMPRAR • 🪙 ${cost}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="nf-shop-section-title">Armas à Venda</div>
+            <div className="shop-grid">
+              {Object.values(WEAPONS)
+                .filter((w) => (w.unlockCost ?? 0) > 0)
+                .map((w) => {
+                  const owned = meta.unlockedWeapons.includes(w.id);
+                  const cost = w.unlockCost ?? 0;
+                  const canBuy = !owned && meta.totalGold >= cost;
+                  return (
+                    <div key={w.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
+                      <div className="shop-card-top">
+                        <div className="shop-icon">{w.icon}</div>
+                      </div>
+                      <div className="shop-name">{w.name}</div>
+                      <div className="shop-desc">
+                        {w.description} (Evo: {w.evolution.name})
+                      </div>
+                      <button
+                        type="button"
+                        className={`shop-buy-btn ${canBuy ? 'can-buy' : ''}`}
+                        disabled={!canBuy}
+                        onClick={() => onBuyWeapon(w.id)}
+                      >
+                        {owned ? 'DESBLOQUEADA' : `COMPRAR • 🪙 ${cost}`}
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        )}
+
+        {menuTab === 'daily' && (
+          <div className="nf-full-panel">
+            <div className="view-heading">
+              <h2>Desafios Diários ({todayKey})</h2>
+              <p>Complete missões diárias durante suas caçadas para ganhar ouro extra na loja.</p>
+            </div>
+            <div className="nf-daily-list">
+              {dailyChallenges.map((ch) => {
+                const prog = Math.min(ch.target, Math.floor(dailyState.progress[ch.id] || 0));
+                const done = prog >= ch.target;
+                const claimed = dailyState.claimed.includes(ch.id);
+                const pct = Math.min(100, (prog / ch.target) * 100);
+                return (
+                  <div key={ch.id} className={`nf-daily-card ${done ? 'done' : ''}`}>
+                    <div className="nf-daily-info">
+                      <div className="nf-daily-title">
+                        {ch.icon} {ch.title}
+                      </div>
+                      <div className="nf-daily-bar">
+                        <div className="nf-daily-fill" style={{ width: `${pct}%` }} />
+                      </div>
+                      <div className="nf-daily-meta">
+                        <span>
+                          Progresso: {prog} / {ch.target}
+                        </span>
+                        <span>Recompensa: 🪙 {ch.rewardGold}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`shop-buy-btn ${done && !claimed ? 'can-buy' : ''}`}
+                      style={{ width: 'auto', minWidth: 130 }}
+                      disabled={!done || claimed}
+                      onClick={() => onClaimDaily(ch.id)}
+                    >
+                      {claimed ? 'RESGATADO ✓' : done ? `RESGATAR 🪙 ${ch.rewardGold}` : 'EM ANDAMENTO'}
                     </button>
                   </div>
                 );

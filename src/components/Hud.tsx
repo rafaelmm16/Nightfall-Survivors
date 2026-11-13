@@ -2,7 +2,7 @@
 
 import React, { useRef } from 'react';
 import { DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
-import { formatTime, HudSnapshot } from '@/game/types';
+import { formatTime, HudSnapshot, TIMED_MODE_DURATION } from '@/game/types';
 
 interface HudProps {
   hud: HudSnapshot;
@@ -120,7 +120,11 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
         </div>
 
         <div id="timer-panel">
-          <div id="timer-display">{formatTime(hud.elapsed)}</div>
+          <div id="timer-display">
+            {hud.mode === 'timed'
+              ? `⏳ ${formatTime(Math.max(0, TIMED_MODE_DURATION - hud.elapsed))}`
+              : `♾️ ${formatTime(hud.elapsed)}`}
+          </div>
           <div id="wave-display">
             Horda {Math.floor(hud.elapsed / 30) + 1} •{' '}
             {(DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1]).name}
@@ -144,6 +148,33 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
           <div id="boss-name">{hud.boss.name}</div>
           <div id="boss-bar-bg">
             <div id="boss-bar-fill" style={{ width: `${hud.boss.hpPercent}%` }} />
+          </div>
+        </div>
+      )}
+
+      {hud.activeChallenge && (
+        <div className="hud-challenge-card">
+          <div className="hud-challenge-head">
+            <span>
+              {hud.activeChallenge.icon} {hud.activeChallenge.title}
+            </span>
+            <span className="hud-challenge-timer">{Math.max(0, Math.ceil(hud.activeChallenge.timeLeft))}s</span>
+          </div>
+          <div className="hud-challenge-bar">
+            <div
+              className="hud-challenge-fill"
+              style={{
+                width: `${Math.min(100, (hud.activeChallenge.progress / hud.activeChallenge.target) * 100)}%`,
+              }}
+            />
+          </div>
+          <div className="hud-challenge-foot">
+            <span>
+              {Math.floor(hud.activeChallenge.progress)} / {hud.activeChallenge.target}
+            </span>
+            <span>
+              +{hud.activeChallenge.rewardGold}🪙 +{hud.activeChallenge.rewardXp}XP
+            </span>
           </div>
         </div>
       )}

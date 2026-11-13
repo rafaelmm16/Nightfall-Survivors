@@ -1,4 +1,15 @@
-export type WeaponId = 'whip' | 'wand' | 'orbs' | 'axe' | 'aura' | 'lightning' | 'dagger' | 'fireball';
+export type WeaponId =
+  | 'whip'
+  | 'wand'
+  | 'orbs'
+  | 'axe'
+  | 'aura'
+  | 'lightning'
+  | 'dagger'
+  | 'fireball'
+  | 'hammer'
+  | 'scythe'
+  | 'frost';
 export type PassiveId = 'boots' | 'heart' | 'tome' | 'magnet' | 'gauntlet';
 export type EnemyId =
   | 'bat'
@@ -37,6 +48,7 @@ export interface CharacterDef {
   startWeapon: WeaponId;
   bonusText: string;
   unlockHint?: string;
+  unlockCost?: number;
   stats: {
     maxHp: number;
     speed: number;
@@ -75,6 +87,7 @@ export interface WeaponDef {
   maxLevel: number;
   description: string;
   unlockHint?: string;
+  unlockCost?: number;
   evolution: WeaponEvolutionDef;
   levelDesc: string[];
   getStats: (lvl: number, evolved?: boolean) => WeaponStats;
@@ -171,6 +184,42 @@ export const CHARACTERS: CharacterDef[] = [
     bonusText: '+25% de Dano Base',
     unlockHint: 'Derrote um Chefe (Senhor Vampiro ou Golem)',
     stats: { maxHp: 115, speed: 182, damageMult: 1.25, cooldownMult: 1.0, pickupRadius: 75 },
+  },
+  {
+    id: 'aurelia',
+    name: 'Aurelia',
+    title: 'Paladina do Alvorecer',
+    icon: '🛡️',
+    color: '#eab308',
+    startWeapon: 'hammer',
+    bonusText: '+40 HP Máximo & +0.8 HP/s',
+    unlockCost: 220,
+    unlockHint: 'Disponível na Loja por 220 Ouro',
+    stats: { maxHp: 150, speed: 186, damageMult: 1.08, cooldownMult: 1.0, pickupRadius: 85, regen: 0.8 },
+  },
+  {
+    id: 'selene',
+    name: 'Selene',
+    title: 'Cronomante Glacial',
+    icon: '⏳',
+    color: '#38bdf8',
+    startWeapon: 'frost',
+    bonusText: '-15% Recarga & +25% Raio de Coleta',
+    unlockCost: 280,
+    unlockHint: 'Disponível na Loja por 280 Ouro',
+    stats: { maxHp: 100, speed: 198, damageMult: 1.05, cooldownMult: 0.85, pickupRadius: 105 },
+  },
+  {
+    id: 'moros',
+    name: 'Moros',
+    title: 'Ceifador da Lua',
+    icon: '💀',
+    color: '#c084fc',
+    startWeapon: 'scythe',
+    bonusText: '+18% Dano & +12% Velocidade',
+    unlockCost: 340,
+    unlockHint: 'Disponível na Loja por 340 Ouro',
+    stats: { maxHp: 105, speed: 215, damageMult: 1.18, cooldownMult: 0.94, pickupRadius: 90 },
   },
 ];
 
@@ -476,6 +525,129 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
         count,
         speed: 340 + lvl * 10,
         aoeRadius: 56 + (lvl >= 3 ? 16 : 0) + (lvl >= 7 ? 20 : 0),
+      };
+    },
+  },
+  hammer: {
+    id: 'hammer',
+    name: 'Martelo Sagrado',
+    icon: '🔨',
+    maxLevel: 8,
+    description: 'Arremessa martelos pesados com alto impacto que esmagam hordas próximas.',
+    unlockCost: 180,
+    unlockHint: 'Compre na Loja por 180 Ouro',
+    evolution: {
+      name: 'Juízo Final',
+      icon: '⚖️',
+      passive: 'heart',
+      description: 'Libera uma tempestade de 6 martelos colossais em todas as direções.',
+    },
+    levelDesc: [
+      'Arremessa 1 martelo sagrado pesado.',
+      '+1 martelo por disparo.',
+      '+30% de dano e maior alcance.',
+      '-15% tempo de recarga.',
+      '+1 martelo por disparo.',
+      'Atravessa mais inimigos.',
+      '+35% de dano.',
+      'Salva de 4 martelos esmagadores.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 120, cooldown: 0.95, count: 6, pierce: 8, speed: 360 };
+      }
+      let count = 1;
+      if (lvl >= 2) count++;
+      if (lvl >= 5) count++;
+      if (lvl >= 8) count++;
+      return {
+        damage: 34 + lvl * 9,
+        cooldown: Math.max(0.85, 1.6 - (lvl >= 4 ? 0.25 : 0)),
+        count,
+        pierce: 3 + (lvl >= 6 ? 3 : 0),
+        speed: 310 + lvl * 10,
+      };
+    },
+  },
+  scythe: {
+    id: 'scythe',
+    name: 'Lâmina Lunar',
+    icon: '🌙',
+    maxLevel: 8,
+    description: 'Dispara foices lunares cortantes que atravessam fileiras inteiras.',
+    unlockCost: 240,
+    unlockHint: 'Compre na Loja por 240 Ouro',
+    evolution: {
+      name: 'Lua Sangrenta',
+      icon: '🩸',
+      passive: 'boots',
+      description: 'Anel contínuo de 8 lâminas sangrentas velozes ao seu redor.',
+    },
+    levelDesc: [
+      'Dispara 1 lâmina lunar cortante.',
+      '+1 lâmina por disparo.',
+      '+30% de dano.',
+      'Atravessa +2 inimigos.',
+      '+1 lâmina por disparo.',
+      '-18% tempo de recarga.',
+      '+35% de dano.',
+      'Rajada de 4 lâminas lunares.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 95, cooldown: 0.68, count: 8, pierce: 12, speed: 520 };
+      }
+      let count = 1;
+      if (lvl >= 2) count++;
+      if (lvl >= 5) count++;
+      if (lvl >= 8) count++;
+      return {
+        damage: 24 + lvl * 7,
+        cooldown: Math.max(0.7, 1.35 - (lvl >= 6 ? 0.25 : 0)),
+        count,
+        pierce: 4 + (lvl >= 4 ? 2 : 0),
+        speed: 440 + lvl * 12,
+      };
+    },
+  },
+  frost: {
+    id: 'frost',
+    name: 'Estilhaço Glacial',
+    icon: '❄️',
+    maxLevel: 8,
+    description: 'Lança cristais de gelo que congelam e desaceleram inimigos atingidos.',
+    unlockCost: 220,
+    unlockHint: 'Compre na Loja por 220 Ouro',
+    evolution: {
+      name: 'Zero Absoluto',
+      icon: '🧊',
+      passive: 'tome',
+      description: 'Explosões glaciais em área que congelam hordas inteiras.',
+    },
+    levelDesc: [
+      'Dispara 2 estilhaços de gelo.',
+      '+1 estilhaço por disparo.',
+      '+30% de dano.',
+      '-15% tempo de recarga.',
+      '+1 estilhaço por disparo.',
+      'Atravessa inimigos.',
+      '+35% de dano.',
+      'Rajada de 5 estilhaços glaciais.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 82, cooldown: 0.55, count: 5, pierce: 5, speed: 560, aoeRadius: 72 };
+      }
+      let count = 2;
+      if (lvl >= 2) count++;
+      if (lvl >= 5) count++;
+      if (lvl >= 8) count++;
+      return {
+        damage: 16 + lvl * 5,
+        cooldown: Math.max(0.65, 1.25 - (lvl >= 4 ? 0.2 : 0)),
+        count,
+        pierce: lvl >= 6 ? 3 : 1,
+        speed: 480 + lvl * 14,
       };
     },
   },
@@ -801,4 +973,52 @@ export const DIFFICULTIES: DifficultyDef[] = [
     goldMult: 1.8,
   },
 ];
+
+export function getWeaponStats(id: WeaponId, level: number, evolved = false): WeaponStats {
+  const def = WEAPONS[id];
+  const base = def.getStats(Math.min(level, def.maxLevel), evolved);
+  const extra = Math.max(0, level - def.maxLevel);
+  if (extra === 0) return base;
+
+  return {
+    ...base,
+    damage: Math.round(base.damage * (1 + extra * 0.18)),
+    cooldown: base.cooldown !== undefined ? Math.max(0.18, base.cooldown * Math.pow(0.96, extra)) : undefined,
+    interval: base.interval !== undefined ? Math.max(0.15, base.interval * Math.pow(0.96, extra)) : undefined,
+    count: base.count !== undefined ? base.count + Math.floor(extra / 3) : undefined,
+  };
+}
+
+export interface DailyChallengeDef {
+  id: string;
+  title: string;
+  icon: string;
+  kind: 'kills' | 'survive_sec' | 'bosses' | 'gold' | 'level';
+  target: number;
+  rewardGold: number;
+}
+
+export const DAILY_CHALLENGES_POOL: DailyChallengeDef[] = [
+  { id: 'd_kills_150', title: 'Extermínio Noturno: Abata 150 inimigos', icon: '💀', kind: 'kills', target: 150, rewardGold: 90 },
+  { id: 'd_kills_400', title: 'Ceifa Implácavel: Abata 400 inimigos', icon: '⚔️', kind: 'kills', target: 400, rewardGold: 180 },
+  { id: 'd_survive_180', title: 'Resistência: Sobreviva 3 minutos em uma partida', icon: '⏳', kind: 'survive_sec', target: 180, rewardGold: 110 },
+  { id: 'd_survive_360', title: 'Guardião da Madrugada: Sobreviva 6 minutos', icon: '🌙', kind: 'survive_sec', target: 360, rewardGold: 200 },
+  { id: 'd_boss_2', title: 'Caçador de Chefes: Derrote 2 Chefes hoje', icon: '👹', kind: 'bosses', target: 2, rewardGold: 160 },
+  { id: 'd_gold_150', title: 'Saqueador: Colete 150 de Ouro nas partidas', icon: '🪙', kind: 'gold', target: 150, rewardGold: 100 },
+  { id: 'd_level_10', title: 'Ascensão Arcana: Alcance o Nível 10', icon: '✨', kind: 'level', target: 10, rewardGold: 130 },
+];
+
+export function getDailyChallengesForDate(dateKey: string): DailyChallengeDef[] {
+  let hash = 0;
+  for (let i = 0; i < dateKey.length; i++) {
+    hash = (hash * 31 + dateKey.charCodeAt(i)) >>> 0;
+  }
+  const pool = [...DAILY_CHALLENGES_POOL];
+  const picked: DailyChallengeDef[] = [];
+  for (let i = 0; i < 3 && pool.length > 0; i++) {
+    const idx = (hash + i * 7) % pool.length;
+    picked.push(pool.splice(idx, 1)[0]);
+  }
+  return picked;
+}
 

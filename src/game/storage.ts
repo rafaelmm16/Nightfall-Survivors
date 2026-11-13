@@ -27,26 +27,45 @@ export function saveHighScoreIfBetter(time: number, kills: number, level: number
   return prev;
 }
 
+export function getTodayKey(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function getDefaultMeta(): MetaProgress {
   return {
     totalGold: 0,
     permUpgrades: {},
     unlockedChars: DEFAULT_UNLOCKED_CHARS,
     unlockedWeapons: DEFAULT_UNLOCKED_WEAPONS,
+    daily: {
+      dateKey: getTodayKey(),
+      progress: {},
+      claimed: [],
+    },
   };
 }
 
 export function loadMeta(): MetaProgress {
+  const today = getTodayKey();
   if (typeof window === 'undefined') return getDefaultMeta();
   try {
     const raw = localStorage.getItem(META_KEY);
     if (!raw) return getDefaultMeta();
     const parsed = JSON.parse(raw) as Partial<MetaProgress>;
+    const daily =
+      parsed.daily && parsed.daily.dateKey === today
+        ? parsed.daily
+        : { dateKey: today, progress: {}, claimed: [] };
     return {
       totalGold: parsed.totalGold ?? 0,
       permUpgrades: parsed.permUpgrades ?? {},
       unlockedChars: parsed.unlockedChars ?? DEFAULT_UNLOCKED_CHARS,
       unlockedWeapons: parsed.unlockedWeapons ?? DEFAULT_UNLOCKED_WEAPONS,
+      daily,
     };
   } catch {
     return getDefaultMeta();

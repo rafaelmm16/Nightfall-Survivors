@@ -116,10 +116,10 @@ export class Player {
     this.maxHp = newMax;
   }
 
-  addWeapon(id: WeaponId): void {
+  addWeapon(id: WeaponId, allowInfinite = false): void {
     const cur = this.weapons[id];
     if (cur) {
-      cur.level = Math.min(WEAPONS[id].maxLevel, cur.level + 1);
+      cur.level = allowInfinite ? cur.level + 1 : Math.min(WEAPONS[id].maxLevel, cur.level + 1);
     } else {
       this.weapons[id] = { level: 1, timer: 0.1, damageDealt: 0, evolved: false };
     }
@@ -128,14 +128,14 @@ export class Player {
   evolveWeapon(id: WeaponId): void {
     const cur = this.weapons[id];
     if (cur) {
-      cur.level = WEAPONS[id].maxLevel;
+      cur.level = Math.max(cur.level, WEAPONS[id].maxLevel);
       cur.evolved = true;
     }
   }
 
-  addPassive(id: PassiveId): void {
+  addPassive(id: PassiveId, allowInfinite = false): void {
     const cur = this.passives[id] || 0;
-    this.passives[id] = Math.min(PASSIVES[id].maxLevel, cur + 1);
+    this.passives[id] = allowInfinite ? cur + 1 : Math.min(PASSIVES[id].maxLevel, cur + 1);
     if (id === 'heart') {
       this.recalcMaxHp(true);
     }

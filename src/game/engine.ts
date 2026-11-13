@@ -1,17 +1,22 @@
 import { gameAudio } from './audio';
 import { DIFFICULTIES, DifficultyId, ENEMY_TYPES, PASSIVES, PassiveId, WEAPONS, WeaponId } from './data';
 import { Enemy, FloatingText, Particle, Pickup } from './entities';
-import { ChestReward, EngineState, UpgradeChoice } from './types';
+import { ChestReward, ChestRewardItem, EngineState, GameMode, TIMED_MODE_DURATION, UpgradeChoice } from './types';
 import { updateWeapons } from './weapons';
 
 export function getDifficultyDef(id: DifficultyId) {
   return DIFFICULTIES.find((d) => d.id === id) || DIFFICULTIES[1];
 }
 
-export function createInitialEngineState(difficulty: DifficultyId = 'normal'): EngineState {
+export function createInitialEngineState(
+  difficulty: DifficultyId = 'normal',
+  mode: GameMode = 'timed'
+): EngineState {
   return {
     state: 'menu',
     difficulty,
+    mode,
+    worldDestroyed: false,
     player: null,
     enemies: [],
     projectiles: [],
@@ -31,6 +36,8 @@ export function createInitialEngineState(difficulty: DifficultyId = 'normal'): E
     joyVec: { x: 0, y: 0, active: false },
     upgradeChoices: [],
     hudTick: 0,
+    activeChallenge: null,
+    challengeCooldown: 30,
   };
 }
 
@@ -65,6 +72,16 @@ export function buildUpgradePool(eng: EngineState, unlockedWeapons: WeaponId[]):
           icon: def.evolution.icon,
           desc: def.evolution.description,
         });
+      } else if (eng.mode === 'infinite') {
+        pool.push({
+          kind: 'weapon',
+          id,
+          nextLevel: owned.level + 1,
+          isNew: false,
+          name: owned.evolved ? def.evolution.name : def.name,
+          icon: owned.evolved ? def.evolution.icon : def.icon,
+          desc: '+18% de dano e -4% recarga (Escala Infinita).',
+        });
       }
     } else if (weaponCount < 6 && unlockedWeapons.includes(id)) {
       pool.push({
@@ -82,7 +99,7 @@ export function buildUpgradePool(eng: EngineState, unlockedWeapons: WeaponId[]):
   for (const [id, def] of Object.entries(PASSIVES) as Array<[PassiveId, (typeof PASSIVES)[PassiveId]]>) {
     const lvl = p.passives[id] || 0;
     if (lvl > 0) {
-      if (lvl < def.maxLevel) {
+      if (lvl < def.maxLevel || eng.mode === 'infinite') {
         pool.push({
           kind: 'passive',
           id,
@@ -90,7 +107,7 @@ export function buildUpgradePool(eng: EngineState, unlockedWeapons: WeaponId[]):
           isNew: false,
           name: def.name,
           icon: def.icon,
-          desc: def.description,
+          desc: lvl >= def.maxLevel ? `${def.description} (Nível Infinito)` : def.description,
         });
       }
     } else if (passiveCount < 6) {
@@ -186,9 +203,11 @@ export function spawnEnemy(
   }
 
   const diff = getDifficultyDef(eng.difficulty);
-  const hpMult = (1 + eng.elapsed / 95) * diff.enemyHpMult;
-  const dmgMult = (1 + eng.elapsed / 180) * diff.enemyDmgMult;
-  const enemy = new Enemy(ENEMY_TYPES[typeKey], x, y, hpMult, dmgMult, diff.enemySpeedMult);
+  const infOvertime = eng.mode === 'infinite' ? Math.max(0, eng.elapsed - 600) : 0;
+  const hpMult = (1 + eng.elapsed / 95 + infOvertime / 65) * diff.enemyHpMult;
+  const dmgMult = (1 + eng.elapsed / 180 + infOvertime / 130) * diff.enemyDmgMult;
+  const infSpeedScale = eng.mode === 'infinite' ? 1 + Math.min(0.65, Math.max(0, eng.elapsed - 300) / 900) : 1;
+  const enemy = new Enemy(ENEMY_TYPES[typeKey], x, y, hpMult, dmgMult, diff.enemySpeedMult * infSpeedScale);
   eng.enemies.push(enemy);
   return enemy;
 }
@@ -201,6 +220,7 @@ export interface EngineCallbacks {
   onChestOpen: (reward: ChestReward) => void;
   onSyncHud: (activeBoss: Enemy | null) => void;
   onClearInputs: () => void;
+  onDailyProgress?: (patch: { kills?: number; bosses?: number; gold?: number; elapsed?: number; level?: number }) => void;
 }
 
 export function updateEngine(
@@ -214,6 +234,24 @@ export function updateEngine(
   const p = eng.player;
 
   eng.elapsed += dt;
+  if (eng.mode === 'timed') {
+    if (eng.elapsed >= 590 && eng.elapsed - dt < 590) {
+      eng.bannerText = '⚠️ 10s PARA A DESTRUIÇÃO DO MUNDO!';
+      eng.bannerTimer = 3.5;
+      gameAudio.playBossWarning();
+    }
+    if (eng.elapsed >= TIMED_MODE_DURATION) {
+      eng.elapsed = TIMED_MODE_DURATION;
+      eng.worldDestroyed = true;
+      eng.state = 'gameover';
+      eng.screenShake = 20;
+      spawnParticles(eng, p.x, p.y, '#ef4444', 36, 320);
+      gameAudio.playChest();
+      cb.onClearInputs();
+      cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
+      return;
+    }
+  }
   if (eng.elapsed >= 60) {
     cb.onUnlock({
       charId: 'vesper',
@@ -316,6 +354,10 @@ export function updateEngine(
 
     if (enemy.hp <= 0) {
       p.kills++;
+      if (eng.activeChallenge?.kind === 'kills') {
+        eng.activeChallenge.progress += 1;
+      }
+      cb.onDailyProgress?.({ kills: 1, bosses: enemy.isBoss ? 1 : 0 });
       if (p.kills === 100) {
         cb.onUnlock({ weaponId: 'fireball', label: '🔥 Lança Infernal' });
       }
@@ -381,10 +423,12 @@ export function updateEngine(
             const ody = other.y - proj.y;
             if (odx * odx + ody * ody <= r2) {
               const olen = Math.hypot(odx, ody) || 1;
+              if (proj.weaponId === 'frost') other.slowTimer = Math.max(other.slowTimer, 1.5);
               damageEnemy(other, proj.damage, proj.weaponId, odx / olen, ody / olen, 100);
             }
           }
         } else {
+          if (proj.weaponId === 'frost') e.slowTimer = Math.max(e.slowTimer, 1.5);
           damageEnemy(e, proj.damage, proj.weaponId, proj.vx / len, proj.vy / len, 80);
         }
         proj.pierce--;
@@ -444,6 +488,12 @@ export function updateEngine(
           spawnParticles(eng, p.x, p.y, '#ef4444', 8, 150);
         }
         eng.floatingTexts.push(new FloatingText(p.x, p.y - 22, `-${e.damage}`, '#f43f5e', 16));
+        if (eng.activeChallenge?.kind === 'no_hit') {
+          eng.activeChallenge = null;
+          eng.challengeCooldown = 28;
+          eng.bannerText = '❌ DESAFIO INTOCÁVEL FALHOU!';
+          eng.bannerTimer = 2.0;
+        }
         if (p.hp <= 0) {
           eng.state = 'gameover';
           gameAudio.playGameOver();
@@ -483,6 +533,10 @@ export function updateEngine(
       } else if (pk.kind === 'gold') {
         const gained = Math.max(1, Math.round(pk.value * diff.goldMult));
         p.gold += gained;
+        if (eng.activeChallenge?.kind === 'gold') {
+          eng.activeChallenge.progress += gained;
+        }
+        cb.onDailyProgress?.({ gold: gained });
         eng.floatingTexts.push(new FloatingText(p.x, p.y - 24, `+${gained} 🪙`, '#fbbf24', 14));
         gameAudio.playGem();
       } else if (pk.kind === 'magnet') {
@@ -494,46 +548,52 @@ export function updateEngine(
       } else if (pk.kind === 'chest') {
         gameAudio.playChest();
         spawnParticles(eng, p.x, p.y, '#fbbf24', 24, 240);
-        const goldBonus = Math.max(50, Math.round(50 * diff.goldMult));
+
+        const chestRoll = Math.random();
+        const tier: 1 | 3 | 5 = chestRoll < 0.1 ? 5 : chestRoll < 0.35 ? 3 : 1;
+        const goldMultTier = tier === 5 ? 3 : tier === 3 ? 2 : 1;
+        const goldBonus = Math.max(50, Math.round(50 * goldMultTier * diff.goldMult));
         const healBonus = 40;
 
         const pool = buildUpgradePool(eng, cb.unlockedWeapons);
         const evolutions = pool.filter((c) => c.isEvolution);
-        let reward: ChestReward;
-        if (evolutions.length > 0) {
-          const evo = evolutions[0];
-          reward = {
-            title: evo.name,
-            subtitle: `Evolução desbloqueada! ${evo.desc}`,
-            icon: evo.icon,
-            isEvolution: true,
-            gold: goldBonus,
-            heal: healBonus,
-            kind: 'weapon',
-            itemId: evo.id as WeaponId,
-          };
-        } else if (pool.length > 0) {
-          const pick = pool[Math.floor(Math.random() * pool.length)];
-          reward = {
-            title: `${pick.name} (Nv ${pick.nextLevel})`,
-            subtitle: pick.desc,
-            icon: pick.icon,
-            isEvolution: false,
-            gold: goldBonus,
-            heal: healBonus,
-            kind: pick.kind,
-            itemId: pick.id,
-          };
-        } else {
-          reward = {
-            title: 'Tesouro da Madrugada',
-            subtitle: 'Todas as armas e passivos já estão no nível máximo!',
-            icon: '👑',
-            isEvolution: false,
-            gold: goldBonus,
-            heal: healBonus,
-          };
-        }
+        const normals = pool.filter((c) => !c.isEvolution).sort(() => Math.random() - 0.5);
+        const ordered = [...evolutions, ...normals].slice(0, tier);
+
+        const items: ChestRewardItem[] = ordered.map((c) => ({
+          title: c.isEvolution ? c.name : `${c.name} (Nv ${c.nextLevel})`,
+          subtitle: c.isEvolution ? `Evolução desbloqueada! ${c.desc}` : c.desc,
+          icon: c.icon,
+          isEvolution: !!c.isEvolution,
+          kind: c.kind,
+          itemId: c.id,
+        }));
+
+        const lead = items[0];
+        const hasEvo = items.some((it) => it.isEvolution);
+        const reward: ChestReward =
+          items.length > 0
+            ? {
+                tier,
+                title: items.length > 1 ? `Baú com ${items.length} Power-Ups!` : lead.title,
+                subtitle: items.length > 1 ? 'Você recebeu múltiplas melhorias de uma só vez:' : lead.subtitle,
+                icon: tier === 5 ? '👑' : tier === 3 ? '💎' : lead.icon,
+                isEvolution: hasEvo,
+                gold: goldBonus,
+                heal: healBonus,
+                items,
+              }
+            : {
+                tier: 1,
+                title: 'Tesouro da Madrugada',
+                subtitle: 'Todas as armas e passivos já estão no nível máximo!',
+                icon: '👑',
+                isEvolution: false,
+                gold: goldBonus,
+                heal: healBonus,
+                items: [],
+              };
+
         eng.state = 'chest';
         cb.onClearInputs();
         cb.onSyncHud(activeBoss);
@@ -556,9 +616,89 @@ export function updateEngine(
     if (eng.visualEffects[i].life <= 0) eng.visualEffects.splice(i, 1);
   }
 
+  if (!eng.activeChallenge) {
+    eng.challengeCooldown = (eng.challengeCooldown ?? 30) - dt;
+    if (eng.challengeCooldown <= 0) {
+      const templates = [
+        {
+          id: 'kills',
+          title: 'Ceifa Relâmpago',
+          icon: '💀',
+          kind: 'kills' as const,
+          target: 25 + Math.floor(eng.elapsed / 45) * 5,
+          duration: 35,
+          rewardGold: 45,
+          rewardXp: 60,
+        },
+        {
+          id: 'gold',
+          title: 'Caça ao Tesouro',
+          icon: '🪙',
+          kind: 'gold' as const,
+          target: 20 + Math.floor(eng.elapsed / 60) * 10,
+          duration: 40,
+          rewardGold: 55,
+          rewardXp: 50,
+        },
+        {
+          id: 'no_hit',
+          title: 'Intocável',
+          icon: '🛡️',
+          kind: 'no_hit' as const,
+          target: 20,
+          duration: 20,
+          rewardGold: 60,
+          rewardXp: 70,
+        },
+        {
+          id: 'survive',
+          title: 'Fôlego de Ferro',
+          icon: '⏱️',
+          kind: 'survive' as const,
+          target: 25,
+          duration: 25,
+          rewardGold: 40,
+          rewardXp: 55,
+        },
+      ];
+      const pick = templates[Math.floor(Math.random() * templates.length)];
+      eng.activeChallenge = {
+        ...pick,
+        progress: 0,
+        timeLeft: pick.duration,
+      };
+      eng.bannerText = `🎯 DESAFIO: ${pick.title}!`;
+      eng.bannerTimer = 2.6;
+    }
+  } else {
+    const ch = eng.activeChallenge;
+    ch.timeLeft -= dt;
+    if (ch.kind === 'survive' || ch.kind === 'no_hit') {
+      ch.progress = Math.min(ch.target, ch.progress + dt);
+    }
+    if (ch.progress >= ch.target) {
+      p.gold += ch.rewardGold;
+      if (p.gainXp(ch.rewardXp)) leveledUp = true;
+      cb.onDailyProgress?.({ gold: ch.rewardGold });
+      spawnParticles(eng, p.x, p.y, '#fbbf24', 20, 210);
+      eng.floatingTexts.push(new FloatingText(p.x, p.y - 34, `+${ch.rewardGold}🪙 +${ch.rewardXp}XP`, '#fde047', 16));
+      gameAudio.playLevelUp();
+      eng.bannerText = `✅ DESAFIO CONCLUÍDO: ${ch.title}!`;
+      eng.bannerTimer = 2.6;
+      eng.activeChallenge = null;
+      eng.challengeCooldown = 35;
+    } else if (ch.timeLeft <= 0) {
+      eng.bannerText = `❌ DESAFIO EXPIRADO: ${ch.title}`;
+      eng.bannerTimer = 2.0;
+      eng.activeChallenge = null;
+      eng.challengeCooldown = 30;
+    }
+  }
+
   eng.hudTick += dt;
   if (eng.hudTick >= 0.08 || leveledUp) {
     eng.hudTick = 0;
+    cb.onDailyProgress?.({ elapsed: Math.floor(eng.elapsed), level: p.level });
     cb.onSyncHud(activeBoss);
   }
 
