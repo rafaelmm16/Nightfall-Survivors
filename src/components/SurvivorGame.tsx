@@ -31,7 +31,7 @@ import { ChestModal, GameOverModal, LevelUpModal, PauseModal } from './Modals';
 export default function SurvivorGame() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [gameState, setGameState] = useState<GameState>('menu');
-  const [selectedCharId, setSelectedCharId] = useState<string>('kael');
+  const [selectedCharId, setSelectedCharId] = useState<string>('alaric');
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyId>('normal');
   const [selectedMode, setSelectedMode] = useState<GameMode>('timed');
   const [highScore, setHighScore] = useState<HighScore | null>(null);
@@ -416,7 +416,7 @@ export default function SurvivorGame() {
     metaRef.current = fresh;
     setMeta(fresh);
     saveMeta(fresh);
-    setSelectedCharId('kael');
+    setSelectedCharId('alaric');
   }, []);
 
   const devLevelUp = useCallback(() => {
@@ -524,7 +524,13 @@ export default function SurvivorGame() {
     const loadedMeta = loadMeta();
     metaRef.current = loadedMeta;
     setMeta(loadedMeta);
-    setIsTouch('ontouchstart' in window || navigator.maxTouchPoints > 0);
+    setIsTouch(
+      'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0 ||
+        Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+    );
+    const markTouch = () => setIsTouch(true);
+    window.addEventListener('touchstart', markTouch, { passive: true, once: true });
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -533,14 +539,17 @@ export default function SurvivorGame() {
 
     const handleResize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      canvas.width = vw * dpr;
+      canvas.height = vh * dpr;
+      canvas.style.width = `${vw}px`;
+      canvas.style.height = `${vh}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     handleResize();
     window.addEventListener('resize', handleResize);
+    window.visualViewport?.addEventListener('resize', handleResize);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'F9') {
@@ -589,11 +598,18 @@ export default function SurvivorGame() {
       if (document.hidden) clearInputs();
     };
 
+    const handleContextMenu = (e: MouseEvent) => {
+      if (engRef.current.state === 'playing') {
+        e.preventDefault();
+      }
+      engRef.current.keys = {};
+    };
+
     window.addEventListener('keydown', handleKeyDown, { capture: true });
     window.addEventListener('keyup', handleKeyUp, { capture: true });
     window.addEventListener('blur', clearInputs);
     window.addEventListener('focus', clearInputs);
-    window.addEventListener('contextmenu', clearInputs);
+    window.addEventListener('contextmenu', handleContextMenu);
     window.addEventListener('pagehide', clearInputs);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
@@ -648,19 +664,24 @@ export default function SurvivorGame() {
     return () => {
       cancelAnimationFrame(rafId);
       if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
+      window.removeEventListener('touchstart', markTouch);
       window.removeEventListener('resize', handleResize);
+      window.visualViewport?.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKeyDown, { capture: true });
       window.removeEventListener('keyup', handleKeyUp, { capture: true });
       window.removeEventListener('blur', clearInputs);
       window.removeEventListener('focus', clearInputs);
-      window.removeEventListener('contextmenu', clearInputs);
+      window.removeEventListener('contextmenu', handleContextMenu);
       window.removeEventListener('pagehide', clearInputs);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [clearInputs, grantUnlock, handleDailyProgress, syncHud, toggleDevMode, togglePause]);
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#0a0a12] text-slate-100 select-none font-sans">
+    <div
+      className="relative w-screen h-[100dvh] overflow-hidden bg-[#0a0a12] text-slate-100 select-none font-sans"
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <canvas ref={canvasRef} className="block w-full h-full" />
 
       {unlockToast && (

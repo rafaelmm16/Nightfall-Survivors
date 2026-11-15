@@ -178,12 +178,14 @@ export function drawBackground(
 }
 
 export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, eng: EngineState): void {
+  const viewW = canvas.clientWidth || window.innerWidth || canvas.width;
+  const viewH = canvas.clientHeight || window.innerHeight || canvas.height;
   const p = eng.player;
   if (!p) {
     drawBackground(
       ctx,
-      canvas.width,
-      canvas.height,
+      viewW,
+      viewH,
       performance.now() * 0.02,
       performance.now() * 0.01,
       performance.now() * 0.001
@@ -193,10 +195,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
 
   const shakeX = eng.screenShake > 0 ? (Math.random() - 0.5) * eng.screenShake : 0;
   const shakeY = eng.screenShake > 0 ? (Math.random() - 0.5) * eng.screenShake : 0;
-  const camX = p.x - canvas.width / 2 + shakeX;
-  const camY = p.y - canvas.height / 2 + shakeY;
+  const camX = p.x - viewW / 2 + shakeX;
+  const camY = p.y - viewH / 2 + shakeY;
 
-  drawBackground(ctx, canvas.width, canvas.height, camX, camY, eng.elapsed);
+  drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed);
 
   if (p.weapons.aura) {
     const aState = p.weapons.aura;
@@ -225,9 +227,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
 
   const minX = camX - 70;
-  const maxX = camX + canvas.width + 70;
+  const maxX = camX + viewW + 70;
   const minY = camY - 70;
-  const maxY = camY + canvas.height + 70;
+  const maxY = camY + viewH + 70;
 
   for (const pk of eng.pickups) {
     if (pk.x >= minX && pk.x <= maxX && pk.y >= minY && pk.y <= maxY) {
@@ -388,31 +390,31 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
 
   const grad = ctx.createRadialGradient(
-    canvas.width / 2,
-    canvas.height / 2,
+    viewW / 2,
+    viewH / 2,
     40,
-    canvas.width / 2,
-    canvas.height / 2,
-    Math.max(canvas.width, canvas.height) * 0.78
+    viewW / 2,
+    viewH / 2,
+    Math.max(viewW, viewH) * 0.78
   );
   grad.addColorStop(0, 'rgba(255, 220, 150, 0.08)');
   grad.addColorStop(0.45, 'rgba(0,0,0,0)');
   grad.addColorStop(1, 'rgba(0,0,0,0.28)');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, viewW, viewH);
 
   if (eng.bannerTimer > 0 && eng.bannerText) {
-    const viewW = canvas.clientWidth || canvas.width;
     const alpha = Math.min(1, eng.bannerTimer * 1.3);
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = '900 18px "Segoe UI", sans-serif';
+    const isMobile = viewW < 640;
+    ctx.font = isMobile ? '900 14px "Segoe UI", sans-serif' : '900 18px "Segoe UI", sans-serif';
     const textW = ctx.measureText(eng.bannerText).width;
-    const boxW = Math.max(300, textW + 64);
+    const boxW = Math.min(viewW - 24, Math.max(260, textW + 48));
     const boxH = eng.activeChallenge ? 54 : 42;
     const bx = viewW / 2 - boxW / 2;
     const hasBoss = eng.enemies.some((e) => e.isBoss && e.hp > 0);
-    const by = hasBoss ? 146 : 92;
+    const by = hasBoss ? 146 : isMobile ? 114 : 92;
 
     const bgGrad = ctx.createLinearGradient(bx, by, bx + boxW, by);
     bgGrad.addColorStop(0, 'rgba(12, 10, 18, 0.1)');
@@ -433,7 +435,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.fillText(eng.bannerText, viewW / 2, by + 26);
 
     if (eng.activeChallenge && eng.bannerText.includes('MISSÃO')) {
-      ctx.font = '700 12px "Segoe UI", sans-serif';
+      ctx.font = isMobile ? '700 11px "Segoe UI", sans-serif' : '700 12px "Segoe UI", sans-serif';
       ctx.fillStyle = '#cbd5e1';
       ctx.fillText(
         `Meta: ${eng.activeChallenge.target} • Tempo: ${eng.activeChallenge.duration}s • Recompensa: +${eng.activeChallenge.rewardGold}🪙`,
@@ -445,8 +447,6 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
 
   if (eng.state !== 'menu') {
-    const viewW = canvas.clientWidth || canvas.width;
-    const viewH = canvas.clientHeight || canvas.height;
     drawMinimap(ctx, viewW, viewH, eng);
   }
 }
@@ -455,8 +455,9 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
   const p = eng.player;
   if (!p) return;
 
-  const size = 132;
-  const pad = 18;
+  const isMobile = viewW < 640;
+  const size = isMobile ? 96 : 132;
+  const pad = isMobile ? 14 : 18;
   const x0 = viewW - size - pad;
   const y0 = viewH - size - pad;
   const cx = x0 + size / 2;

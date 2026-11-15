@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { CHARACTERS, DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
 import { formatTime, HudSnapshot, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
@@ -18,32 +18,169 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
   const joystickRef = useRef<HTMLDivElement | null>(null);
   const knobRef = useRef<HTMLDivElement | null>(null);
 
-  const handleJoystickTouch = (e: React.TouchEvent<HTMLDivElement>) => {
-    const joy = joystickRef.current;
-    const knob = knobRef.current;
-    if (!joy || !knob || e.touches.length === 0) return;
-    const touch = e.touches[0];
-    const rect = joy.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    let dx = touch.clientX - cx;
-    let dy = touch.clientY - cy;
-    const maxR = rect.width / 2 - 14;
-    const dist = Math.hypot(dx, dy);
-    if (dist > maxR) {
-      dx = (dx / dist) * maxR;
-      dy = (dy / dist) * maxR;
-    }
-    onJoystickMove(dx / maxR, dy / maxR, true);
-    knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-  };
+  useEffect(() => {
+    let activeTouchId: number | null = null;
+    let activePointerId: number | null = null;
+    let originX = 0;
+    let originY = 0;
+    let maxR = 43;
 
-  const handleJoystickEnd = () => {
-    onJoystickMove(0, 0, false);
-    if (knobRef.current) {
-      knobRef.current.style.transform = 'translate(-50%, -50%)';
-    }
-  };
+    const isInteractiveTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(target.closest('button, a, input, select, textarea, .overlay, .dev-hud-panel'));
+    };
+
+    const updateFromPoint = (clientX: number, clientY: number, immediate: boolean) => {
+      const knob = knobRef.current;
+      let dx = clientX - originX;
+      let dy = clientY - originY;
+      const dist = Math.hypot(dx, dy);
+
+      if (!immediate && dist < 4) {
+        onJoystickMove(0, 0, false);
+        if (knob) knob.style.transform = 'translate(-50%, -50%)';
+        return;
+      }
+
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+
+      const nx = maxR > 0 ? dx / maxR : 0;
+      const ny = maxR > 0 ? dy / maxR : 0;
+      onJoystickMove(nx, ny, dist > 1.5);
+      if (knob) {
+        knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      }
+    };
+
+    const resetJoystick = () => {
+      activeTouchId = null;
+      activePointerId = null;
+      onJoystickMove(0, 0, false);
+      if (knobRef.current) {
+        knobRef.current.style.transform = 'translate(-50%, -50%)';
+      }
+      if (joystickRef.current) {
+        joystickRef.current.classList.remove('active');
+      }
+    };
+
+    const setupOrigin = (clientX: number, clientY: number, forcePadCenter = false): boolean => {
+      const joy = joystickRef.current;
+      if (joy) {
+        const rect = joy.getBoundingClientRect();
+        if (rect.width > 0) {
+          maxR = Math.max(28, rect.width / 2 - 14);
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const distToPad = Math.hypot(clientX - cx, clientY - cy);
+          if (forcePadCenter || distToPad <= rect.width / 2 + 24) {
+            originX = cx;
+            originY = cy;
+            joy.classList.add('active');
+            return true;
+          }
+        }
+        joy.classList.add('active');
+      }
+      originX = clientX;
+      originY = clientY;
+      return false;
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (isInteractiveTarget(e.target)) return;
+      if (activeTouchId !== null || e.changedTouches.length === 0) return;
+
+      const touch = e.changedTouches[0];
+      activeTouchId = touch.identifier;
+      const onPad = setupOrigin(touch.clientX, touch.clientY);
+      updateFromPoint(touch.clientX, touch.clientY, onPad);
+      if (e.cancelable) e.preventDefault();
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (activeTouchId === null) return;
+      let touch: Touch | null = null;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === activeTouchId) {
+          touch = e.changedTouches[i];
+          break;
+        }
+      }
+      if (!touch) {
+        for (let i = 0; i < e.touches.length; i++) {
+          if (e.touches[i].identifier === activeTouchId) {
+            touch = e.touches[i];
+            break;
+          }
+        }
+      }
+      if (!touch) return;
+      if (e.cancelable) e.preventDefault();
+      updateFromPoint(touch.clientX, touch.clientY, true);
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (activeTouchId === null) return;
+      let ended = e.touches.length === 0;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === activeTouchId) {
+          ended = true;
+          break;
+        }
+      }
+      if (ended) {
+        resetJoystick();
+      }
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || activeTouchId !== null) return;
+      if (isInteractiveTarget(e.target)) return;
+      const joy = joystickRef.current;
+      const clickedOnJoy = joy && (e.target === joy || joy.contains(e.target as Node));
+      if (!clickedOnJoy) return;
+
+      activePointerId = e.pointerId;
+      setupOrigin(e.clientX, e.clientY, true);
+      updateFromPoint(e.clientX, e.clientY, true);
+      e.preventDefault();
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      updateFromPoint(e.clientX, e.clientY, true);
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      if (activePointerId !== null && e.pointerId === activePointerId) {
+        resetJoystick();
+      }
+    };
+
+    window.addEventListener('touchstart', handleTouchStart, { passive: false });
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', handleTouchEnd, { passive: false });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+
+    return () => {
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+  }, [onJoystickMove]);
 
   return (
     <div id="hud">
@@ -195,19 +332,14 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
         </div>
       )}
 
-      {isTouch && (
-        <div
-          ref={joystickRef}
-          id="mobile-joystick"
-          style={{ touchAction: 'none' }}
-          onTouchStart={handleJoystickTouch}
-          onTouchMove={handleJoystickTouch}
-          onTouchEnd={handleJoystickEnd}
-          onTouchCancel={handleJoystickEnd}
-        >
-          <div ref={knobRef} id="joystick-knob" />
-        </div>
-      )}
+      <div
+        ref={joystickRef}
+        id="mobile-joystick"
+        className={isTouch ? 'is-touch' : ''}
+        style={{ touchAction: 'none' }}
+      >
+        <div ref={knobRef} id="joystick-knob" />
+      </div>
     </div>
   );
 }
