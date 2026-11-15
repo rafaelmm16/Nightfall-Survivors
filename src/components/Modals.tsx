@@ -1,26 +1,40 @@
 'use client';
 
 import React from 'react';
-import { DIFFICULTIES, WEAPONS } from '@/game/data';
+import { DIFFICULTIES, PASSIVES, PassiveId, WEAPONS, WeaponId } from '@/game/data';
 import { ChestReward, formatTime, HudSnapshot, UpgradeChoice } from '@/game/types';
 import { GameIcon } from './GameIcon';
 
 export function LevelUpModal({
   choices,
+  hud,
   onSelect,
 }: {
   choices: UpgradeChoice[];
+  hud?: HudSnapshot;
   onSelect: (index: number) => void;
 }) {
+  const ownedWeapons = hud?.weapons ?? [];
+  const ownedPassives = hud?.passives ?? [];
+
   return (
-    <div className="overlay">
+    <div className="overlay levelup-overlay">
       <div className="panel levelup-panel">
         <div className="levelup-header">
-          <span className="levelup-tag">SUBIU DE NÍVEL!</span>
-          <h2>Escolha uma Melhoria</h2>
+          <div className="levelup-badge-row">
+            <span className="levelup-tag">✦ SUBIU DE NÍVEL{hud ? ` • NV ${hud.level}` : ''} ✦</span>
+          </div>
+          <h2>Escolha sua Dádiva</h2>
+          <p className="levelup-subtitle">Selecione uma carta para fortalecer seu caçador</p>
         </div>
+
         <div className="upgrade-grid">
           {choices.map((choice, idx) => {
+            const isWeapon = choice.kind === 'weapon';
+            const weaponDef = isWeapon ? WEAPONS[choice.id as WeaponId] : null;
+            const passiveDef = !isWeapon ? PASSIVES[choice.id as PassiveId] : null;
+            const maxLevel = weaponDef ? weaponDef.maxLevel : passiveDef ? passiveDef.maxLevel : 8;
+
             const badgeClass = choice.isEvolution
               ? 'badge-evo'
               : choice.isNew
@@ -28,41 +42,137 @@ export function LevelUpModal({
                 : choice.kind === 'passive'
                   ? 'badge-passive'
                   : 'badge-lvl';
+
             const badgeText = choice.isEvolution
-              ? 'EVOLUÇÃO!'
+              ? '★ EVOLUÇÃO'
               : choice.isNew
-                ? 'NOVO!'
-                : `NV ${choice.nextLevel}`;
+                ? '✨ NOVO!'
+                : `NV ${choice.nextLevel - 1} → ${choice.nextLevel}`;
+
+            // Synergy calculation
+            let synergyNode: React.ReactNode = null;
+            if (choice.isEvolution && weaponDef) {
+              synergyNode = (
+                <div className="upgrade-synergy ready">
+                  <span>👑 Evolução Suprema de {weaponDef.name}</span>
+                </div>
+              );
+            } else if (isWeapon && weaponDef) {
+              const reqPassiveId = weaponDef.evolution.passive;
+              const reqPassive = PASSIVES[reqPassiveId];
+              const hasReqPassive = ownedPassives.some((p) => p.id === reqPassiveId);
+              synergyNode = (
+                <div className={`upgrade-synergy ${hasReqPassive ? 'ready' : ''}`}>
+                  <GameIcon kind="passive" id={reqPassiveId} color={hasReqPassive ? '#fde047' : '#94a3b8'} size={14} />
+                  <span>
+                    Evo: <strong>{weaponDef.evolution.name}</strong> ({reqPassive.name}
+                    {hasReqPassive ? ' ✓' : ''})
+                  </span>
+                </div>
+              );
+            } else if (!isWeapon && passiveDef) {
+              const matchingWeapons = Object.values(WEAPONS).filter(
+                (w) => w.evolution.passive === passiveDef.id
+              );
+              const ownedMatch = matchingWeapons.find((w) => ownedWeapons.some((ow) => ow.id === w.id));
+              if (matchingWeapons.length > 0) {
+                synergyNode = (
+                  <div className={`upgrade-synergy ${ownedMatch ? 'ready' : ''}`}>
+                    <span>
+                      {ownedMatch ? '⚡ Sinergia ativa: ' : 'Evolui: '}
+                      <strong>{matchingWeapons.map((w) => w.name).join(' / ')}</strong>
+                    </span>
+                  </div>
+                );
+              }
+            }
+
+            const cardVariant = choice.isEvolution
+              ? 'evolution'
+              : choice.isNew
+                ? 'is-new'
+                : isWeapon
+                  ? 'kind-weapon'
+                  : 'kind-passive';
+
+            const iconColor = choice.isEvolution
+              ? '#fde047'
+              : choice.isNew
+                ? '#86efac'
+                : choice.kind === 'passive'
+                  ? '#7dd3fc'
+                  : '#e9d5ff';
+
+            const displayPips = Math.min(maxLevel, 8);
+
             return (
               <button
                 key={`${choice.kind}-${choice.id}`}
                 type="button"
-                className={`upgrade-card ${choice.isEvolution ? 'evo-card' : ''}`}
+                className={`upgrade-card ${cardVariant}`}
+                style={{ animationDelay: `${idx * 65}ms` }}
                 onClick={() => onSelect(idx)}
               >
-                <div className="upgrade-top">
-                  <div className="upgrade-icon">
+                <div className="upgrade-card-glow" />
+
+                <div className="upgrade-card-top">
+                  <div className="upgrade-icon-medallion">
                     <GameIcon
                       kind={choice.kind === 'passive' ? 'passive' : 'weapon'}
                       id={choice.id}
-                      color={choice.isEvolution ? '#fde047' : choice.kind === 'passive' ? '#c4b5fd' : '#f8fafc'}
-                      size={30}
+                      color={iconColor}
+                      size={32}
                     />
                   </div>
-                  <span className={`upgrade-badge ${badgeClass}`}>{badgeText}</span>
+                  <div className="upgrade-meta-col">
+                    <span className="upgrade-kind-label">
+                      {choice.isEvolution
+                        ? '⚡ Evolução Mítica'
+                        : choice.kind === 'weapon'
+                          ? '⚔️ Arma de Combate'
+                          : '🔮 Relíquia Passiva'}
+                    </span>
+                    <span className={`upgrade-badge ${badgeClass}`}>{badgeText}</span>
+                  </div>
                 </div>
-                <div className="upgrade-kind">
-                  {choice.isEvolution ? 'Evolução de Arma' : choice.kind === 'weapon' ? 'Arma' : 'Item Passivo'}
+
+                <div className="upgrade-title-row">
+                  <div className="upgrade-title">{choice.name}</div>
+                  <div className="upgrade-pips" aria-label={`Nível ${choice.nextLevel} de ${maxLevel}`}>
+                    {choice.isEvolution ? (
+                      <span className="upgrade-evo-stars">★ NÍVEL MÁXIMO EVOLUÍDO ★</span>
+                    ) : (
+                      Array.from({ length: displayPips }).map((_, pipIdx) => {
+                        const lvlNum = pipIdx + 1;
+                        const stateClass =
+                          lvlNum < choice.nextLevel
+                            ? 'filled'
+                            : lvlNum === choice.nextLevel
+                              ? 'next'
+                              : '';
+                        return <span key={pipIdx} className={`upgrade-pip ${stateClass}`} />;
+                      })
+                    )}
+                  </div>
                 </div>
-                <div className="upgrade-title">{choice.name}</div>
-                <div className="upgrade-desc">{choice.desc}</div>
-                <div className="upgrade-key">Tecla [{idx + 1}]</div>
+
+                <div className="upgrade-desc-box">
+                  <p className="upgrade-desc">{choice.desc}</p>
+                </div>
+
+                {synergyNode}
+
+                <div className="upgrade-card-footer">
+                  <span className="upgrade-select-cta">Escolher</span>
+                  <span className="upgrade-key-hint">[{idx + 1}]</span>
+                </div>
               </button>
             );
           })}
         </div>
+
         <p className="hint-text">
-          Clique em uma carta ou pressione <kbd>1</kbd>, <kbd>2</kbd> ou <kbd>3</kbd>
+          Toque em uma carta ou pressione <kbd>1</kbd>, <kbd>2</kbd> ou <kbd>3</kbd>
         </p>
       </div>
     </div>

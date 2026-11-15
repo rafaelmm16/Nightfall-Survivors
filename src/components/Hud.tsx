@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { CHARACTERS, DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
 import { formatTime, HudSnapshot, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
@@ -14,80 +14,44 @@ interface HudProps {
   onJoystickMove: (x: number, y: number, active: boolean) => void;
 }
 
-export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoystickMove }: HudProps) {
-  const joystickRef = useRef<HTMLDivElement | null>(null);
-  const knobRef = useRef<HTMLDivElement | null>(null);
-
+export function Hud({ hud, muted, onToggleMute, onTogglePause, onJoystickMove }: HudProps) {
   useEffect(() => {
     let activeTouchId: number | null = null;
     let activePointerId: number | null = null;
     let originX = 0;
     let originY = 0;
-    let maxR = 43;
+    const maxR = 42;
 
     const isInteractiveTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof Element)) return false;
       return Boolean(target.closest('button, a, input, select, textarea, .overlay, .dev-hud-panel'));
     };
 
-    const updateFromPoint = (clientX: number, clientY: number, immediate: boolean) => {
-      const knob = knobRef.current;
+    const updateFromPoint = (clientX: number, clientY: number) => {
       let dx = clientX - originX;
       let dy = clientY - originY;
       const dist = Math.hypot(dx, dy);
 
-      if (!immediate && dist < 4) {
+      if (dist < 3) {
         onJoystickMove(0, 0, false);
-        if (knob) knob.style.transform = 'translate(-50%, -50%)';
         return;
       }
 
       if (dist > maxR) {
         dx = (dx / dist) * maxR;
         dy = (dy / dist) * maxR;
+        // Anchor follows the finger so direction changes are instant anywhere on screen
+        originX = clientX - dx;
+        originY = clientY - dy;
       }
 
-      const nx = maxR > 0 ? dx / maxR : 0;
-      const ny = maxR > 0 ? dy / maxR : 0;
-      onJoystickMove(nx, ny, dist > 1.5);
-      if (knob) {
-        knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-      }
+      onJoystickMove(dx / maxR, dy / maxR, true);
     };
 
-    const resetJoystick = () => {
+    const resetDrag = () => {
       activeTouchId = null;
       activePointerId = null;
       onJoystickMove(0, 0, false);
-      if (knobRef.current) {
-        knobRef.current.style.transform = 'translate(-50%, -50%)';
-      }
-      if (joystickRef.current) {
-        joystickRef.current.classList.remove('active');
-      }
-    };
-
-    const setupOrigin = (clientX: number, clientY: number, forcePadCenter = false): boolean => {
-      const joy = joystickRef.current;
-      if (joy) {
-        const rect = joy.getBoundingClientRect();
-        if (rect.width > 0) {
-          maxR = Math.max(28, rect.width / 2 - 14);
-          const cx = rect.left + rect.width / 2;
-          const cy = rect.top + rect.height / 2;
-          const distToPad = Math.hypot(clientX - cx, clientY - cy);
-          if (forcePadCenter || distToPad <= rect.width / 2 + 24) {
-            originX = cx;
-            originY = cy;
-            joy.classList.add('active');
-            return true;
-          }
-        }
-        joy.classList.add('active');
-      }
-      originX = clientX;
-      originY = clientY;
-      return false;
     };
 
     const handleTouchStart = (e: TouchEvent) => {
@@ -96,8 +60,9 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
 
       const touch = e.changedTouches[0];
       activeTouchId = touch.identifier;
-      const onPad = setupOrigin(touch.clientX, touch.clientY);
-      updateFromPoint(touch.clientX, touch.clientY, onPad);
+      originX = touch.clientX;
+      originY = touch.clientY;
+      onJoystickMove(0, 0, false);
       if (e.cancelable) e.preventDefault();
     };
 
@@ -120,7 +85,7 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
       }
       if (!touch) return;
       if (e.cancelable) e.preventDefault();
-      updateFromPoint(touch.clientX, touch.clientY, true);
+      updateFromPoint(touch.clientX, touch.clientY);
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
@@ -133,31 +98,28 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
         }
       }
       if (ended) {
-        resetJoystick();
+        resetDrag();
       }
     };
 
     const handlePointerDown = (e: PointerEvent) => {
       if (e.pointerType === 'touch' || activeTouchId !== null) return;
-      if (isInteractiveTarget(e.target)) return;
-      const joy = joystickRef.current;
-      const clickedOnJoy = joy && (e.target === joy || joy.contains(e.target as Node));
-      if (!clickedOnJoy) return;
+      if (e.button !== 0 || isInteractiveTarget(e.target)) return;
 
       activePointerId = e.pointerId;
-      setupOrigin(e.clientX, e.clientY, true);
-      updateFromPoint(e.clientX, e.clientY, true);
-      e.preventDefault();
+      originX = e.clientX;
+      originY = e.clientY;
+      onJoystickMove(0, 0, false);
     };
 
     const handlePointerMove = (e: PointerEvent) => {
       if (activePointerId === null || e.pointerId !== activePointerId) return;
-      updateFromPoint(e.clientX, e.clientY, true);
+      updateFromPoint(e.clientX, e.clientY);
     };
 
     const handlePointerUp = (e: PointerEvent) => {
       if (activePointerId !== null && e.pointerId === activePointerId) {
-        resetJoystick();
+        resetDrag();
       }
     };
 
@@ -331,15 +293,6 @@ export function Hud({ hud, muted, isTouch, onToggleMute, onTogglePause, onJoysti
           </div>
         </div>
       )}
-
-      <div
-        ref={joystickRef}
-        id="mobile-joystick"
-        className={isTouch ? 'is-touch' : ''}
-        style={{ touchAction: 'none' }}
-      >
-        <div ref={knobRef} id="joystick-knob" />
-      </div>
     </div>
   );
 }

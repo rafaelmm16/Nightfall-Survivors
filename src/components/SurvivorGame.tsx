@@ -565,6 +565,23 @@ export default function SurvivorGame() {
         return;
       }
       const eng = engRef.current;
+      if (eng.state === 'levelup') {
+        if (e.code === 'Digit1' || e.code === 'Numpad1') {
+          e.preventDefault();
+          applyUpgradeChoice(0);
+          return;
+        }
+        if (e.code === 'Digit2' || e.code === 'Numpad2') {
+          e.preventDefault();
+          applyUpgradeChoice(1);
+          return;
+        }
+        if (e.code === 'Digit3' || e.code === 'Numpad3') {
+          e.preventDefault();
+          applyUpgradeChoice(2);
+          return;
+        }
+      }
       if (eng.state === 'playing') {
         eng.keys[e.code] = true;
       }
@@ -675,7 +692,7 @@ export default function SurvivorGame() {
       window.removeEventListener('pagehide', clearInputs);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [clearInputs, grantUnlock, handleDailyProgress, syncHud, toggleDevMode, togglePause]);
+  }, [applyUpgradeChoice, clearInputs, grantUnlock, handleDailyProgress, syncHud, toggleDevMode, togglePause]);
 
   return (
     <div
@@ -755,7 +772,9 @@ export default function SurvivorGame() {
         </div>
       )}
 
-      {gameState === 'levelup' && <LevelUpModal choices={upgradeChoices} onSelect={applyUpgradeChoice} />}
+      {gameState === 'levelup' && (
+        <LevelUpModal choices={upgradeChoices} hud={hud} onSelect={applyUpgradeChoice} />
+      )}
 
       {gameState === 'chest' && chestReward && (
         <ChestModal reward={chestReward} onCollect={collectChestModal} onSkip={skipChestModal} />
