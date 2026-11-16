@@ -446,7 +446,9 @@ export function updateEngine(
     knockDirY = 0,
     knockForce = 90,
   ) => {
-    const dmg = Math.max(1, Math.round(rawDamage * p.damageMult));
+    const isCrit = Math.random() < p.critChance;
+    const critMult = isCrit ? 1.85 : 1;
+    const dmg = Math.max(1, Math.round(rawDamage * p.damageMult * critMult));
     enemy.hp -= dmg;
     enemy.hitFlash = 0.09;
     if (!enemy.isBoss) {
@@ -461,9 +463,9 @@ export function updateEngine(
         new FloatingText(
           enemy.x + (Math.random() - 0.5) * 14,
           enemy.y - enemy.radius - 4,
-          String(dmg),
-          dmg >= 45 ? "#fbbf24" : "#ffffff",
-          dmg >= 45 ? 16 : 13,
+          isCrit ? `${dmg}!` : String(dmg),
+          isCrit ? "#fde047" : dmg >= 45 ? "#fbbf24" : "#ffffff",
+          isCrit ? 17 : dmg >= 45 ? 16 : 13,
         ),
       );
     }
@@ -505,9 +507,11 @@ export function updateEngine(
         const roll = Math.random();
         if (roll < 0.012)
           eng.pickups.push(new Pickup(enemy.x, enemy.y, "heal", 30));
-        else if (roll < 0.019)
+        else if (roll < 0.018)
           eng.pickups.push(new Pickup(enemy.x, enemy.y, "magnet", 1));
-        else if (roll < 0.05)
+        else if (roll < 0.022)
+          eng.pickups.push(new Pickup(enemy.x, enemy.y, "nuke", 1));
+        else if (roll < 0.052)
           eng.pickups.push(new Pickup(enemy.x, enemy.y, "gold", 5));
         else if (eng.pickups.length < 200) {
           const xpKind =
@@ -563,7 +567,7 @@ export function updateEngine(
             const ody = other.y - proj.y;
             if (odx * odx + ody * ody <= r2) {
               const olen = Math.hypot(odx, ody) || 1;
-              if (proj.weaponId === "frost")
+              if (proj.weaponId === "frost" || proj.weaponId === "poison")
                 other.slowTimer = Math.max(other.slowTimer, 1.5);
               damageEnemy(
                 other,
@@ -691,7 +695,7 @@ export function updateEngine(
         );
         gameAudio.playGem();
       } else if (pk.kind === "gold") {
-        const gained = Math.max(1, Math.round(pk.value * diff.goldMult));
+        const gained = Math.max(1, Math.round(pk.value * diff.goldMult * p.goldBonusMult));
         p.gold += gained;
         if (eng.activeChallenge?.kind === "gold") {
           eng.activeChallenge.progress += gained;
@@ -710,6 +714,28 @@ export function updateEngine(
           new FloatingText(p.x, p.y - 26, "ÍMÃ GLOBAL!", "#38bdf8", 15),
         );
         gameAudio.playLevelUp();
+      } else if (pk.kind === "nuke") {
+        gameAudio.playChest();
+        eng.screenShake = 14;
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: p.x,
+          y: p.y,
+          radius: 360,
+          evolved: true,
+          life: 0.4,
+          maxLife: 0.4,
+        });
+        for (const e of eng.enemies) {
+          if (e.hp <= 0) continue;
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d <= 650) {
+            damageEnemy(e, e.isBoss ? 220 : 9999, "lightning", 0, 0, 200);
+          }
+        }
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 28, "💥 ROSÁRIO ASTRAL!", "#fde047", 17),
+        );
       } else if (pk.kind === "chest") {
         gameAudio.playChest();
         spawnParticles(eng, p.x, p.y, "#fbbf24", 24, 240);

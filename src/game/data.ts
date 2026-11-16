@@ -9,8 +9,12 @@ export type WeaponId =
   | 'fireball'
   | 'hammer'
   | 'scythe'
-  | 'frost';
-export type PassiveId = 'boots' | 'heart' | 'tome' | 'magnet' | 'gauntlet';
+  | 'frost'
+  | 'boomerang'
+  | 'poison'
+  | 'spear'
+  | 'meteor';
+export type PassiveId = 'boots' | 'heart' | 'tome' | 'magnet' | 'gauntlet' | 'armor' | 'clover' | 'crown';
 export type EnemyId =
   | 'bat'
   | 'spider'
@@ -117,7 +121,16 @@ export interface EnemyTypeDef {
   isBoss?: boolean;
 }
 
-export type PermUpgradeId = 'might' | 'vitality' | 'agility' | 'haste' | 'greedMagnet' | 'recovery';
+export type PermUpgradeId =
+  | 'might'
+  | 'vitality'
+  | 'agility'
+  | 'haste'
+  | 'greedMagnet'
+  | 'recovery'
+  | 'armorPerm'
+  | 'wisdom'
+  | 'fortune';
 
 export interface PermUpgradeDef {
   id: PermUpgradeId;
@@ -130,7 +143,16 @@ export interface PermUpgradeDef {
 }
 
 export const DEFAULT_UNLOCKED_CHARS = ['alaric', 'lyra', 'gideon'];
-export const DEFAULT_UNLOCKED_WEAPONS: WeaponId[] = ['whip', 'wand', 'orbs', 'axe', 'aura', 'lightning'];
+export const DEFAULT_UNLOCKED_WEAPONS: WeaponId[] = [
+  'whip',
+  'wand',
+  'orbs',
+  'axe',
+  'aura',
+  'lightning',
+  'boomerang',
+  'poison',
+];
 
 export const CHARACTERS: CharacterDef[] = [
   {
@@ -651,6 +673,165 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       };
     },
   },
+  boomerang: {
+    id: 'boomerang',
+    name: 'Cruz de Prata',
+    icon: '✝️',
+    maxLevel: 8,
+    description: 'Arremessa cruzes sagradas giratórias que avançam e retornam atravessando todos os inimigos.',
+    evolution: {
+      name: 'Cruz do Julgamento',
+      icon: '🌟',
+      passive: 'clover',
+      description: 'Cruzes celestiais colossais que cruzam a tela inteira em ida e volta com dano crítico massivo.',
+    },
+    levelDesc: [
+      'Arremessa 1 cruz bumerangue.',
+      '+1 cruz por disparo.',
+      '+30% de dano e maior alcance.',
+      '-15% tempo de recarga.',
+      '+1 cruz por disparo.',
+      '+35% de velocidade e alcance.',
+      '+40% de dano.',
+      'Salva de 4 cruzes sagradas.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 115, cooldown: 0.65, count: 5, pierce: 99, speed: 540 };
+      }
+      let count = 1;
+      if (lvl >= 2) count++;
+      if (lvl >= 5) count++;
+      if (lvl >= 8) count++;
+      return {
+        damage: 22 + lvl * 7,
+        cooldown: Math.max(0.75, 1.35 - (lvl >= 4 ? 0.22 : 0)),
+        count,
+        pierce: 99,
+        speed: 420 + (lvl >= 6 ? 70 : 0),
+      };
+    },
+  },
+  poison: {
+    id: 'poison',
+    name: 'Frasco Alquímico',
+    icon: '🧪',
+    maxLevel: 8,
+    description: 'Lança frascos voláteis que explodem em poças ácidas, causando dano em área e lentidão.',
+    evolution: {
+      name: 'Praga Esmeralda',
+      icon: '☣️',
+      passive: 'crown',
+      description: 'Bombas alquímicas supremas que derretem hordas inteiras com explosões ácidas gigantes.',
+    },
+    levelDesc: [
+      'Arremessa 1 frasco alquímico explosivo.',
+      '+1 frasco por disparo.',
+      '+25% raio da explosão ácida.',
+      '+35% de dano.',
+      '+1 frasco por disparo.',
+      '-20% tempo de recarga.',
+      '+30% raio da explosão.',
+      'Chuva de 4 frascos alquímicos.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 128, cooldown: 0.78, count: 5, speed: 390, aoeRadius: 112 };
+      }
+      let count = 1;
+      if (lvl >= 2) count++;
+      if (lvl >= 5) count++;
+      if (lvl >= 8) count++;
+      return {
+        damage: 25 + lvl * 8,
+        cooldown: Math.max(0.85, 1.55 - (lvl >= 6 ? 0.28 : 0)),
+        count,
+        speed: 330 + lvl * 10,
+        aoeRadius: 62 + (lvl >= 3 ? 16 : 0) + (lvl >= 7 ? 20 : 0),
+      };
+    },
+  },
+  spear: {
+    id: 'spear',
+    name: 'Lança Solar',
+    icon: '🔱',
+    maxLevel: 8,
+    description: 'Dispara lanças de luz em altíssima velocidade que perfuram fileiras inteiras de inimigos.',
+    unlockCost: 200,
+    unlockHint: 'Compre na Loja por 200 Ouro',
+    evolution: {
+      name: 'Tridente de Hélio',
+      icon: '☀️',
+      passive: 'armor',
+      description: 'Dispara rajadas implacáveis de tridentes solares dourados que atravessam tudo.',
+    },
+    levelDesc: [
+      'Dispara 1 lança solar perfurante.',
+      '+1 lança por disparo.',
+      '+35% de dano.',
+      '-18% tempo de recarga.',
+      '+1 lança por disparo.',
+      'Perfura +4 inimigos.',
+      '+40% de dano.',
+      'Rajada de 5 lanças solares.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 110, cooldown: 0.45, count: 6, pierce: 99, speed: 740 };
+      }
+      let count = 1;
+      if (lvl >= 2) count++;
+      if (lvl >= 5) count++;
+      if (lvl >= 8) count += 2;
+      return {
+        damage: 26 + lvl * 8,
+        cooldown: Math.max(0.55, 1.15 - (lvl >= 4 ? 0.22 : 0)),
+        count,
+        pierce: 5 + (lvl >= 6 ? 4 : 0),
+        speed: 620 + lvl * 15,
+      };
+    },
+  },
+  meteor: {
+    id: 'meteor',
+    name: 'Cajado Estelar',
+    icon: '🌠',
+    maxLevel: 8,
+    description: 'Invoca meteoros astrais do cosmos que esmagam grupos de inimigos com dano massivo.',
+    unlockCost: 260,
+    unlockHint: 'Compre na Loja por 260 Ouro',
+    evolution: {
+      name: 'Supernova Astral',
+      icon: '🌌',
+      passive: 'clover',
+      description: 'Tempestade cósmica de supernovas que devasta toda a área ao redor.',
+    },
+    levelDesc: [
+      'Invoca 1 meteoro astral em área.',
+      '+1 meteoro por invocação.',
+      '+35% de dano.',
+      '+25% área de impacto.',
+      '+1 meteoro por invocação.',
+      '-20% tempo de recarga.',
+      '+45% de dano.',
+      'Chuva cósmica com 5 meteoros.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 175, cooldown: 0.9, count: 6, aoeRadius: 110 };
+      }
+      let count = 1;
+      if (lvl >= 2) count++;
+      if (lvl >= 5) count++;
+      if (lvl >= 8) count += 2;
+      return {
+        damage: 38 + lvl * 12,
+        cooldown: Math.max(0.95, 2.0 - (lvl >= 6 ? 0.4 : 0)),
+        count,
+        aoeRadius: 64 + (lvl >= 4 ? 18 : 0),
+      };
+    },
+  },
 };
 
 export const PASSIVES: Record<PassiveId, PassiveDef> = {
@@ -688,6 +869,27 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
     icon: '🥊',
     maxLevel: 5,
     description: '+15% de dano em todas as armas por nível.',
+  },
+  armor: {
+    id: 'armor',
+    name: 'Armadura Rúnica',
+    icon: '🛡️',
+    maxLevel: 5,
+    description: 'Reduz o dano recebido de todos os ataques em -3 por nível.',
+  },
+  clover: {
+    id: 'clover',
+    name: 'Trevo Dourado',
+    icon: '🍀',
+    maxLevel: 5,
+    description: '+10% de chance de Golpe Crítico (2x dano) e +10% Ouro por nível.',
+  },
+  crown: {
+    id: 'crown',
+    name: 'Coroa Real',
+    icon: '👑',
+    maxLevel: 5,
+    description: '+12% de ganho de XP em todas as gemas por nível.',
   },
 };
 
@@ -920,6 +1122,33 @@ export const PERM_UPGRADES: PermUpgradeDef[] = [
     baseCost: 30,
     costStep: 30,
     description: '+0.4 de regeneração de HP/s por nível.',
+  },
+  {
+    id: 'armorPerm',
+    name: 'Pele de Obsidiana',
+    icon: '🛡️',
+    maxLevel: 5,
+    baseCost: 35,
+    costStep: 35,
+    description: 'Reduz todo dano sofrido em -1 por nível.',
+  },
+  {
+    id: 'wisdom',
+    name: 'Sabedoria Ancestral',
+    icon: '👑',
+    maxLevel: 5,
+    baseCost: 30,
+    costStep: 30,
+    description: '+6% de ganho de experiência (XP) por nível.',
+  },
+  {
+    id: 'fortune',
+    name: 'Fortuna Dourada',
+    icon: '🍀',
+    maxLevel: 5,
+    baseCost: 30,
+    costStep: 30,
+    description: '+4% de chance crítica e +6% de Ouro por nível.',
   },
 ];
 

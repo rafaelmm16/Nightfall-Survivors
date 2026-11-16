@@ -63,8 +63,8 @@ export function loadMeta(): MetaProgress {
     return {
       totalGold: parsed.totalGold ?? 0,
       permUpgrades: parsed.permUpgrades ?? {},
-      unlockedChars: parsed.unlockedChars ?? DEFAULT_UNLOCKED_CHARS,
-      unlockedWeapons: parsed.unlockedWeapons ?? DEFAULT_UNLOCKED_WEAPONS,
+      unlockedChars: Array.from(new Set([...DEFAULT_UNLOCKED_CHARS, ...(parsed.unlockedChars ?? [])])),
+      unlockedWeapons: Array.from(new Set([...DEFAULT_UNLOCKED_WEAPONS, ...(parsed.unlockedWeapons ?? [])])),
       daily,
     };
   } catch {

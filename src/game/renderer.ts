@@ -1,9 +1,373 @@
 import { WEAPONS } from './data';
+import { drawPixelSpriteToCanvas, PixelSpriteDef } from './gameIconsData';
+import { getPickupSprite } from './sprites';
 import { EngineState } from './types';
 
 function tileHash(c: number, r: number, salt = 0): number {
   const x = Math.sin(c * 12.9898 + r * 78.233 + salt * 37.719) * 43758.5453;
   return x - Math.floor(x);
+}
+
+function biomeValue(c: number, r: number): number {
+  const nx = Math.sin(c * 0.085 + r * 0.045) * 0.5 + Math.cos(c * 0.04 - r * 0.09) * 0.5;
+  return (nx + 1) * 0.5; // 0..1
+}
+
+function isRoadCol(c: number): boolean {
+  return Math.abs(c) % 11 === 0;
+}
+
+function isRoadRow(r: number): boolean {
+  return Math.abs(r) % 9 === 0;
+}
+
+function isSanctuaryTile(c: number, r: number): boolean {
+  return Math.abs(c) <= 2 && Math.abs(r) <= 2;
+}
+
+// 16x16 Pixel Art World Props
+const MAP_PROP_SPRITES: Record<string, PixelSpriteDef> = {
+  pillar: {
+    w: 16,
+    h: 16,
+    palette: {
+      '#': '#090710',
+      S: '#94a3b8',
+      s: '#64748b',
+      d: '#475569',
+      M: '#22c55e',
+      m: '#15803d',
+    },
+    rows: [
+      '....########....',
+      '...#SSSSSSSS#...',
+      '...#sddddddS#...',
+      '....#SSssSS#....',
+      '....#SMMssS#....',
+      '....#SmMssd#....',
+      '....#SSsssd#....',
+      '....#sSsssd#....',
+      '....#sSSssd#....',
+      '....#ssMMsd#....',
+      '....#ssmMsd#....',
+      '...#SSSSSSSS#...',
+      '..#SSssssssSS#..',
+      '..#dddddddddd#..',
+      '..############..',
+      '................',
+    ],
+  },
+  tombstone: {
+    w: 16,
+    h: 16,
+    palette: {
+      '#': '#090710',
+      G: '#94a3b8',
+      g: '#64748b',
+      d: '#334155',
+      W: '#cbd5e1',
+      M: '#4ade80',
+    },
+    rows: [
+      '.....######.....',
+      '....#GGGGGG#....',
+      '...#GGWWWWGG#...',
+      '...#GGGGGGGG#...',
+      '..#GGGg##gGGG#..',
+      '..#GG######GG#..',
+      '..#GGGg##gGGG#..',
+      '..#GGGg##gGGG#..',
+      '..#gggg##gggg#..',
+      '..#ggddddddgg#..',
+      '..#gddddddddg#..',
+      '.##MMddddddMM##.',
+      '.#MMMddddddMMM#.',
+      '.##############.',
+      '................',
+      '................',
+    ],
+  },
+  brazier: {
+    w: 16,
+    h: 16,
+    palette: {
+      '#': '#090710',
+      Y: '#fef08a',
+      O: '#f97316',
+      R: '#dc2626',
+      M: '#64748b',
+      d: '#334155',
+      G: '#fbbf24',
+    },
+    rows: [
+      '.......##.......',
+      '......#YY#......',
+      '.....#OYYO#.....',
+      '....#ROYYOR#....',
+      '....#RYYYYR#....',
+      '..############..',
+      '.#GGGGGGGGGGGG#.',
+      '.#dMMMMMMMMMMd#.',
+      '..##dMMMMMMd##..',
+      '....#dMMMMd#....',
+      '....#ddMMdd#....',
+      '...#MMMMMMMM#...',
+      '..#dddddddddd#..',
+      '..############..',
+      '................',
+      '................',
+    ],
+  },
+  tree: {
+    w: 16,
+    h: 16,
+    palette: {
+      '#': '#090710',
+      B: '#78350f',
+      b: '#451a03',
+      R: '#e11d48',
+      E: '#fbbf24',
+    },
+    rows: [
+      '.##..........##.',
+      '#BB#...##...#BB#',
+      '.#BB#.#BB#.#BB#.',
+      '..#BB##BB##BB#..',
+      '...##BBBBBB##...',
+      '....#BbBBbB#....',
+      '...#BB#EE#BB#...',
+      '....#B####B#....',
+      '....#BbbbbB#....',
+      '....#BBbbBB#....',
+      '...#BBBbbBBB#...',
+      '..#BBb#bb#bBB#..',
+      '.#bb#..##..#bb#.',
+      '.###........###.',
+      '................',
+      '................',
+    ],
+  },
+  obelisk: {
+    w: 16,
+    h: 16,
+    palette: {
+      '#': '#090710',
+      P: '#3b0764',
+      p: '#581c87',
+      C: '#38bdf8',
+      W: '#e0f2fe',
+      d: '#1e1b4b',
+    },
+    rows: [
+      '.......##.......',
+      '......#pp#......',
+      '.....#pCWp#.....',
+      '....#ppCCpp#....',
+      '....#pPWWPp#....',
+      '....#pPCCPp#....',
+      '....#ppWWpp#....',
+      '....#pPCCPp#....',
+      '....#dPPPPd#....',
+      '...#ddPPPPdd#...',
+      '..#dddPPPPddd#..',
+      '..############..',
+      '................',
+      '................',
+      '................',
+      '................',
+    ],
+  },
+  mushrooms: {
+    w: 16,
+    h: 16,
+    palette: {
+      '#': '#090710',
+      C: '#38bdf8',
+      W: '#e0f2fe',
+      P: '#c084fc',
+      S: '#cbd5e1',
+    },
+    rows: [
+      '................',
+      '................',
+      '.....######.....',
+      '...##CCCCCC##...',
+      '..#CCWWCCCCWC#..',
+      '..#CCCCCCCCCC#..',
+      '..############..',
+      '.....#SSSS#.##..',
+      '..##.#SSSS#PWP#.',
+      '.#CW#.#SS##PPP#.',
+      '.####.#SS#.###..',
+      '..##..####..#S#.',
+      '............###.',
+      '................',
+      '................',
+      '................',
+    ],
+  },
+  bones: {
+    w: 16,
+    h: 16,
+    palette: {
+      '#': '#090710',
+      W: '#f1f5f9',
+      G: '#94a3b8',
+    },
+    rows: [
+      '................',
+      '................',
+      '................',
+      '....######......',
+      '...#WWWWWW#.....',
+      '...#W#WW#W#.##..',
+      '...#WWWWWW#GWW#.',
+      '....#G##G##WW#..',
+      '..###WWWWWW##...',
+      '.#WWWGGGGWWW#...',
+      '..###....###....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+    ],
+  },
+};
+
+const propCanvasCache = new Map<string, HTMLCanvasElement>();
+const groundTileCache = new Map<string, HTMLCanvasElement>();
+
+function getPropCanvas(id: string, size = 44): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${id}_${size}`;
+  const cached = propCanvasCache.get(key);
+  if (cached) return cached;
+
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const def = MAP_PROP_SPRITES[id];
+  if (ctx && def) {
+    drawPixelSpriteToCanvas(ctx, def, size, 2);
+  }
+  propCanvasCache.set(key, c);
+  return c;
+}
+
+function getGroundTileCanvas(kind: string, variant: number): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${kind}_${variant}`;
+  const cached = groundTileCache.get(key);
+  if (cached) return cached;
+
+  const size = 96;
+  const grid = 24; // 24x24 crisp pixel art grid (each pixel = 4x4 screen px)
+  const px = size / grid;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.imageSmoothingEnabled = false;
+
+  // Base fill per biome / tile kind
+  let base = '#181526';
+  let alt1 = '#1e1b2e';
+  let alt2 = '#14111f';
+  let detail = '#2a2440';
+
+  if (kind === 'sanctuary') {
+    base = '#231d36';
+    alt1 = '#2c2545';
+    alt2 = '#1b162b';
+    detail = '#d9aa63';
+  } else if (kind.startsWith('road')) {
+    base = '#2b2838';
+    alt1 = '#363247';
+    alt2 = '#211e2b';
+    detail = '#47425c';
+  } else if (kind === 'forest') {
+    base = '#131d24';
+    alt1 = '#17252e';
+    alt2 = '#0f171d';
+    detail = '#1e3a2f';
+  } else if (kind === 'blood') {
+    base = '#211321';
+    alt1 = '#2b182b';
+    alt2 = '#180d18';
+    detail = '#4a1d34';
+  }
+
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+
+  // Pixel-art dither & stone/grass texture
+  for (let gy = 0; gy < grid; gy++) {
+    for (let gx = 0; gx < grid; gx++) {
+      const h = tileHash(gx + variant * 31, gy + variant * 17, 3);
+      if (kind.startsWith('road')) {
+        // Cobblestone paver pattern (6x4 blocks)
+        const brickRow = Math.floor(gy / 4);
+        const offset = (brickRow % 2) * 3;
+        const isMortar = gy % 4 === 0 || (gx + offset) % 6 === 0;
+        if (isMortar) {
+          ctx.fillStyle = alt2;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h > 0.65) {
+          ctx.fillStyle = alt1;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h < 0.14) {
+          ctx.fillStyle = detail;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        }
+      } else if (kind === 'sanctuary') {
+        const isBorder = gx === 0 || gy === 0 || gx === grid - 1 || gy === grid - 1;
+        if (isBorder) {
+          ctx.fillStyle = 'rgba(217, 170, 99, 0.28)';
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if ((gx + gy) % 6 === 0 && h > 0.4) {
+          ctx.fillStyle = alt1;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        }
+      } else {
+        if (h > 0.78) {
+          ctx.fillStyle = alt1;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h < 0.16) {
+          ctx.fillStyle = alt2;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h > 0.48 && h < 0.51) {
+          ctx.fillStyle = detail;
+          ctx.fillRect(gx * px, gy * px, px * 2, px);
+        }
+      }
+    }
+  }
+
+  // Road curb borders
+  if (kind === 'road_h') {
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, 0, size, px);
+    ctx.fillRect(0, size - px, size, px);
+  } else if (kind === 'road_v') {
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(0, 0, px, size);
+    ctx.fillRect(size - px, 0, px, size);
+  }
+
+  // Subtle pixel grass tufts or pebbles
+  if (!kind.startsWith('road') && kind !== 'sanctuary') {
+    const tuftX = Math.floor(tileHash(variant, 1, 9) * 16 + 3) * px;
+    const tuftY = Math.floor(tileHash(variant, 2, 9) * 16 + 3) * px;
+    ctx.fillStyle = kind === 'forest' ? '#22c55e44' : kind === 'blood' ? '#f43f5e38' : '#64748b44';
+    ctx.fillRect(tuftX, tuftY, px, px * 2);
+    ctx.fillRect(tuftX + px * 2, tuftY + px, px, px);
+  }
+
+  groundTileCache.set(key, c);
+  return c;
 }
 
 export function drawBackground(
@@ -14,7 +378,7 @@ export function drawBackground(
   camY: number,
   time = 0
 ): void {
-  ctx.fillStyle = '#151321';
+  ctx.fillStyle = '#120f1d';
   ctx.fillRect(0, 0, width, height);
 
   const tile = 96;
@@ -23,158 +387,144 @@ export function drawBackground(
   const startRow = Math.floor(camY / tile) - 1;
   const endRow = startRow + Math.ceil(height / tile) + 3;
 
-  ctx.lineWidth = 1.5;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  // Pass 1: Ground tiles
   for (let r = startRow; r <= endRow; r++) {
+    const roadR = isRoadRow(r);
     for (let c = startCol; c <= endCol; c++) {
-      const sx = c * tile - camX;
-      const sy = r * tile - camY;
+      const roadC = isRoadCol(c);
+      const sx = Math.round(c * tile - camX);
+      const sy = Math.round(r * tile - camY);
       const hash = tileHash(c, r, 1);
-      const subHash = tileHash(c, r, 2);
+      const variant = Math.floor(hash * 6);
 
-      // Base stone / earth tile variation
-      ctx.fillStyle =
-        hash > 0.72 ? '#27233b' : hash > 0.42 ? '#211e33' : hash > 0.18 ? '#1d2232' : '#1b1f2c';
-      ctx.fillRect(sx + 2, sy + 2, tile - 4, tile - 4);
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
-      ctx.strokeRect(sx + 2, sy + 2, tile - 4, tile - 4);
-
-      // Subtle moss or crack detail
-      if (subHash < 0.22) {
-        ctx.fillStyle = 'rgba(74, 222, 128, 0.05)';
-        ctx.beginPath();
-        ctx.ellipse(sx + 24 + subHash * 120, sy + 30 + hash * 40, 14, 8, subHash * 3, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (subHash > 0.82) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-        ctx.beginPath();
-        ctx.moveTo(sx + 18, sy + 24);
-        ctx.lineTo(sx + 46, sy + 52);
-        ctx.lineTo(sx + 68, sy + 44);
-        ctx.stroke();
+      let kind = 'ruins';
+      if (isSanctuaryTile(c, r)) {
+        kind = 'sanctuary';
+      } else if (roadR && roadC) {
+        kind = 'road_cross';
+      } else if (roadR) {
+        kind = 'road_h';
+      } else if (roadC) {
+        kind = 'road_v';
+      } else {
+        const b = biomeValue(c, r);
+        kind = b > 0.64 ? 'forest' : b < 0.34 ? 'blood' : 'ruins';
       }
 
-      const cx = sx + tile * 0.5 + (subHash - 0.5) * 20;
-      const cy = sy + tile * 0.5 + (hash - 0.5) * 16;
-
-      if (hash > 0.965) {
-        // Ruined stone pillar
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(cx + 6, cy + 16, 18, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#3f3b59';
-        ctx.fillRect(cx - 12, cy - 22, 24, 34);
-        ctx.fillStyle = '#524d73';
-        ctx.fillRect(cx - 15, cy + 6, 30, 8);
-        ctx.fillStyle = '#645e8a';
-        ctx.beginPath();
-        ctx.moveTo(cx - 12, cy - 22);
-        ctx.lineTo(cx - 4, cy - 29);
-        ctx.lineTo(cx + 6, cy - 24);
-        ctx.lineTo(cx + 12, cy - 22);
-        ctx.closePath();
-        ctx.fill();
-      } else if (hash > 0.935) {
-        // Gothic tombstone
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-        ctx.beginPath();
-        ctx.ellipse(cx + 4, cy + 14, 14, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#475569';
-        ctx.beginPath();
-        ctx.arc(cx, cy - 6, 10, Math.PI, 0);
-        ctx.lineTo(cx + 10, cy + 12);
-        ctx.lineTo(cx - 10, cy + 12);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.strokeStyle = '#94a3b8';
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - 10);
-        ctx.lineTo(cx, cy + 3);
-        ctx.moveTo(cx - 5, cy - 5);
-        ctx.lineTo(cx + 5, cy - 5);
-        ctx.stroke();
-      } else if (hash > 0.91) {
-        // Flickering stone brazier
-        const flicker = Math.sin(time * 8 + c * 3.1 + r * 5.7) * 2.2;
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.12)';
-        ctx.beginPath();
-        ctx.arc(cx, cy - 4, 28 + flicker * 1.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(cx - 10, cy, 20, 10);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(cx - 13, cy - 4, 26, 5);
-
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.arc(cx, cy - 7, 7 + flicker * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(cx, cy - 8, 3.8 + flicker * 0.25, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (hash > 0.88) {
-        // Twisted dead tree
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-        ctx.beginPath();
-        ctx.ellipse(cx + 5, cy + 16, 16, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = '#4a3525';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy + 15);
-        ctx.lineTo(cx - 2, cy - 10);
-        ctx.lineTo(cx - 14, cy - 22);
-        ctx.moveTo(cx - 2, cy - 6);
-        ctx.lineTo(cx + 13, cy - 18);
-        ctx.stroke();
-        ctx.lineWidth = 1.5;
-      } else if (hash > 0.85) {
-        // Crumbling mossy wall / boulders
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(cx - 18, cy - 4, 17, 12);
-        ctx.fillRect(cx + 1, cy - 2, 15, 10);
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(cx - 12, cy - 10, 14, 8);
-        ctx.fillStyle = 'rgba(74, 222, 128, 0.28)';
-        ctx.fillRect(cx - 16, cy - 4, 9, 4);
-      } else if (hash < 0.03) {
-        // Arcane floor circle
-        ctx.fillStyle = 'rgba(167, 139, 250, 0.14)';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(196, 181, 253, 0.25)';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 21, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (hash < 0.085) {
-        // Scattered bones
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx - 8, cy + 4);
-        ctx.lineTo(cx + 8, cy - 4);
-        ctx.moveTo(cx - 5, cy - 6);
-        ctx.lineTo(cx + 6, cy + 6);
-        ctx.stroke();
-        ctx.lineWidth = 1.5;
-      } else if (hash < 0.13) {
-        // Scattered broken crate / wood planks
-        ctx.fillStyle = 'rgba(146, 64, 14, 0.45)';
-        ctx.fillRect(cx - 9, cy - 5, 16, 11);
-        ctx.strokeStyle = 'rgba(217, 119, 6, 0.35)';
-        ctx.strokeRect(cx - 9, cy - 5, 16, 11);
+      const tileCanvas = getGroundTileCanvas(kind, variant);
+      if (tileCanvas) {
+        ctx.drawImage(tileCanvas, sx, sy);
       }
     }
   }
+
+  // Central Spawn Sanctuary Runic Circle at (0, 0)
+  const originX = -camX;
+  const originY = -camY;
+  if (originX > -220 && originX < width + 220 && originY > -220 && originY < height + 220) {
+    ctx.save();
+    const pulse = 0.22 + Math.sin(time * 2.5) * 0.06;
+    ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(originX, originY, 118, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = `rgba(192, 132, 252, ${pulse * 0.9})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(originX, originY, 84, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Pass 2: Environmental Props, Torchlight & Landmarks
+  for (let r = startRow; r <= endRow; r++) {
+    const roadR = isRoadRow(r);
+    for (let c = startCol; c <= endCol; c++) {
+      const roadC = isRoadCol(c);
+      if (c === 0 && r === 0) continue; // Keep exact spawn point clear
+
+      const sx = Math.round(c * tile - camX);
+      const sy = Math.round(r * tile - camY);
+      const hash = tileHash(c, r, 1);
+      const subHash = tileHash(c, r, 2);
+      const cx = Math.round(sx + tile * 0.5 + (subHash - 0.5) * 22);
+      const cy = Math.round(sy + tile * 0.5 + (hash - 0.5) * 18);
+
+      // Corner braziers around spawn sanctuary or road intersections
+      const isSanctuaryCorner = Math.abs(c) === 2 && Math.abs(r) === 2;
+      const isRoadLamp = (roadR && !roadC && Math.abs(c) % 4 === 0 && hash > 0.45) || isSanctuaryCorner;
+
+      let propId: string | null = null;
+      let propSize = 44;
+
+      if (isRoadLamp) {
+        propId = 'brazier';
+        propSize = 42;
+      } else if (!roadR && !roadC && !isSanctuaryTile(c, r)) {
+        if (hash > 0.965) {
+          propId = 'obelisk';
+          propSize = 52;
+        } else if (hash > 0.935) {
+          propId = 'pillar';
+          propSize = 48;
+        } else if (hash > 0.9) {
+          propId = 'tombstone';
+          propSize = 42;
+        } else if (hash > 0.865) {
+          propId = 'tree';
+          propSize = 52;
+        } else if (hash < 0.032) {
+          propId = 'mushrooms';
+          propSize = 36;
+        } else if (hash < 0.068) {
+          propId = 'bones';
+          propSize = 36;
+        }
+      }
+
+      if (propId) {
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + propSize * 0.34, propSize * 0.34, propSize * 0.16, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Warm torchlight or arcane glow
+        if (propId === 'brazier') {
+          const flicker = Math.sin(time * 9 + c * 3.1 + r * 5.7) * 3;
+          const grad = ctx.createRadialGradient(cx, cy - 6, 4, cx, cy - 6, 56 + flicker);
+          grad.addColorStop(0, 'rgba(251, 146, 60, 0.26)');
+          grad.addColorStop(0.5, 'rgba(245, 158, 11, 0.09)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy - 6, 56 + flicker, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (propId === 'obelisk' || propId === 'mushrooms') {
+          const glowR = propId === 'obelisk' ? 48 : 30;
+          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowR);
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.2)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const sp = getPropCanvas(propId, propSize);
+        if (sp) {
+          ctx.drawImage(sp, Math.round(cx - sp.width / 2), Math.round(cy - sp.height / 2));
+        }
+      }
+    }
+  }
+
+  ctx.restore();
 }
 
 export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, eng: EngineState): void {
@@ -245,21 +595,61 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       const sy = fx.y - camY;
       const dir = fx.dir ?? 1;
       const range = fx.range ?? 135;
+      const tipX = sx + dir * range;
+      const tipY = sy - 4;
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = fx.evolved ? 'rgba(244, 63, 94, 0.4)' : 'rgba(253, 164, 175, 0.35)';
-      ctx.lineWidth = (fx.evolved ? 22 : 16) * alpha;
+
+      // Wide shadow arc glow
+      ctx.strokeStyle = fx.evolved ? 'rgba(192, 38, 211, 0.42)' : 'rgba(147, 51, 234, 0.38)';
+      ctx.lineWidth = (fx.evolved ? 26 : 18) * alpha;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo(sx + dir * range * 0.55, sy - 30, sx + dir * range, sy + 6);
+      ctx.bezierCurveTo(
+        sx + dir * range * 0.32,
+        sy - 42,
+        sx + dir * range * 0.68,
+        sy + 26,
+        tipX,
+        tipY
+      );
       ctx.stroke();
 
-      ctx.strokeStyle = fx.evolved ? '#fb7185' : '#ffe4e6';
-      ctx.lineWidth = (fx.evolved ? 7 : 5) * alpha;
+      // Main purple whip cord
+      ctx.strokeStyle = fx.evolved ? '#e879f9' : '#a855f7';
+      ctx.lineWidth = (fx.evolved ? 8 : 6) * alpha;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo(sx + dir * range * 0.55, sy - 30, sx + dir * range, sy + 6);
+      ctx.bezierCurveTo(
+        sx + dir * range * 0.32,
+        sy - 42,
+        sx + dir * range * 0.68,
+        sy + 26,
+        tipX,
+        tipY
+      );
       ctx.stroke();
+
+      // Bright core highlight along the whip
+      ctx.strokeStyle = fx.evolved ? '#fdf4ff' : '#e9d5ff';
+      ctx.lineWidth = (fx.evolved ? 3 : 2.2) * alpha;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.bezierCurveTo(
+        sx + dir * range * 0.32,
+        sy - 42,
+        sx + dir * range * 0.68,
+        sy + 26,
+        tipX,
+        tipY
+      );
+      ctx.stroke();
+
+      // Whip crack spark at tip
+      ctx.fillStyle = '#f3e8ff';
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, (fx.evolved ? 7 : 5) * alpha, 0, Math.PI * 2);
+      ctx.fill();
     } else if (fx.kind === 'lightning') {
       const sx = fx.x - camX;
       const sy = fx.y - camY;
@@ -399,9 +789,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   );
   grad.addColorStop(0, 'rgba(255, 220, 150, 0.08)');
   grad.addColorStop(0.45, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.28)');
+  grad.addColorStop(1, 'rgba(0,0,0,0.32)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, viewW, viewH);
+
+  // Off-screen Chest & Boss Directional Pointers
+  if (eng.state !== 'menu') {
+    drawOffscreenIndicators(ctx, viewW, viewH, camX, camY, eng);
+  }
 
   if (eng.bannerTimer > 0 && eng.bannerText && !(eng.activeChallenge && eng.bannerText.includes('MISSÃO:'))) {
     const alpha = Math.min(1, eng.bannerTimer * 1.3);
@@ -441,12 +836,80 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
 }
 
+function drawOffscreenIndicators(
+  ctx: CanvasRenderingContext2D,
+  viewW: number,
+  viewH: number,
+  camX: number,
+  camY: number,
+  eng: EngineState
+): void {
+  const p = eng.player;
+  if (!p) return;
+
+  const margin = 38;
+  const cx = viewW / 2;
+  const cy = viewH / 2;
+  const maxX = cx - margin;
+  const maxY = cy - margin;
+  const chestSprite = getPickupSprite('chest');
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+
+  // Point to off-screen chests
+  for (const pk of eng.pickups) {
+    if (pk.kind !== 'chest') continue;
+    const sx = pk.x - camX;
+    const sy = pk.y - camY;
+    if (sx >= 16 && sx <= viewW - 16 && sy >= 16 && sy <= viewH - 16) continue;
+
+    const dx = pk.x - p.x;
+    const dy = pk.y - p.y;
+    const angle = Math.atan2(dy, dx);
+    const scale = Math.min(
+      maxX / (Math.abs(Math.cos(angle)) || 0.001),
+      maxY / (Math.abs(Math.sin(angle)) || 0.001)
+    );
+    const ix = cx + Math.cos(angle) * scale;
+    const iy = cy + Math.sin(angle) * scale;
+
+    ctx.save();
+    ctx.translate(ix, iy);
+
+    ctx.fillStyle = 'rgba(15, 11, 24, 0.9)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (chestSprite) {
+      ctx.drawImage(chestSprite, -10, -10, 20, 20);
+    }
+
+    // Little directional arrow outside badge
+    ctx.rotate(angle);
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(15, -5);
+    ctx.lineTo(15, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number, eng: EngineState): void {
   const p = eng.player;
   if (!p) return;
 
   const isMobile = viewW < 640;
-  const size = isMobile ? 96 : 132;
+  const size = isMobile ? 96 : 134;
   const pad = isMobile ? 14 : 18;
   const x0 = viewW - size - pad;
   const y0 = viewH - size - pad;
@@ -458,21 +921,21 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
   ctx.save();
 
   // Frame
-  ctx.fillStyle = 'rgba(11, 9, 20, 0.82)';
-  ctx.strokeStyle = 'rgba(167, 139, 250, 0.48)';
-  ctx.lineWidth = 1.5;
+  ctx.fillStyle = 'rgba(10, 8, 18, 0.88)';
+  ctx.strokeStyle = 'rgba(217, 170, 99, 0.65)';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.roundRect(x0, y0, size, size, 12);
+  ctx.roundRect(x0, y0, size, size, 8);
   ctx.fill();
   ctx.stroke();
 
   // Clip interior
   ctx.beginPath();
-  ctx.roundRect(x0 + 2, y0 + 2, size - 4, size - 4, 10);
+  ctx.roundRect(x0 + 2, y0 + 2, size - 4, size - 4, 6);
   ctx.clip();
 
   // Radar rings & crosshairs
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(cx, y0);
@@ -486,7 +949,7 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
   ctx.arc(cx, cy, (size - 12) * 0.5, 0, Math.PI * 2);
   ctx.stroke();
 
-  // World structures on minimap
+  // World roads & structures on minimap
   const tile = 96;
   const minCol = Math.floor((p.x - range) / tile);
   const maxCol = Math.floor((p.x + range) / tile);
@@ -494,17 +957,25 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
   const maxRow = Math.floor((p.y + range) / tile);
 
   for (let r = minRow; r <= maxRow; r++) {
+    const roadR = isRoadRow(r);
     for (let c = minCol; c <= maxCol; c++) {
-      const h = tileHash(c, r, 1);
-      if (h <= 0.85) continue;
+      const roadC = isRoadCol(c);
       const wx = (c + 0.5) * tile;
       const wy = (r + 0.5) * tile;
       const mx = cx + (wx - p.x) * scale;
       const my = cy + (wy - p.y) * scale;
-      if (h > 0.91 && h <= 0.935) {
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.55)';
+
+      if (roadR || roadC) {
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
         ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
-      } else {
+        continue;
+      }
+
+      const h = tileHash(c, r, 1);
+      if (h > 0.965) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+      } else if (h > 0.865) {
         ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
         ctx.fillRect(mx - 1, my - 1, 2, 2);
       }
@@ -523,8 +994,11 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
     if (pk.kind === 'chest') {
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
-      ctx.arc(mx, my, 3.6, 0, Math.PI * 2);
+      ctx.arc(mx, my, 3.8, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
     } else if (pk.kind === 'magnet') {
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
@@ -586,8 +1060,7 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
   ctx.save();
   ctx.font = '800 9px "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
+  ctx.fillStyle = 'rgba(254, 243, 199, 0.85)';
   ctx.fillText('MAPA', cx, y0 + 11);
   ctx.restore();
 }
-

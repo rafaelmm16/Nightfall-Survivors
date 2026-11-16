@@ -360,6 +360,151 @@ export function updateWeapons(
           })
         );
       }
+    } else if (id === 'boomerang') {
+      gameAudio.playShoot('axe');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 440;
+      const pierce = stats.pierce ?? 99;
+      let baseAngle = Math.atan2(p.facingY, p.facingX);
+      if (eng.enemies.length > 0) {
+        let nearest = eng.enemies[0];
+        let bestDist = Infinity;
+        for (const e of eng.enemies) {
+          if (e.hp <= 0) continue;
+          const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = e;
+          }
+        }
+        baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+      }
+      for (let i = 0; i < count; i++) {
+        const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.36;
+        const angle = baseAngle + spread;
+        const vx = Math.cos(angle) * speed;
+        const vy = Math.sin(angle) * speed;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx,
+            vy,
+            accelX: -vx * 1.45,
+            accelY: -vy * 1.45,
+            radius: wState.evolved ? 16 : 12,
+            damage: stats.damage,
+            pierce,
+            life: 2.1,
+            spin: 18,
+            color: wState.evolved ? '#fde047' : '#e0f2fe',
+            weaponId: 'boomerang',
+          })
+        );
+      }
+    } else if (id === 'poison') {
+      if (eng.enemies.length === 0) continue;
+      gameAudio.playShoot('wand');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 340;
+      const aoeRadius = stats.aoeRadius ?? 64;
+      for (let i = 0; i < count; i++) {
+        const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x) + (Math.random() - 0.5) * 0.25;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 12 : 9,
+            damage: stats.damage,
+            pierce: 1,
+            life: 1.5,
+            spin: 12,
+            color: wState.evolved ? '#84cc16' : '#4ade80',
+            weaponId: 'poison',
+            aoeRadius,
+          })
+        );
+      }
+    } else if (id === 'spear') {
+      gameAudio.playShoot('whip');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 640;
+      const pierce = stats.pierce ?? 5;
+      let baseAngle = Math.atan2(p.facingY, p.facingX);
+      if (eng.enemies.length > 0) {
+        let nearest = eng.enemies[0];
+        let bestDist = Infinity;
+        for (const e of eng.enemies) {
+          if (e.hp <= 0) continue;
+          const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = e;
+          }
+        }
+        baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+      }
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.1;
+        const angle = baseAngle + spread;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 11 : 8,
+            damage: stats.damage,
+            pierce,
+            life: 1.35,
+            color: wState.evolved ? '#fde047' : '#f59e0b',
+            weaponId: 'spear',
+            angle,
+          })
+        );
+      }
+    } else if (id === 'meteor') {
+      const candidates = eng.enemies.filter((e) => {
+        if (e.hp <= 0) return false;
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        return dx * dx + dy * dy <= 460 * 460;
+      });
+      if (candidates.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 1;
+      const aoeRadius = stats.aoeRadius ?? 68;
+      for (let i = 0; i < count; i++) {
+        const target = candidates[Math.floor(Math.random() * candidates.length)];
+        const tx = target.x + (Math.random() - 0.5) * 24;
+        const ty = target.y + (Math.random() - 0.5) * 24;
+        eng.visualEffects.push({
+          kind: 'explosion',
+          x: tx,
+          y: ty,
+          radius: aoeRadius,
+          evolved: wState.evolved,
+          life: 0.3,
+          maxLife: 0.3,
+        });
+        if (eng.particles.length < 140) {
+          spawnParticles(tx, ty, wState.evolved ? '#38bdf8' : '#c084fc', 12, 230);
+        }
+        eng.screenShake = Math.max(eng.screenShake, wState.evolved ? 6 : 3);
+        const r2 = aoeRadius * aoeRadius;
+        for (const e of eng.enemies) {
+          if (e.hp <= 0) continue;
+          const dx = e.x - tx;
+          const dy = e.y - ty;
+          if (dx * dx + dy * dy <= r2) {
+            const dist = Math.hypot(dx, dy) || 1;
+            damageEnemy(e, stats.damage, 'meteor', dx / dist, dy / dist, 180);
+          }
+        }
+      }
     }
   }
 }

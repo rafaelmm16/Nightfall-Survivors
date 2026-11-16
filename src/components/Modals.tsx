@@ -351,7 +351,15 @@ export function ChestModal({
         <div className="chest-emblem">
           <div className="chest-glow-ring" />
           <span className="chest-main-icon">
-            <GameIcon kind="pickup" id="chest" size={52} />
+            {reward.items[0]?.itemId ? (
+              <GameIcon
+                kind={reward.items[0].kind === 'passive' ? 'passive' : 'weapon'}
+                id={reward.items[0].itemId}
+                size={56}
+              />
+            ) : (
+              <GameIcon kind="pickup" id="gold" size={52} />
+            )}
           </span>
         </div>
 

@@ -24,6 +24,10 @@ export class Player {
   public baseCooldownMult: number;
   public basePickupRadius: number;
   public baseRegen: number;
+  public baseArmor: number;
+  public baseXpMult: number;
+  public baseCritChance: number;
+  public baseGoldMult: number;
 
   public level = 1;
   public xp = 0;
@@ -45,6 +49,9 @@ export class Player {
     const hasteLvl = permUpgrades.haste || 0;
     const magnetLvl = permUpgrades.greedMagnet || 0;
     const recoveryLvl = permUpgrades.recovery || 0;
+    const armorPermLvl = permUpgrades.armorPerm || 0;
+    const wisdomLvl = permUpgrades.wisdom || 0;
+    const fortuneLvl = permUpgrades.fortune || 0;
 
     this.baseMaxHp = charDef.stats.maxHp + vitalityLvl * 15;
     this.maxHp = this.baseMaxHp;
@@ -54,6 +61,10 @@ export class Player {
     this.baseCooldownMult = charDef.stats.cooldownMult * Math.pow(0.96, hasteLvl);
     this.basePickupRadius = charDef.stats.pickupRadius * (1 + magnetLvl * 0.15);
     this.baseRegen = (charDef.stats.regen || 0) + recoveryLvl * 0.4;
+    this.baseArmor = armorPermLvl * 1;
+    this.baseXpMult = 1 + wisdomLvl * 0.06;
+    this.baseCritChance = 0.04 + fortuneLvl * 0.04;
+    this.baseGoldMult = 1 + fortuneLvl * 0.06;
 
     this.addWeapon(charDef.startWeapon);
   }
@@ -81,6 +92,26 @@ export class Player {
   get regenPerSec(): number {
     const heart = this.passives.heart || 0;
     return this.baseRegen + heart * 0.6;
+  }
+
+  get armor(): number {
+    const armorLvl = this.passives.armor || 0;
+    return this.baseArmor + armorLvl * 3;
+  }
+
+  get critChance(): number {
+    const cloverLvl = this.passives.clover || 0;
+    return Math.min(0.85, this.baseCritChance + cloverLvl * 0.1);
+  }
+
+  get xpMult(): number {
+    const crownLvl = this.passives.crown || 0;
+    return this.baseXpMult * (1 + crownLvl * 0.12);
+  }
+
+  get goldBonusMult(): number {
+    const cloverLvl = this.passives.clover || 0;
+    return this.baseGoldMult * (1 + cloverLvl * 0.1);
   }
 
   recalcMaxHp(healDiff = false): void {
@@ -118,7 +149,7 @@ export class Player {
   }
 
   gainXp(amount: number): boolean {
-    this.xp += amount;
+    this.xp += amount * this.xpMult;
     let leveled = false;
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
@@ -131,7 +162,8 @@ export class Player {
 
   takeDamage(amount: number): boolean {
     if (this.invulnTimer > 0) return false;
-    this.hp = Math.max(0, this.hp - amount);
+    const reduced = Math.max(1, Math.round(amount - this.armor));
+    this.hp = Math.max(0, this.hp - reduced);
     this.invulnTimer = 0.42;
     return true;
   }
@@ -310,6 +342,8 @@ export class Projectile {
   public color: string;
   public weaponId: WeaponId;
   public gravity: number;
+  public accelX: number;
+  public accelY: number;
   public spin: number;
   public aoeRadius: number;
   public angle = 0;
@@ -327,6 +361,8 @@ export class Projectile {
     color?: string;
     weaponId: WeaponId;
     gravity?: number;
+    accelX?: number;
+    accelY?: number;
     spin?: number;
     aoeRadius?: number;
     angle?: number;
@@ -342,13 +378,16 @@ export class Projectile {
     this.color = opts.color ?? '#38bdf8';
     this.weaponId = opts.weaponId;
     this.gravity = opts.gravity ?? 0;
+    this.accelX = opts.accelX ?? 0;
+    this.accelY = opts.accelY ?? 0;
     this.spin = opts.spin ?? 0;
     this.aoeRadius = opts.aoeRadius ?? 0;
     this.angle = opts.angle ?? 0;
   }
 
   update(dt: number): void {
-    this.vy += this.gravity * dt;
+    this.vx += this.accelX * dt;
+    this.vy += (this.gravity + this.accelY) * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.angle += this.spin * dt;
@@ -369,7 +408,13 @@ export class Projectile {
     ctx.arc(0, 0, this.radius * 1.35, 0, Math.PI * 2);
     ctx.fill();
 
-    if (this.weaponId === 'axe' || this.weaponId === 'scythe' || this.weaponId === 'hammer') {
+    if (
+      this.weaponId === 'axe' ||
+      this.weaponId === 'scythe' ||
+      this.weaponId === 'hammer' ||
+      this.weaponId === 'boomerang' ||
+      this.weaponId === 'poison'
+    ) {
       ctx.rotate(this.angle);
     } else {
       ctx.rotate(flightAngle + Math.PI / 4);
@@ -388,7 +433,15 @@ export class Projectile {
   }
 }
 
-export type PickupKind = 'xp_blue' | 'xp_green' | 'xp_purple' | 'heal' | 'magnet' | 'chest' | 'gold';
+export type PickupKind =
+  | 'xp_blue'
+  | 'xp_green'
+  | 'xp_purple'
+  | 'heal'
+  | 'magnet'
+  | 'chest'
+  | 'gold'
+  | 'nuke';
 
 export class Pickup {
   public x: number;
