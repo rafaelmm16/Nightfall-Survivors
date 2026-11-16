@@ -2,17 +2,29 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { gameAudio } from '@/game/audio';
-import { CHARACTERS, DifficultyId, getDailyChallengesForDate, PERM_UPGRADES, PermUpgradeId, WEAPONS, WeaponId } from '@/game/data';
+import { ACHIEVEMENTS, CHARACTERS, DifficultyId, getDailyChallengesForDate, MapId, MAPS, PERM_UPGRADES, PermUpgradeId, WEAPONS, WeaponId } from '@/game/data';
 import { Enemy, Pickup, Player } from '@/game/entities';
 import {
   buildUpgradePool,
   createInitialEngineState,
   spawnEnemy,
   spawnScatteredItems,
+  triggerDash,
   updateEngine,
 } from '@/game/engine';
 import { renderGame } from '@/game/renderer';
-import { getDefaultMeta, getTodayKey, loadHighScore, loadMeta, saveHighScoreIfBetter, saveMeta } from '@/game/storage';
+import {
+  exportSaveData,
+  getDefaultMeta,
+  getTodayKey,
+  importSaveData,
+  loadHighScore,
+  loadMeta,
+  loadRunHistory,
+  saveHighScoreIfBetter,
+  saveMeta,
+  saveRunHistory,
+} from '@/game/storage';
 import {
   ChestReward,
   EngineState,
@@ -22,6 +34,7 @@ import {
   HighScore,
   HudSnapshot,
   MetaProgress,
+  RunHistoryEntry,
   UpgradeChoice,
 } from '@/game/types';
 import { Hud } from './Hud';
@@ -34,6 +47,10 @@ export default function SurvivorGame() {
   const [selectedCharId, setSelectedCharId] = useState<string>('alaric');
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyId>('normal');
   const [selectedMode, setSelectedMode] = useState<GameMode>('timed');
+  const [selectedMapId, setSelectedMapId] = useState<MapId>('graveyard');
+  const [rerollsLeft, setRerollsLeft] = useState(3);
+  const [banishesLeft, setBanishesLeft] = useState(2);
+  const [runHistory, setRunHistory] = useState<RunHistoryEntry[]>([]);
   const [highScore, setHighScore] = useState<HighScore | null>(null);
   const [meta, setMeta] = useState<MetaProgress>(getDefaultMeta);
   const metaRef = useRef<MetaProgress>(meta);
@@ -114,6 +131,8 @@ export default function SurvivorGame() {
       mode: eng.mode,
       worldDestroyed: eng.worldDestroyed,
       activeChallenge: eng.activeChallenge ? { ...eng.activeChallenge } : null,
+      dashCooldown: p.dashCooldown,
+      furyTimer: p.furyBuffTimer,
     });
   }, []);
 
@@ -148,14 +167,17 @@ export default function SurvivorGame() {
   );
 
   const startGame = useCallback(
-    (charId: string, diffId: DifficultyId, modeId: GameMode) => {
+    (charId: string, diffId: DifficultyId, modeId: GameMode, mapId: MapId = selectedMapId) => {
       gameAudio.init();
+      gameAudio.startMusic();
       const charDef = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
-      const fresh = createInitialEngineState(diffId, modeId);
+      const fresh = createInitialEngineState(diffId, modeId, mapId);
       fresh.state = 'playing';
       fresh.godMode = godMode;
       fresh.player = new Player(charDef, metaRef.current.permUpgrades);
       engRef.current = fresh;
+      setRerollsLeft(fresh.rerollsLeft ?? 3);
+      setBanishesLeft(fresh.banishesLeft ?? 2);
 
       const viewW = window.innerWidth;
       const viewH = window.innerHeight;
@@ -169,7 +191,7 @@ export default function SurvivorGame() {
       setGameState('playing');
       syncHud(null);
     },
-    [clearInputs, godMode, syncHud]
+    [clearInputs, godMode, selectedMapId, syncHud]
   );
 
   const togglePause = useCallback(() => {
@@ -188,6 +210,7 @@ export default function SurvivorGame() {
   }, [clearInputs, syncHud]);
 
   const backToMenu = useCallback(() => {
+    gameAudio.stopMusic();
     engRef.current.state = 'menu';
     clearInputs();
     setGameState('menu');
@@ -205,6 +228,21 @@ export default function SurvivorGame() {
         if (choice.isEvolution) {
           p.evolveWeapon(wId);
           gameAudio.playChest();
+          const cur = metaRef.current;
+          const prevAch = cur.achievements ?? {
+            claimed: [],
+            stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+          };
+          const updated: MetaProgress = {
+            ...cur,
+            achievements: {
+              ...prevAch,
+              stats: { ...prevAch.stats, totalEvos: prevAch.stats.totalEvos + 1 },
+            },
+          };
+          metaRef.current = updated;
+          setMeta(updated);
+          saveMeta(updated);
         } else {
           p.addWeapon(wId, eng.mode === 'infinite');
         }
@@ -348,6 +386,10 @@ export default function SurvivorGame() {
         current.daily && current.daily.dateKey === today
           ? current.daily
           : { dateKey: today, progress: {}, claimed: [] };
+      const prevAch = current.achievements ?? {
+        claimed: [],
+        stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+      };
 
       let changed = current.daily?.dateKey !== today;
       const nextProgress = { ...daily.progress };
@@ -368,6 +410,20 @@ export default function SurvivorGame() {
         }
       }
 
+      const nextStats = { ...prevAch.stats };
+      if (patch.kills) {
+        nextStats.totalKills += patch.kills;
+        changed = true;
+      }
+      if (patch.bosses) {
+        nextStats.totalBosses += patch.bosses;
+        changed = true;
+      }
+      if (patch.elapsed !== undefined && patch.elapsed > nextStats.maxElapsed) {
+        nextStats.maxElapsed = patch.elapsed;
+        changed = true;
+      }
+
       if (!changed) return;
       const updated: MetaProgress = {
         ...current,
@@ -376,6 +432,10 @@ export default function SurvivorGame() {
           progress: nextProgress,
           claimed: daily.claimed,
         },
+        achievements: {
+          claimed: prevAch.claimed,
+          stats: nextStats,
+        },
       };
       metaRef.current = updated;
       setMeta(updated);
@@ -383,6 +443,96 @@ export default function SurvivorGame() {
     },
     []
   );
+
+  const claimAchievement = useCallback((achId: string) => {
+    gameAudio.init();
+    const def = ACHIEVEMENTS.find((a) => a.id === achId);
+    if (!def) return;
+    const current = metaRef.current;
+    const prevAch = current.achievements ?? {
+      claimed: [],
+      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+    };
+    if (prevAch.claimed.includes(achId)) return;
+    const rawVal =
+      def.kind === 'totalKills'
+        ? prevAch.stats.totalKills
+        : def.kind === 'totalBosses'
+          ? prevAch.stats.totalBosses
+          : def.kind === 'totalEvos'
+            ? prevAch.stats.totalEvos
+            : def.kind === 'maxElapsed'
+              ? prevAch.stats.maxElapsed
+              : current.totalGold;
+    if (rawVal < def.target) return;
+
+    const updated: MetaProgress = {
+      ...current,
+      totalGold: current.totalGold + def.rewardGold,
+      achievements: {
+        ...prevAch,
+        claimed: [...prevAch.claimed, achId],
+      },
+    };
+    metaRef.current = updated;
+    setMeta(updated);
+    saveMeta(updated);
+    gameAudio.playChest();
+  }, []);
+
+  const rerollUpgradeChoices = useCallback(() => {
+    const eng = engRef.current;
+    if (eng.state !== 'levelup' || (eng.rerollsLeft ?? 0) <= 0) return;
+    const pool = buildUpgradePool(eng, metaRef.current.unlockedWeapons);
+    if (pool.length === 0) return;
+    eng.rerollsLeft = (eng.rerollsLeft ?? 0) - 1;
+    setRerollsLeft(eng.rerollsLeft);
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    eng.upgradeChoices = shuffled;
+    setUpgradeChoices(shuffled);
+    gameAudio.playGem();
+  }, []);
+
+  const banishUpgradeChoice = useCallback((index: number) => {
+    const eng = engRef.current;
+    const choice = eng.upgradeChoices[index];
+    if (eng.state !== 'levelup' || !choice || (eng.banishesLeft ?? 0) <= 0) return;
+    eng.banishesLeft = (eng.banishesLeft ?? 0) - 1;
+    setBanishesLeft(eng.banishesLeft);
+    eng.banishedIds = [...(eng.banishedIds ?? []), `${choice.kind}:${choice.id}`];
+    const pool = buildUpgradePool(eng, metaRef.current.unlockedWeapons);
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    eng.upgradeChoices = shuffled;
+    setUpgradeChoices(shuffled);
+    gameAudio.playHit();
+  }, []);
+
+  const handleTriggerDash = useCallback(() => {
+    triggerDash(engRef.current);
+  }, []);
+
+  const handleExportSave = useCallback(() => {
+    const data = exportSaveData();
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(data).catch(() => {});
+    }
+    window.prompt('Copie o código do seu save:', data);
+  }, []);
+
+  const handleImportSave = useCallback(() => {
+    const raw = window.prompt('Cole o código JSON do save exportado:');
+    if (!raw) return;
+    const imported = importSaveData(raw);
+    if (!imported) {
+      window.alert('Código de save inválido.');
+      return;
+    }
+    metaRef.current = imported;
+    setMeta(imported);
+    setHighScore(loadHighScore());
+    setRunHistory(loadRunHistory());
+    gameAudio.playChest();
+  }, []);
 
   const toggleDevMode = useCallback(() => {
     setDevMode((prev) => !prev);
@@ -521,6 +671,7 @@ export default function SurvivorGame() {
 
   useEffect(() => {
     setHighScore(loadHighScore());
+    setRunHistory(loadRunHistory());
     const loadedMeta = loadMeta();
     metaRef.current = loadedMeta;
     setMeta(loadedMeta);
@@ -656,7 +807,22 @@ export default function SurvivorGame() {
             setGameState('chest');
           },
           onGameOver: (elapsed, kills, level, gold) => {
+            gameAudio.stopMusic();
             setHighScore(saveHighScoreIfBetter(elapsed, kills, level));
+            const engNow = engRef.current;
+            const charName = engNow.player?.charDef.name || 'Caçador';
+            const mapName = MAPS.find((m) => m.id === engNow.mapId)?.name || 'Cemitério';
+            setRunHistory(
+              saveRunHistory({
+                date: getTodayKey(),
+                charName,
+                mapName,
+                elapsed,
+                kills,
+                level,
+                gold,
+              })
+            );
             if (gold > 0) {
               const updated: MetaProgress = {
                 ...metaRef.current,
@@ -714,6 +880,7 @@ export default function SurvivorGame() {
           isTouch={isTouch}
           onToggleMute={handleToggleMute}
           onTogglePause={togglePause}
+          onTriggerDash={handleTriggerDash}
           onJoystickMove={handleJoystickMove}
         />
       )}
@@ -726,14 +893,19 @@ export default function SurvivorGame() {
           onSelectDifficulty={setSelectedDifficulty}
           selectedMode={selectedMode}
           onSelectMode={setSelectedMode}
+          selectedMapId={selectedMapId}
+          onSelectMap={setSelectedMapId}
           meta={meta}
           highScore={highScore}
-          onStartGame={() => startGame(selectedCharId, selectedDifficulty, selectedMode)}
+          onStartGame={() => startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId)}
           onBuyUpgrade={buyPermUpgrade}
           onRefundAll={refundAllPermUpgrades}
           onBuyCharacter={buyCharacter}
           onBuyWeapon={buyWeapon}
           onClaimDaily={claimDailyChallenge}
+          onClaimAchievement={claimAchievement}
+          onExportSave={handleExportSave}
+          onImportSave={handleImportSave}
           devMode={devMode}
           onToggleDevMode={toggleDevMode}
           onDevUnlockAll={devUnlockAll}
@@ -773,7 +945,15 @@ export default function SurvivorGame() {
       )}
 
       {gameState === 'levelup' && (
-        <LevelUpModal choices={upgradeChoices} hud={hud} onSelect={applyUpgradeChoice} />
+        <LevelUpModal
+          choices={upgradeChoices}
+          hud={hud}
+          rerollsLeft={rerollsLeft}
+          banishesLeft={banishesLeft}
+          onSelect={applyUpgradeChoice}
+          onReroll={rerollUpgradeChoices}
+          onBanish={banishUpgradeChoice}
+        />
       )}
 
       {gameState === 'chest' && chestReward && (
@@ -785,7 +965,8 @@ export default function SurvivorGame() {
       {gameState === 'gameover' && (
         <GameOverModal
           hud={hud}
-          onRetry={() => startGame(selectedCharId, selectedDifficulty, selectedMode)}
+          history={runHistory}
+          onRetry={() => startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId)}
           onMenu={backToMenu}
         />
       )}

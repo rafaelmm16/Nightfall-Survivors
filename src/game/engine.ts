@@ -3,6 +3,8 @@ import {
   DIFFICULTIES,
   DifficultyId,
   ENEMY_TYPES,
+  MapId,
+  MAPS,
   PASSIVES,
   PassiveId,
   WEAPONS,
@@ -23,18 +25,26 @@ export function getDifficultyDef(id: DifficultyId) {
   return DIFFICULTIES.find((d) => d.id === id) || DIFFICULTIES[1];
 }
 
+export function getMapDef(id?: MapId) {
+  return MAPS.find((m) => m.id === id) || MAPS[0];
+}
+
 export function createInitialEngineState(
   difficulty: DifficultyId = "normal",
   mode: GameMode = "timed",
+  mapId: MapId = "graveyard",
 ): EngineState {
   return {
     state: "menu",
     difficulty,
     mode,
+    mapId,
     worldDestroyed: false,
     player: null,
     enemies: [],
     projectiles: [],
+    enemyProjectiles: [],
+    telegraphs: [],
     pickups: [],
     particles: [],
     floatingTexts: [],
@@ -54,7 +64,34 @@ export function createInitialEngineState(
     activeChallenge: null,
     challengeCooldown: 30,
     nextMiniBossTime: 35,
+    rerollsLeft: 3,
+    banishesLeft: 2,
+    banishedIds: [],
+    shrines: [],
   };
+}
+
+export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boolean {
+  const p = eng.player;
+  if (!p || eng.state !== "playing" || p.dashCooldown > 0) return false;
+  let dx = dirX ?? p.facingX;
+  let dy = dirY ?? p.facingY;
+  const mag = Math.hypot(dx, dy);
+  if (mag > 0.01) {
+    dx /= mag;
+    dy /= mag;
+  } else {
+    dx = p.facingX || 1;
+    dy = p.facingY || 0;
+  }
+  p.dashDirX = dx;
+  p.dashDirY = dy;
+  p.dashTimer = 0.22;
+  p.dashCooldown = 4.0;
+  p.invulnTimer = Math.max(p.invulnTimer, 0.26);
+  spawnParticles(eng, p.x, p.y, "#38bdf8", 12, 180);
+  gameAudio.playShoot("axe");
+  return true;
 }
 
 export function buildUpgradePool(
@@ -67,9 +104,11 @@ export function buildUpgradePool(
   const weaponCount = Object.keys(p.weapons).length;
   const passiveCount = Object.keys(p.passives).length;
 
+  const banished = eng.banishedIds || [];
   for (const [id, def] of Object.entries(WEAPONS) as Array<
     [WeaponId, (typeof WEAPONS)[WeaponId]]
   >) {
+    if (banished.includes(`weapon:${id}`)) continue;
     const owned = p.weapons[id];
     if (owned) {
       if (owned.level < def.maxLevel) {
@@ -123,6 +162,7 @@ export function buildUpgradePool(
   for (const [id, def] of Object.entries(PASSIVES) as Array<
     [PassiveId, (typeof PASSIVES)[PassiveId]]
   >) {
+    if (banished.includes(`passive:${id}`)) continue;
     const lvl = p.passives[id] || 0;
     if (lvl > 0) {
       if (lvl < def.maxLevel || eng.mode === "infinite") {
@@ -271,11 +311,12 @@ export function spawnEnemy(
   }
 
   const diff = getDifficultyDef(eng.difficulty);
+  const mapDef = getMapDef(eng.mapId);
   const infOvertime =
     eng.mode === "infinite" ? Math.max(0, eng.elapsed - 600) : 0;
   const hpMult = (1 + eng.elapsed / 95 + infOvertime / 65) * diff.enemyHpMult;
   const dmgMult =
-    (1 + eng.elapsed / 180 + infOvertime / 130) * diff.enemyDmgMult;
+    (1 + eng.elapsed / 180 + infOvertime / 130) * diff.enemyDmgMult * mapDef.enemyDmgMult;
   const infSpeedScale =
     eng.mode === "infinite"
       ? 1 + Math.min(0.65, Math.max(0, eng.elapsed - 300) / 900)
@@ -286,7 +327,7 @@ export function spawnEnemy(
     y,
     hpMult,
     dmgMult,
-    diff.enemySpeedMult * infSpeedScale,
+    diff.enemySpeedMult * mapDef.enemySpeedMult * infSpeedScale,
   );
   eng.enemies.push(enemy);
   return enemy;
@@ -373,11 +414,86 @@ export function updateEngine(
   if (mag > 0.01) {
     mx /= mag;
     my /= mag;
-    p.x += mx * p.speed * dt;
-    p.y += my * p.speed * dt;
     p.facingX = mx;
     p.facingY = my;
+  }
+
+  if (eng.keys["Space"] || eng.keys["ShiftLeft"] || eng.keys["ShiftRight"]) {
+    triggerDash(eng, mag > 0.01 ? mx : p.facingX, mag > 0.01 ? my : p.facingY);
+  }
+
+  if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+  if (p.furyBuffTimer > 0) p.furyBuffTimer = Math.max(0, p.furyBuffTimer - dt);
+
+  if (p.dashTimer > 0) {
+    p.dashTimer = Math.max(0, p.dashTimer - dt);
+    p.x += p.dashDirX * p.speed * 2.85 * dt;
+    p.y += p.dashDirY * p.speed * 2.85 * dt;
+    p.walkAnim += dt * 2;
+    if (eng.particles.length < 130) {
+      spawnParticles(eng, p.x, p.y, "#7dd3fc", 1, 50);
+    }
+  } else if (mag > 0.01) {
+    p.x += mx * p.speed * dt;
+    p.y += my * p.speed * dt;
     p.walkAnim += dt;
+  }
+
+  // Interactive shrines
+  eng.shrines = eng.shrines || [];
+  if (eng.shrines.length < 2 && eng.elapsed >= 12) {
+    const tooClose = eng.shrines.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 350);
+    if (!tooClose && Math.random() < dt * 0.14) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 320 + Math.random() * 260;
+      const kinds: Array<"fury" | "heal" | "gold"> = ["fury", "heal", "gold"];
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      eng.shrines.push({
+        id: `shrine_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
+        kind,
+        x: p.x + Math.cos(ang) * dist,
+        y: p.y + Math.sin(ang) * dist,
+        radius: 52,
+        progress: 0,
+        duration: 2.5,
+      });
+    }
+  }
+
+  for (let i = eng.shrines.length - 1; i >= 0; i--) {
+    const sh = eng.shrines[i];
+    const d = Math.hypot(p.x - sh.x, p.y - sh.y);
+    if (d > 1400) {
+      eng.shrines.splice(i, 1);
+      continue;
+    }
+    if (d <= sh.radius + p.radius * 0.5) {
+      sh.progress += dt;
+      if (sh.progress >= sh.duration) {
+        eng.shrines.splice(i, 1);
+        gameAudio.playChest();
+        if (sh.kind === "fury") {
+          p.furyBuffTimer = 20;
+          spawnParticles(eng, sh.x, sh.y, "#f97316", 20, 210);
+          eng.bannerText = "🔥 ALTAR DA FÚRIA: +40% Dano por 20s!";
+          eng.bannerTimer = 2.6;
+        } else if (sh.kind === "heal") {
+          const healAmt = Math.round(p.maxHp * 0.6);
+          p.hp = Math.min(p.maxHp, p.hp + healAmt);
+          spawnParticles(eng, sh.x, sh.y, "#4ade80", 20, 210);
+          eng.bannerText = `💚 FONTE SAGRADA: +${healAmt} HP!`;
+          eng.bannerTimer = 2.4;
+        } else {
+          p.gold += 50;
+          cb.onDailyProgress?.({ gold: 50 });
+          spawnParticles(eng, sh.x, sh.y, "#fbbf24", 20, 210);
+          eng.bannerText = "🪙 OBELISCO DOURADO: +50 Ouro!";
+          eng.bannerTimer = 2.4;
+        }
+      }
+    } else if (sh.progress > 0) {
+      sh.progress = Math.max(0, sh.progress - dt * 0.6);
+    }
   }
 
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
@@ -640,6 +756,41 @@ export function updateEngine(
       }
     }
 
+    if (e.isBoss || e.isMiniBoss) {
+      e.attackCooldown -= dt;
+      if (e.attackCooldown <= 0 && dist < 560) {
+        e.attackCooldown = e.isBoss ? 5.2 : 7.5;
+        if (e.isBoss && Math.random() < 0.5) {
+          eng.enemyProjectiles = eng.enemyProjectiles || [];
+          const baseAngle = Math.atan2(p.y - e.y, p.x - e.x);
+          const count = 6;
+          for (let k = 0; k < count; k++) {
+            const ang = baseAngle + ((k - (count - 1) / 2) * Math.PI) / 5;
+            eng.enemyProjectiles.push({
+              x: e.x,
+              y: e.y,
+              vx: Math.cos(ang) * 210,
+              vy: Math.sin(ang) * 210,
+              radius: 8,
+              damage: Math.round(e.damage * 0.85),
+              life: 3.2,
+              color: "#f43f5e",
+            });
+          }
+        } else {
+          eng.telegraphs = eng.telegraphs || [];
+          eng.telegraphs.push({
+            x: p.x,
+            y: p.y,
+            radius: e.isBoss ? 86 : 64,
+            timeLeft: 1.15,
+            maxTime: 1.15,
+            damage: Math.round(e.damage * 1.15),
+          });
+        }
+      }
+    }
+
     if (dist <= p.radius + e.radius - 3) {
       if (!eng.godMode && p.takeDamage(e.damage)) {
         gameAudio.playPlayerHurt();
@@ -650,6 +801,79 @@ export function updateEngine(
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 22, `-${e.damage}`, "#f43f5e", 16),
         );
+        if (eng.activeChallenge?.kind === "no_hit") {
+          eng.activeChallenge = null;
+          eng.challengeCooldown = 28;
+          eng.bannerText = "❌ DESAFIO INTOCÁVEL FALHOU!";
+          eng.bannerTimer = 2.0;
+        }
+        if (p.hp <= 0) {
+          eng.state = "gameover";
+          gameAudio.playGameOver();
+          cb.onClearInputs();
+          cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
+          return;
+        }
+      }
+    }
+  }
+
+  gameAudio.setBossMusic(Boolean(activeBoss));
+
+  const telegraphs = eng.telegraphs || [];
+  for (let i = telegraphs.length - 1; i >= 0; i--) {
+    const t = telegraphs[i];
+    t.timeLeft -= dt;
+    if (t.timeLeft <= 0) {
+      telegraphs.splice(i, 1);
+      eng.visualEffects.push({
+        kind: "explosion",
+        x: t.x,
+        y: t.y,
+        radius: t.radius,
+        life: 0.35,
+        maxLife: 0.35,
+      });
+      spawnParticles(eng, t.x, t.y, "#f43f5e", 12, 190);
+      const d = Math.hypot(p.x - t.x, p.y - t.y);
+      if (d <= t.radius + p.radius * 0.7 && !eng.godMode && p.takeDamage(t.damage)) {
+        gameAudio.playPlayerHurt();
+        eng.screenShake = 9;
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 22, `-${t.damage}`, "#f43f5e", 16));
+        if (eng.activeChallenge?.kind === "no_hit") {
+          eng.activeChallenge = null;
+          eng.challengeCooldown = 28;
+          eng.bannerText = "❌ DESAFIO INTOCÁVEL FALHOU!";
+          eng.bannerTimer = 2.0;
+        }
+        if (p.hp <= 0) {
+          eng.state = "gameover";
+          gameAudio.playGameOver();
+          cb.onClearInputs();
+          cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
+          return;
+        }
+      }
+    }
+  }
+
+  const enemyProjs = eng.enemyProjectiles || [];
+  for (let i = enemyProjs.length - 1; i >= 0; i--) {
+    const ep = enemyProjs[i];
+    ep.x += ep.vx * dt;
+    ep.y += ep.vy * dt;
+    ep.life -= dt;
+    if (ep.life <= 0) {
+      enemyProjs.splice(i, 1);
+      continue;
+    }
+    const d = Math.hypot(p.x - ep.x, p.y - ep.y);
+    if (d <= p.radius + ep.radius) {
+      enemyProjs.splice(i, 1);
+      if (!eng.godMode && p.takeDamage(ep.damage)) {
+        gameAudio.playPlayerHurt();
+        eng.screenShake = 7;
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 22, `-${ep.damage}`, "#f43f5e", 16));
         if (eng.activeChallenge?.kind === "no_hit") {
           eng.activeChallenge = null;
           eng.challengeCooldown = 28;
@@ -685,9 +909,10 @@ export function updateEngine(
 
     if (dist <= p.radius + 14) {
       eng.pickups.splice(i, 1);
+      const mapDef = getMapDef(eng.mapId);
       if (pk.kind.startsWith("xp_")) {
         gameAudio.playGem();
-        if (p.gainXp(pk.value)) leveledUp = true;
+        if (p.gainXp(Math.max(1, Math.round(pk.value * mapDef.xpMult)))) leveledUp = true;
       } else if (pk.kind === "heal") {
         p.hp = Math.min(p.maxHp, p.hp + pk.value);
         eng.floatingTexts.push(
@@ -695,7 +920,7 @@ export function updateEngine(
         );
         gameAudio.playGem();
       } else if (pk.kind === "gold") {
-        const gained = Math.max(1, Math.round(pk.value * diff.goldMult * p.goldBonusMult));
+        const gained = Math.max(1, Math.round(pk.value * diff.goldMult * p.goldBonusMult * mapDef.goldMult));
         p.gold += gained;
         if (eng.activeChallenge?.kind === "gold") {
           eng.activeChallenge.progress += gained;

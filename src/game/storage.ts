@@ -1,8 +1,9 @@
 import { DEFAULT_UNLOCKED_CHARS, DEFAULT_UNLOCKED_WEAPONS } from './data';
-import { HighScore, MetaProgress } from './types';
+import { HighScore, MetaProgress, RunHistoryEntry } from './types';
 
 const HIGHSCORE_KEY = 'nightfall_highscore';
 const META_KEY = 'nightfall_meta';
+const HISTORY_KEY = 'nightfall_history';
 
 export function loadHighScore(): HighScore | null {
   if (typeof window === 'undefined') return null;
@@ -46,6 +47,10 @@ export function getDefaultMeta(): MetaProgress {
       progress: {},
       claimed: [],
     },
+    achievements: {
+      claimed: [],
+      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+    },
   };
 }
 
@@ -60,12 +65,17 @@ export function loadMeta(): MetaProgress {
       parsed.daily && parsed.daily.dateKey === today
         ? parsed.daily
         : { dateKey: today, progress: {}, claimed: [] };
+    const achievements = parsed.achievements ?? {
+      claimed: [],
+      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+    };
     return {
       totalGold: parsed.totalGold ?? 0,
       permUpgrades: parsed.permUpgrades ?? {},
       unlockedChars: Array.from(new Set([...DEFAULT_UNLOCKED_CHARS, ...(parsed.unlockedChars ?? [])])),
       unlockedWeapons: Array.from(new Set([...DEFAULT_UNLOCKED_WEAPONS, ...(parsed.unlockedWeapons ?? [])])),
       daily,
+      achievements,
     };
   } catch {
     return getDefaultMeta();
@@ -77,5 +87,57 @@ export function saveMeta(meta: MetaProgress): void {
   try {
     localStorage.setItem(META_KEY, JSON.stringify(meta));
   } catch {}
+}
+
+export function loadRunHistory(): RunHistoryEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? (JSON.parse(raw) as RunHistoryEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveRunHistory(entry: RunHistoryEntry): RunHistoryEntry[] {
+  const next = [entry, ...loadRunHistory()].slice(0, 5);
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    } catch {}
+  }
+  return next;
+}
+
+export function exportSaveData(): string {
+  const payload = {
+    meta: loadMeta(),
+    highScore: loadHighScore(),
+    history: loadRunHistory(),
+  };
+  return JSON.stringify(payload);
+}
+
+export function importSaveData(raw: string): MetaProgress | null {
+  try {
+    const parsed = JSON.parse(raw) as { meta?: Partial<MetaProgress>; highScore?: HighScore; history?: RunHistoryEntry[] };
+    if (!parsed || typeof parsed !== 'object' || !parsed.meta) return null;
+    const def = getDefaultMeta();
+    const merged: MetaProgress = {
+      ...def,
+      ...parsed.meta,
+      totalGold: Number(parsed.meta.totalGold) || 0,
+      unlockedChars: Array.from(new Set([...DEFAULT_UNLOCKED_CHARS, ...(parsed.meta.unlockedChars ?? [])])),
+      unlockedWeapons: Array.from(new Set([...DEFAULT_UNLOCKED_WEAPONS, ...(parsed.meta.unlockedWeapons ?? [])])),
+    };
+    saveMeta(merged);
+    if (typeof window !== 'undefined') {
+      if (parsed.highScore) localStorage.setItem(HIGHSCORE_KEY, JSON.stringify(parsed.highScore));
+      if (Array.isArray(parsed.history)) localStorage.setItem(HISTORY_KEY, JSON.stringify(parsed.history.slice(0, 5)));
+    }
+    return merged;
+  } catch {
+    return null;
+  }
 }
 

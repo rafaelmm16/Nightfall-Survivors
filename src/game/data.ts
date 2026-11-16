@@ -1251,3 +1251,84 @@ export function getDailyChallengesForDate(dateKey: string): DailyChallengeDef[] 
   return picked;
 }
 
+export type MapId = 'graveyard' | 'volcano' | 'glacier';
+
+export interface MapDef {
+  id: MapId;
+  name: string;
+  icon: string;
+  subtitle: string;
+  bgBase: string;
+  bgAlt: string;
+  gridColor: string;
+  accentColor: string;
+  goldMult: number;
+  xpMult: number;
+  enemyDmgMult: number;
+  enemySpeedMult: number;
+}
+
+export const MAPS: MapDef[] = [
+  {
+    id: 'graveyard',
+    name: 'Cemitério da Madrugada',
+    icon: '🪦',
+    subtitle: 'Ruínas antigas sob névoa sombria. Equilibrado.',
+    bgBase: '#110e1b',
+    bgAlt: '#171326',
+    gridColor: 'rgba(139, 92, 246, 0.08)',
+    accentColor: '#a78bfa',
+    goldMult: 1,
+    xpMult: 1,
+    enemyDmgMult: 1,
+    enemySpeedMult: 1,
+  },
+  {
+    id: 'volcano',
+    name: 'Cripta Vulcânica',
+    icon: '🌋',
+    subtitle: '+25% Ouro • Inimigos causam +12% dano.',
+    bgBase: '#1a0b0e',
+    bgAlt: '#241014',
+    gridColor: 'rgba(249, 115, 22, 0.1)',
+    accentColor: '#f97316',
+    goldMult: 1.25,
+    xpMult: 1,
+    enemyDmgMult: 1.12,
+    enemySpeedMult: 1,
+  },
+  {
+    id: 'glacier',
+    name: 'Picos Glaciais',
+    icon: '❄️',
+    subtitle: '+20% XP • Inimigos +8% mais rápidos.',
+    bgBase: '#091322',
+    bgAlt: '#0e1b30',
+    gridColor: 'rgba(56, 189, 248, 0.1)',
+    accentColor: '#38bdf8',
+    goldMult: 1,
+    xpMult: 1.2,
+    enemyDmgMult: 1,
+    enemySpeedMult: 1.08,
+  },
+];
+
+export interface AchievementDef {
+  id: string;
+  title: string;
+  icon: string;
+  kind: 'totalKills' | 'totalBosses' | 'totalEvos' | 'maxElapsed' | 'totalGold';
+  target: number;
+  rewardGold: number;
+}
+
+export const ACHIEVEMENTS: AchievementDef[] = [
+  { id: 'ach_kills_250', title: 'Primeiro Banho de Sangue: 250 abates totais', icon: '🩸', kind: 'totalKills', target: 250, rewardGold: 120 },
+  { id: 'ach_kills_1500', title: 'Lenda da Madrugada: 1.500 abates totais', icon: '💀', kind: 'totalKills', target: 1500, rewardGold: 350 },
+  { id: 'ach_boss_5', title: 'Caçador de Titãs: Derrote 5 Chefes', icon: '👑', kind: 'totalBosses', target: 5, rewardGold: 260 },
+  { id: 'ach_evo_3', title: 'Mestre da Forja: Evolua 3 armas', icon: '⚡', kind: 'totalEvos', target: 3, rewardGold: 220 },
+  { id: 'ach_time_600', title: 'Sobrevivente Supremo: Chegue a 10:00 em uma partida', icon: '⏳', kind: 'maxElapsed', target: 600, rewardGold: 300 },
+  { id: 'ach_gold_1000', title: 'Cofre Real: Acumule 1.000 de Ouro na conta', icon: '🪙', kind: 'totalGold', target: 1000, rewardGold: 250 },
+];
+
+

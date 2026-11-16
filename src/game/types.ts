@@ -1,5 +1,5 @@
 import { Enemy, FloatingText, Particle, Pickup, Player, Projectile } from './entities';
-import { DifficultyId, PassiveId, PermUpgradeId, WeaponId } from './data';
+import { DifficultyId, MapId, PassiveId, PermUpgradeId, WeaponId } from './data';
 
 export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'paused' | 'gameover';
 export type GameMode = 'timed' | 'infinite';
@@ -58,6 +58,28 @@ export interface HudSnapshot {
   mode: GameMode;
   worldDestroyed?: boolean;
   activeChallenge?: InGameChallenge | null;
+  dashCooldown?: number;
+  furyTimer?: number;
+}
+
+export interface MapShrine {
+  id: string;
+  kind: 'fury' | 'heal' | 'gold';
+  x: number;
+  y: number;
+  radius: number;
+  progress: number;
+  duration: number;
+}
+
+export interface RunHistoryEntry {
+  date: string;
+  charName: string;
+  mapName: string;
+  elapsed: number;
+  kills: number;
+  level: number;
+  gold: number;
 }
 
 export interface InGameChallenge {
@@ -77,6 +99,36 @@ export interface DailyProgress {
   dateKey: string;
   progress: Record<string, number>;
   claimed: string[];
+}
+
+export interface AchievementProgress {
+  claimed: string[];
+  stats: {
+    totalKills: number;
+    totalBosses: number;
+    totalEvos: number;
+    maxElapsed: number;
+  };
+}
+
+export interface EnemyProjectile {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  damage: number;
+  life: number;
+  color: string;
+}
+
+export interface GroundTelegraph {
+  x: number;
+  y: number;
+  radius: number;
+  timeLeft: number;
+  maxTime: number;
+  damage: number;
 }
 
 export interface VisualEffect {
@@ -103,17 +155,21 @@ export interface MetaProgress {
   unlockedChars: string[];
   unlockedWeapons: WeaponId[];
   daily?: DailyProgress;
+  achievements?: AchievementProgress;
 }
 
 export interface EngineState {
   state: GameState;
   difficulty: DifficultyId;
   mode: GameMode;
+  mapId?: MapId;
   worldDestroyed?: boolean;
   godMode?: boolean;
   player: Player | null;
   enemies: Enemy[];
   projectiles: Projectile[];
+  enemyProjectiles?: EnemyProjectile[];
+  telegraphs?: GroundTelegraph[];
   pickups: Pickup[];
   particles: Particle[];
   floatingTexts: FloatingText[];
@@ -133,6 +189,10 @@ export interface EngineState {
   activeChallenge?: InGameChallenge | null;
   challengeCooldown?: number;
   nextMiniBossTime?: number;
+  rerollsLeft?: number;
+  banishesLeft?: number;
+  banishedIds?: string[];
+  shrines?: MapShrine[];
 }
 
 export function getUpgradeCost(baseCost: number, costStep: number, currentLvl: number): number {

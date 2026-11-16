@@ -11,10 +11,11 @@ interface HudProps {
   isTouch: boolean;
   onToggleMute: () => void;
   onTogglePause: () => void;
+  onTriggerDash?: () => void;
   onJoystickMove: (x: number, y: number, active: boolean) => void;
 }
 
-export function Hud({ hud, muted, onToggleMute, onTogglePause, onJoystickMove }: HudProps) {
+export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, onJoystickMove }: HudProps) {
   useEffect(() => {
     let activeTouchId: number | null = null;
     let activePointerId: number | null = null;
@@ -243,6 +244,24 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onJoystickMove }:
         </div>
 
         <div id="stats-panel">
+          {(hud.furyTimer ?? 0) > 0 && (
+            <div className="stat-pill" style={{ borderColor: '#f97316', color: '#fdba74' }}>
+              🔥 {Math.ceil(hud.furyTimer ?? 0)}s
+            </div>
+          )}
+          <button
+            type="button"
+            className="stat-pill"
+            onClick={onTriggerDash}
+            title="Esquiva / Dash (Espaço ou Shift)"
+            style={{
+              cursor: 'pointer',
+              borderColor: (hud.dashCooldown ?? 0) <= 0 ? '#38bdf8' : undefined,
+              color: (hud.dashCooldown ?? 0) <= 0 ? '#7dd3fc' : '#94a3b8',
+            }}
+          >
+            💨 {(hud.dashCooldown ?? 0) <= 0 ? 'Dash' : `${(hud.dashCooldown ?? 0).toFixed(1)}s`}
+          </button>
           <div className="stat-pill">💀 {hud.kills}</div>
           <div className="stat-pill">🪙 {hud.gold}</div>
           <button className="icon-btn" onClick={onToggleMute} title="Som (M)">

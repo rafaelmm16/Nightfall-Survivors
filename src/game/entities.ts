@@ -37,6 +37,11 @@ export class Player {
 
   public invulnTimer = 0;
   public walkAnim = 0;
+  public dashTimer = 0;
+  public dashCooldown = 0;
+  public dashDirX = 1;
+  public dashDirY = 0;
+  public furyBuffTimer = 0;
 
   public weapons: Partial<Record<WeaponId, WeaponState>> = {};
   public passives: Partial<Record<PassiveId, number>> = {};
@@ -76,7 +81,8 @@ export class Player {
 
   get damageMult(): number {
     const gauntlet = this.passives.gauntlet || 0;
-    return this.baseDamageMult * (1 + gauntlet * 0.15);
+    const fury = this.furyBuffTimer > 0 ? 1.4 : 1;
+    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury;
   }
 
   get cooldownMult(): number {
@@ -226,6 +232,7 @@ export class Enemy {
   public xp: number;
   public isBoss: boolean;
   public isMiniBoss = false;
+  public attackCooldown = 3.5;
 
   public hitFlash = 0;
   public slowTimer = 0;

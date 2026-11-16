@@ -1,18 +1,27 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { gameAudio } from '@/game/audio';
 import { DIFFICULTIES, PASSIVES, PassiveId, WEAPONS, WeaponId } from '@/game/data';
-import { ChestReward, formatTime, HudSnapshot, UpgradeChoice } from '@/game/types';
+import { ChestReward, formatTime, HudSnapshot, RunHistoryEntry, UpgradeChoice } from '@/game/types';
 import { GameIcon } from './GameIcon';
 
 export function LevelUpModal({
   choices,
   hud,
+  rerollsLeft = 0,
+  banishesLeft = 0,
   onSelect,
+  onReroll,
+  onBanish,
 }: {
   choices: UpgradeChoice[];
   hud?: HudSnapshot;
+  rerollsLeft?: number;
+  banishesLeft?: number;
   onSelect: (index: number) => void;
+  onReroll?: () => void;
+  onBanish?: (index: number) => void;
 }) {
   const ownedWeapons = hud?.weapons ?? [];
   const ownedPassives = hud?.passives ?? [];
@@ -164,16 +173,60 @@ export function LevelUpModal({
 
                 <div className="upgrade-card-footer">
                   <span className="upgrade-select-cta">Escolher</span>
-                  <span className="upgrade-key-hint">[{idx + 1}]</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {banishesLeft > 0 && onBanish && (
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        title="Banir este item desta partida"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onBanish(idx);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onBanish(idx);
+                          }
+                        }}
+                        style={{
+                          fontSize: 11,
+                          padding: '2px 6px',
+                          borderRadius: 4,
+                          border: '1px solid rgba(244,63,94,0.55)',
+                          background: 'rgba(136,19,55,0.45)',
+                          color: '#fda4af',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        🚫 Banir
+                      </span>
+                    )}
+                    <span className="upgrade-key-hint">[{idx + 1}]</span>
+                  </div>
                 </div>
               </button>
             );
           })}
         </div>
 
-        <p className="hint-text">
-          Toque em uma carta ou pressione <kbd>1</kbd>, <kbd>2</kbd> ou <kbd>3</kbd>
-        </p>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 10 }}>
+          {onReroll && (
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={rerollsLeft <= 0}
+              onClick={onReroll}
+              style={{ padding: '7px 14px', fontSize: 13 }}
+            >
+              🎲 Rerollar ({rerollsLeft})
+            </button>
+          )}
+          <p className="hint-text" style={{ margin: 0 }}>
+            Toque em uma carta ou pressione <kbd>1</kbd>, <kbd>2</kbd> ou <kbd>3</kbd>
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -189,6 +242,8 @@ export function PauseModal({
   onQuit: () => void;
 }) {
   const diff = DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1];
+  const [sfxVol, setSfxVol] = useState(Math.round(gameAudio.sfxVolume * 100));
+  const [musicVol, setMusicVol] = useState(Math.round(gameAudio.musicVolume * 100));
   return (
     <div className="overlay">
       <div className="panel pause-panel">
@@ -230,6 +285,36 @@ export function PauseModal({
             <strong>{hud.pickupRadius}px</strong>
           </div>
         </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, margin: '10px 0 14px' }}>
+          <label style={{ fontSize: 12, color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span>🔊 Efeitos: {sfxVol}%</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={sfxVol}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setSfxVol(v);
+                gameAudio.setSfxVolume(v / 100);
+              }}
+            />
+          </label>
+          <label style={{ fontSize: 12, color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span>🎵 Música: {musicVol}%</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={musicVol}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setMusicVol(v);
+                gameAudio.setMusicVolume(v / 100);
+              }}
+            />
+          </label>
+        </div>
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={onResume}>
             CONTINUAR
@@ -245,10 +330,12 @@ export function PauseModal({
 
 export function GameOverModal({
   hud,
+  history = [],
   onRetry,
   onMenu,
 }: {
   hud: HudSnapshot;
+  history?: RunHistoryEntry[];
   onRetry: () => void;
   onMenu: () => void;
 }) {
@@ -298,7 +385,9 @@ export function GameOverModal({
                     <GameIcon kind="weapon" id={w.id} color={w.evolved ? '#fde047' : '#e2e8f0'} size={16} />
                     {w.evolved ? `${def.evolution.name} (★)` : `${def.name} (Nv ${w.level})`}
                   </span>
-                  <strong>{w.damageDealt.toLocaleString('pt-BR')} dano</strong>
+                  <strong>
+                    {w.damageDealt.toLocaleString('pt-BR')} dano ({Math.round(w.damageDealt / Math.max(1, hud.elapsed))} DPS)
+                  </strong>
                 </div>
                 <div className="dmg-bar-bg">
                   <div className="dmg-bar-fill" style={{ width: `${Math.round((w.damageDealt / maxDmg) * 100)}%` }} />
@@ -307,6 +396,17 @@ export function GameOverModal({
             );
           })}
         </div>
+        {history.length > 0 && (
+          <div style={{ marginTop: 10, textAlign: 'left', fontSize: 11, color: '#94a3b8' }}>
+            <div style={{ fontWeight: 800, color: '#cbd5e1', marginBottom: 4 }}>Últimas Caçadas</div>
+            {history.slice(0, 3).map((h, i) => (
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
+                <span>{h.charName} • {h.mapName.split(' ')[0]}</span>
+                <span>{formatTime(h.elapsed)} • {h.kills}💀 • Nv {h.level}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={onRetry}>
             JOGAR NOVAMENTE

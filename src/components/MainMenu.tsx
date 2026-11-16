@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import {
+  ACHIEVEMENTS,
   CHARACTERS,
   DIFFICULTIES,
   DifficultyId,
   ENEMY_TYPES,
   getDailyChallengesForDate,
+  MapId,
+  MAPS,
   PASSIVES,
   PERM_UPGRADES,
   PermUpgradeId,
@@ -24,6 +27,8 @@ interface MainMenuProps {
   onSelectDifficulty: (id: DifficultyId) => void;
   selectedMode: GameMode;
   onSelectMode: (mode: GameMode) => void;
+  selectedMapId: MapId;
+  onSelectMap: (mapId: MapId) => void;
   meta: MetaProgress;
   highScore: HighScore | null;
   onStartGame: () => void;
@@ -32,6 +37,9 @@ interface MainMenuProps {
   onBuyCharacter: (id: string) => void;
   onBuyWeapon: (id: WeaponId) => void;
   onClaimDaily: (id: string) => void;
+  onClaimAchievement: (id: string) => void;
+  onExportSave: () => void;
+  onImportSave: () => void;
   devMode: boolean;
   onToggleDevMode: () => void;
   onDevUnlockAll: () => void;
@@ -46,6 +54,8 @@ export function MainMenu({
   onSelectDifficulty,
   selectedMode,
   onSelectMode,
+  selectedMapId,
+  onSelectMap,
   meta,
   highScore,
   onStartGame,
@@ -54,6 +64,9 @@ export function MainMenu({
   onBuyCharacter,
   onBuyWeapon,
   onClaimDaily,
+  onClaimAchievement,
+  onExportSave,
+  onImportSave,
   devMode,
   onToggleDevMode,
   onDevUnlockAll,
@@ -330,6 +343,22 @@ export function MainMenu({
                           </button>
                         );
                       })}
+                    </div>
+                  </div>
+                  <div className="mm-mode-block" style={{ marginTop: 10 }}>
+                    <span className="mm-section-tag">CENÁRIO / BIOMA</span>
+                    <div className="mm-mode-pills" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+                      {MAPS.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => onSelectMap(m.id)}
+                          className={`mm-mode-pill ${selectedMapId === m.id ? 'active' : ''}`}
+                        >
+                          <strong>{m.icon} {m.name.split(' ')[0]}</strong>
+                          <small>{m.subtitle}</small>
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -610,6 +639,73 @@ export function MainMenu({
                   </div>
                 );
               })}
+            </div>
+
+            <div className="mm-panel-header" style={{ marginTop: 22 }}>
+              <div>
+                <span className="mm-section-tag">HONRARIAS VITALÍCIAS</span>
+                <h2>Conquistas Permanentes</h2>
+                <p>Objetivos permanentes acumulados ao longo de todas as suas caçadas.</p>
+              </div>
+            </div>
+            <div className="nf-daily-list">
+              {ACHIEVEMENTS.map((ach) => {
+                const stats = meta.achievements?.stats ?? { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 };
+                const rawVal =
+                  ach.kind === 'totalKills'
+                    ? stats.totalKills
+                    : ach.kind === 'totalBosses'
+                      ? stats.totalBosses
+                      : ach.kind === 'totalEvos'
+                        ? stats.totalEvos
+                        : ach.kind === 'maxElapsed'
+                          ? stats.maxElapsed
+                          : meta.totalGold;
+                const prog = Math.min(ach.target, Math.floor(rawVal));
+                const done = prog >= ach.target;
+                const claimed = (meta.achievements?.claimed ?? []).includes(ach.id);
+                const pct = Math.min(100, (prog / ach.target) * 100);
+                return (
+                  <div key={ach.id} className={`nf-daily-card ${done ? 'done' : ''}`}>
+                    <div className="nf-daily-info">
+                      <div className="nf-daily-title">
+                        {ach.icon} {ach.title}
+                      </div>
+                      <div className="nf-daily-bar">
+                        <div className="nf-daily-fill" style={{ width: `${pct}%` }} />
+                      </div>
+                      <div className="nf-daily-meta">
+                        <span>
+                          Progresso: <strong>{prog} / {ach.target}</strong>
+                        </span>
+                        <span className="mm-gold-text">Recompensa: +{ach.rewardGold} Ouro</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`shop-buy-btn ${done && !claimed ? 'can-buy' : ''}`}
+                      style={{ width: 'auto', minWidth: 145 }}
+                      disabled={!done || claimed}
+                      onClick={() => onClaimAchievement(ach.id)}
+                    >
+                      {claimed ? '✓ CONCLUÍDA' : done ? `RESGATAR 🪙 ${ach.rewardGold}` : 'BLOQUEADA'}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: '6px 10px' }} onClick={onExportSave}>
+                  📤 Exportar Save
+                </button>
+                <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: '6px 10px' }} onClick={onImportSave}>
+                  📥 Importar Save
+                </button>
+              </div>
+              <p style={{ margin: 0, fontSize: 11, color: '#64748b' }}>
+                Ícones: Game-Icons.net (CC BY 3.0)
+              </p>
             </div>
           </div>
         )}

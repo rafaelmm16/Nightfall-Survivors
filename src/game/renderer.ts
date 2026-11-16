@@ -550,6 +550,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
 
   drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed);
 
+  if (eng.mapId === 'volcano') {
+    ctx.fillStyle = 'rgba(185, 28, 28, 0.14)';
+    ctx.fillRect(0, 0, viewW, viewH);
+  } else if (eng.mapId === 'glacier') {
+    ctx.fillStyle = 'rgba(14, 116, 144, 0.16)';
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+
   if (p.weapons.aura) {
     const aState = p.weapons.aura;
     const aStats = WEAPONS.aura.getStats(aState.level, aState.evolved);
@@ -580,6 +588,45 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   const maxX = camX + viewW + 70;
   const minY = camY - 70;
   const maxY = camY + viewH + 70;
+
+  if (eng.shrines && eng.shrines.length > 0) {
+    for (const sh of eng.shrines) {
+      if (sh.x < minX - 60 || sh.x > maxX + 60 || sh.y < minY - 60 || sh.y > maxY + 60) continue;
+      const sx = sh.x - camX;
+      const sy = sh.y - camY;
+      const color = sh.kind === 'fury' ? '#f97316' : sh.kind === 'heal' ? '#4ade80' : '#fbbf24';
+      const label = sh.kind === 'fury' ? '🔥 FÚRIA' : sh.kind === 'heal' ? '💚 CURA' : '🪙 OURO';
+      const pct = Math.min(1, sh.progress / sh.duration);
+
+      ctx.save();
+      ctx.fillStyle = `${color}1f`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sh.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `${color}99`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, sh.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (pct > 0) {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sh.radius + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+        ctx.stroke();
+      }
+
+      ctx.font = '800 11px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = color;
+      ctx.fillText(label, sx, sy - sh.radius - 8);
+      ctx.restore();
+    }
+  }
 
   for (const pk of eng.pickups) {
     if (pk.x >= minX && pk.x <= maxX && pk.y >= minY && pk.y <= maxY) {
@@ -742,6 +789,53 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     }
     ctx.restore();
   }
+  if (eng.telegraphs && eng.telegraphs.length > 0) {
+    for (const t of eng.telegraphs) {
+      const tx = t.x - camX;
+      const ty = t.y - camY;
+      const progress = Math.max(0, Math.min(1, 1 - t.timeLeft / t.maxTime));
+      ctx.save();
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      ctx.beginPath();
+      ctx.arc(tx, ty, t.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+      ctx.beginPath();
+      ctx.arc(tx, ty, t.radius * progress, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(tx, ty, t.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  if (eng.enemyProjectiles && eng.enemyProjectiles.length > 0) {
+    for (const ep of eng.enemyProjectiles) {
+      const ex = ep.x - camX;
+      const ey = ep.y - camY;
+      ctx.save();
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.beginPath();
+      ctx.arc(ex, ey, ep.radius * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = ep.color;
+      ctx.beginPath();
+      ctx.arc(ex, ey, ep.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef2f2';
+      ctx.beginPath();
+      ctx.arc(ex, ey, ep.radius * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   p.draw(ctx, camX, camY, eng.elapsed);
 
   if (p.weapons.orbs) {

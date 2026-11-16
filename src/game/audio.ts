@@ -1,9 +1,14 @@
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   public muted = false;
+  public sfxVolume = 0.85;
+  public musicVolume = 0.35;
   private lastGemTime = 0;
   private gemPitchStep = 0;
   private lastHitTime = 0;
+  private musicTimer: ReturnType<typeof setInterval> | null = null;
+  private musicStep = 0;
+  private bossMusicActive = false;
 
   init(): void {
     if (typeof window === 'undefined') return;
@@ -25,7 +30,57 @@ export class SoundEngine {
     return this.muted;
   }
 
-  playTone(opts: {
+  setSfxVolume(v: number): void {
+    this.sfxVolume = Math.max(0, Math.min(1, v));
+  }
+
+  setMusicVolume(v: number): void {
+    this.musicVolume = Math.max(0, Math.min(1, v));
+  }
+
+  setBossMusic(active: boolean): void {
+    this.bossMusicActive = active;
+  }
+
+  startMusic(): void {
+    this.init();
+    if (this.musicTimer) return;
+    // Dark Gothic minor arpeggio + sub-bass pulse
+    const calmNotes = [110, 130.81, 164.81, 196, 164.81, 130.81, 146.83, 174.61];
+    const bossNotes = [110, 116.54, 146.83, 164.81, 174.61, 164.81, 146.83, 116.54];
+    this.musicTimer = setInterval(() => {
+      if (this.muted || this.musicVolume <= 0.01 || !this.ctx || this.ctx.state !== 'running') return;
+      const scale = this.bossMusicActive ? bossNotes : calmNotes;
+      const freq = scale[this.musicStep % scale.length];
+      const bassVol = 0.045 * this.musicVolume;
+      const leadVol = (this.bossMusicActive ? 0.045 : 0.03) * this.musicVolume;
+      if (this.musicStep % 2 === 0) {
+        this.playRawTone({
+          freq: freq * 0.5,
+          duration: 0.42,
+          type: 'triangle',
+          volume: bassVol,
+        });
+      }
+      this.playRawTone({
+        freq,
+        endFreq: freq * 0.995,
+        duration: this.bossMusicActive ? 0.24 : 0.34,
+        type: this.bossMusicActive ? 'sawtooth' : 'sine',
+        volume: leadVol,
+      });
+      this.musicStep++;
+    }, 340);
+  }
+
+  stopMusic(): void {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
+  private playRawTone(opts: {
     freq?: number;
     endFreq?: number | null;
     duration?: number;
@@ -42,6 +97,7 @@ export class SoundEngine {
       volume = 0.1,
       delay = 0,
     } = opts;
+    if (volume <= 0.0005) return;
     const now = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -56,6 +112,17 @@ export class SoundEngine {
     gain.connect(this.ctx.destination);
     osc.start(now);
     osc.stop(now + duration + 0.01);
+  }
+
+  playTone(opts: {
+    freq?: number;
+    endFreq?: number | null;
+    duration?: number;
+    type?: OscillatorType;
+    volume?: number;
+    delay?: number;
+  }): void {
+    this.playRawTone({ ...opts, volume: (opts.volume ?? 0.1) * this.sfxVolume });
   }
 
   playGem(): void {
