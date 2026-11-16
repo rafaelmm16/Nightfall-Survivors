@@ -659,6 +659,10 @@
 
 .chest-main-icon {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   font-size: 46px;
   filter: drop-shadow(0 6px 16px rgba(251, 191, 36, 0.5));
 }

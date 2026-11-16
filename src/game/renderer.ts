@@ -421,26 +421,6 @@ export function drawBackground(
     }
   }
 
-  // Central Spawn Sanctuary Runic Circle at (0, 0)
-  const originX = -camX;
-  const originY = -camY;
-  if (originX > -220 && originX < width + 220 && originY > -220 && originY < height + 220) {
-    ctx.save();
-    const pulse = 0.22 + Math.sin(time * 2.5) * 0.06;
-    ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(originX, originY, 118, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = `rgba(192, 132, 252, ${pulse * 0.9})`;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(originX, originY, 84, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
   // Pass 2: Environmental Props, Torchlight & Landmarks
   for (let r = startRow; r <= endRow; r++) {
     const roadR = isRoadRow(r);

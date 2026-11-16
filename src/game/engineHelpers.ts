@@ -49,6 +49,26 @@ export function applyPlayerHazardDamage(
     eng.bannerTimer = 2.0;
   }
   if (p.hp <= 0) {
+    if (p.revivalsUsed < (p.passives.revival || 0)) {
+      p.revivalsUsed += 1;
+      p.hp = Math.max(1, Math.round(p.maxHp * 0.5));
+      p.invulnTimer = 2.5;
+      eng.screenShake = 14;
+      eng.visualEffects.push({
+        kind: "explosion",
+        x: p.x,
+        y: p.y,
+        radius: 170,
+        evolved: true,
+        life: 0.5,
+        maxLife: 0.5,
+      });
+      spawnParticles(eng, p.x, p.y, "#fde047", 26, 260);
+      gameAudio.playChest();
+      eng.bannerText = "🔥 RESSURREIÇÃO DA FÊNIX!";
+      eng.bannerTimer = 2.8;
+      return false;
+    }
     eng.state = "gameover";
     gameAudio.playGameOver();
     cb.onClearInputs();

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { gameAudio } from '@/game/audio';
-import { CHARACTERS, DifficultyId, MapId, MAPS, WEAPONS, WeaponId } from '@/game/data';
+import { CHARACTERS, DifficultyId, MapId, MAPS, PASSIVES, PassiveId, WEAPONS, WeaponId } from '@/game/data';
 import { Enemy, Pickup, Player } from '@/game/entities';
 import {
   buildUpgradePool,
@@ -64,6 +64,9 @@ export default function SurvivorGame() {
   const [chestReward, setChestReward] = useState<ChestReward | null>(null);
   const [devMode, setDevMode] = useState(false);
   const [godMode, setGodMode] = useState(false);
+  const [timeScale, setTimeScale] = useState<1 | 2 | 3>(1);
+  const timeScaleRef = useRef<1 | 2 | 3>(1);
+  timeScaleRef.current = timeScale;
 
   const [hud, setHud] = useState<HudSnapshot>({
     charName: 'Kael, o Andarilho',
@@ -284,6 +287,33 @@ export default function SurvivorGame() {
     syncHud(null);
   }, [syncHud]);
 
+  const devGrantAllWeapons = useCallback(() => {
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p) return;
+    for (const id of Object.keys(WEAPONS) as WeaponId[]) {
+      if (!p.weapons[id]) {
+        p.addWeapon(id, true);
+      }
+      p.evolveWeapon(id);
+    }
+    gameAudio.playChest();
+    syncHud(null);
+  }, [syncHud]);
+
+  const devGrantAllPassives = useCallback(() => {
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p) return;
+    for (const [id, def] of Object.entries(PASSIVES) as Array<[PassiveId, (typeof PASSIVES)[PassiveId]]>) {
+      p.passives[id] = Math.max(p.passives[id] || 0, def.maxLevel);
+    }
+    p.recalcMaxHp(true);
+    p.hp = p.maxHp;
+    gameAudio.playLevelUp();
+    syncHud(null);
+  }, [syncHud]);
+
   const collectChestModal = useCallback(() => {
     const eng = engRef.current;
     const p = eng.player;
@@ -323,13 +353,72 @@ export default function SurvivorGame() {
     const eng = engRef.current;
     if (!eng.player) return;
     eng.bossCount++;
-    const bossOrder = ['boss_vampire', 'boss_necromancer', 'boss_golem', 'boss_dragon'] as const;
+    const bossOrder = [
+      'boss_vampire',
+      'boss_necromancer',
+      'boss_golem',
+      'boss_dragon',
+      'boss_reaper',
+      'boss_hydra',
+    ] as const;
     const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
     const boss = spawnEnemy(eng, window.innerWidth, window.innerHeight, bossType);
     eng.bannerText = `🛠️ DEV: ${boss.type.name}`;
     eng.bannerTimer = 2.0;
     syncHud(boss);
   }, [syncHud]);
+
+  const devSpawnMiniBoss = useCallback(() => {
+    const eng = engRef.current;
+    if (!eng.player) return;
+    const mb = spawnEnemy(eng, window.innerWidth, window.innerHeight, 'werewolf');
+    mb.isMiniBoss = true;
+    mb.maxHp = Math.round(mb.maxHp * 4.5);
+    mb.hp = mb.maxHp;
+    mb.damage = Math.round(mb.damage * 1.35);
+    mb.radius = Math.round(mb.radius * 1.32);
+    mb.xp *= 4;
+    eng.bannerText = `🛠️ DEV MINICHEFE: ${mb.type.name}`;
+    eng.bannerTimer = 2.0;
+    syncHud(null);
+  }, [syncHud]);
+
+  const devTriggerChallenge = useCallback(() => {
+    const eng = engRef.current;
+    eng.activeChallenge = null;
+    eng.challengeCooldown = 0;
+  }, []);
+
+  const devSpawnShrine = useCallback(() => {
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p) return;
+    const kinds: Array<'fury' | 'heal' | 'gold'> = ['fury', 'heal', 'gold'];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    eng.shrines = eng.shrines || [];
+    eng.shrines.push({
+      id: `dev_shrine_${Date.now()}`,
+      kind,
+      x: p.x - 85,
+      y: p.y,
+      radius: 52,
+      progress: 0,
+      duration: 2.5,
+    });
+  }, []);
+
+  const devKillAllEnemies = useCallback(() => {
+    const eng = engRef.current;
+    for (const e of eng.enemies) {
+      e.hp = 0;
+    }
+    eng.enemies = [];
+    syncHud(null);
+  }, [syncHud]);
+
+  const devCycleSpeed = useCallback(() => {
+    setTimeScale((prev) => (prev === 1 ? 2 : prev === 2 ? 3 : 1));
+  }, []);
 
   const devSpawnChest = useCallback(() => {
     const eng = engRef.current;
@@ -477,7 +566,7 @@ export default function SurvivorGame() {
       const viewH = window.innerHeight;
 
       if (eng.state === 'playing') {
-        updateEngine(eng, dt, viewW, viewH, {
+        updateEngine(eng, dt * timeScaleRef.current, viewW, viewH, {
           unlockedWeapons: metaRef.current.unlockedWeapons,
           onUnlock: grantUnlock,
           onClearInputs: clearInputs,
@@ -588,24 +677,47 @@ export default function SurvivorGame() {
 
       {devMode && gameState === 'playing' && (
         <div className="dev-hud-panel">
-          <span className="dev-tag">🛠️ DEV</span>
+          <span className="dev-tag">
+            🛠️ DEV • E:{engRef.current.enemies.length} P:{engRef.current.projectiles.length}
+          </span>
           <button type="button" className="dev-btn" onClick={devLevelUp}>
             ⬆️ +1 Nível
           </button>
           <button type="button" className="dev-btn" onClick={devEvolveAll}>
-            ⚡ Evoluir Armas
+            ⚡ Evoluir
+          </button>
+          <button type="button" className="dev-btn" onClick={devGrantAllWeapons}>
+            🗡️ Armas
+          </button>
+          <button type="button" className="dev-btn" onClick={devGrantAllPassives}>
+            🔮 Passivos
           </button>
           <button type="button" className="dev-btn" onClick={devSpawnBoss}>
             👹 Chefe
           </button>
+          <button type="button" className="dev-btn" onClick={devSpawnMiniBoss}>
+            ⚔️ Minichefe
+          </button>
           <button type="button" className="dev-btn" onClick={devSpawnChest}>
             📦 Baú
+          </button>
+          <button type="button" className="dev-btn" onClick={devTriggerChallenge}>
+            🎯 Missão
+          </button>
+          <button type="button" className="dev-btn" onClick={devSpawnShrine}>
+            🔥 Altar
           </button>
           <button type="button" className="dev-btn" onClick={devAdvanceWave}>
             ⏩ +30s
           </button>
           <button type="button" className="dev-btn" onClick={devHealFull}>
             ❤️ Curar
+          </button>
+          <button type="button" className="dev-btn" onClick={devKillAllEnemies}>
+            💀 Limpar
+          </button>
+          <button type="button" className={`dev-btn ${timeScale > 1 ? 'active' : ''}`} onClick={devCycleSpeed}>
+            ⏱️ {timeScale}x
           </button>
           <button type="button" className={`dev-btn ${godMode ? 'active' : ''}`} onClick={devToggleGodMode}>
             🛡️ God: {godMode ? 'ON' : 'OFF'}

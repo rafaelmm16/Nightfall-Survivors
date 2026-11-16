@@ -42,6 +42,7 @@ export class Player {
   public dashDirX = 1;
   public dashDirY = 0;
   public furyBuffTimer = 0;
+  public revivalsUsed = 0;
 
   public weapons: Partial<Record<WeaponId, WeaponState>> = {};
   public passives: Partial<Record<PassiveId, number>> = {};
@@ -118,6 +119,19 @@ export class Player {
   get goldBonusMult(): number {
     const cloverLvl = this.passives.clover || 0;
     return this.baseGoldMult * (1 + cloverLvl * 0.1);
+  }
+
+  get areaMult(): number {
+    return 1 + (this.passives.area || 0) * 0.15;
+  }
+
+  get dashCooldownDuration(): number {
+    const lvl = this.passives.dash || 0;
+    return Math.max(1.2, 4.0 * Math.pow(0.85, lvl));
+  }
+
+  get dashPowerMult(): number {
+    return 1 + (this.passives.dash || 0) * 0.1;
   }
 
   recalcMaxHp(healDiff = false): void {

@@ -505,6 +505,67 @@ export function updateWeapons(
           }
         }
       }
+    } else if (id === 'crossbow') {
+      if (eng.enemies.length === 0) continue;
+      gameAudio.playShoot('wand');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 580;
+      const pierce = stats.pierce ?? 2;
+      let nearest = eng.enemies[0];
+      let bestDist = Infinity;
+      for (const e of eng.enemies) {
+        if (e.hp <= 0) continue;
+        const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = e;
+        }
+      }
+      const baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.14;
+        const angle = baseAngle + spread;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 9 : 7,
+            damage: stats.damage,
+            pierce,
+            life: 1.5,
+            color: wState.evolved ? '#fde047' : '#38bdf8',
+            weaponId: 'dagger',
+            angle,
+          })
+        );
+      }
+    } else if (id === 'totem') {
+      const aoeRadius = (stats.aoeRadius ?? 96) * p.areaMult;
+      gameAudio.playShoot('aura' as 'wand');
+      eng.visualEffects.push({
+        kind: 'explosion',
+        x: p.x,
+        y: p.y,
+        radius: aoeRadius,
+        evolved: wState.evolved,
+        life: 0.35,
+        maxLife: 0.35,
+      });
+      if (eng.particles.length < 140) {
+        spawnParticles(p.x, p.y, wState.evolved ? '#fef08a' : '#f59e0b', 10, 200);
+      }
+      const r2 = aoeRadius * aoeRadius;
+      for (const e of eng.enemies) {
+        if (e.hp <= 0) continue;
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        if (dx * dx + dy * dy <= r2) {
+          const dist = Math.hypot(dx, dy) || 1;
+          damageEnemy(e, stats.damage, 'totem', dx / dist, dy / dist, 240);
+        }
+      }
     }
   }
 }

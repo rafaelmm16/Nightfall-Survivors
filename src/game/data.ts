@@ -13,8 +13,10 @@ export type WeaponId =
   | 'boomerang'
   | 'poison'
   | 'spear'
-  | 'meteor';
-export type PassiveId = 'boots' | 'heart' | 'tome' | 'magnet' | 'gauntlet' | 'armor' | 'clover' | 'crown';
+  | 'meteor'
+  | 'crossbow'
+  | 'totem';
+export type PassiveId = 'boots' | 'heart' | 'tome' | 'magnet' | 'gauntlet' | 'armor' | 'clover' | 'crown' | 'area' | 'revival' | 'dash';
 export type EnemyId =
   | 'bat'
   | 'spider'
@@ -24,10 +26,15 @@ export type EnemyId =
   | 'wraith'
   | 'gargoyle'
   | 'demon'
+  | 'werewolf'
+  | 'hellhound'
+  | 'lich_acolyte'
   | 'boss_vampire'
   | 'boss_necromancer'
   | 'boss_golem'
-  | 'boss_dragon';
+  | 'boss_dragon'
+  | 'boss_reaper'
+  | 'boss_hydra';
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'nightmare';
 
 export interface DifficultyDef {
@@ -832,6 +839,82 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       };
     },
   },
+  crossbow: {
+    id: 'crossbow',
+    name: 'Besta Sombria',
+    icon: '🏹',
+    maxLevel: 8,
+    description: 'Dispara virotes velozes e perfurantes contra os inimigos mais próximos.',
+    unlockCost: 200,
+    unlockHint: 'Compre na Loja por 200 Ouro',
+    evolution: {
+      name: 'Saraivada Eterna',
+      icon: '🎯',
+      passive: 'clover',
+      description: 'Rajada contínua de virotes críticos de altíssima perfuração.',
+    },
+    levelDesc: [
+      'Dispara 1 virote perfurante.',
+      '+1 virote por disparo.',
+      '+25% de dano.',
+      '+2 perfuração.',
+      '+1 virote por disparo.',
+      '-18% tempo de recarga.',
+      '+30% de dano.',
+      'Dispara 4 virotes perfurantes.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 85, cooldown: 0.42, count: 5, speed: 680, pierce: 8 };
+      }
+      let count = 1;
+      if (lvl >= 2) count++;
+      if (lvl >= 5) count++;
+      if (lvl >= 8) count++;
+      return {
+        damage: 24 + lvl * 8,
+        cooldown: Math.max(0.5, 1.15 - (lvl >= 6 ? 0.22 : 0)),
+        count,
+        speed: 580 + lvl * 12,
+        pierce: 2 + (lvl >= 4 ? 2 : 0),
+      };
+    },
+  },
+  totem: {
+    id: 'totem',
+    name: 'Totem Solar',
+    icon: '☀️',
+    maxLevel: 8,
+    description: 'Emite pulsos solares em área ao redor do caçador que repelem inimigos.',
+    unlockCost: 230,
+    unlockHint: 'Compre na Loja por 230 Ouro',
+    evolution: {
+      name: 'Solstício Eterno',
+      icon: '🌟',
+      passive: 'area',
+      description: 'Explosões solares gigantes que incineram e empurram toda a horda.',
+    },
+    levelDesc: [
+      'Pulso solar de curto alcance.',
+      '+20% área do pulso.',
+      '+25% de dano.',
+      '-15% tempo de recarga.',
+      '+25% área do pulso.',
+      '+30% de dano.',
+      '-15% tempo de recarga.',
+      'Supernova solar devastadora.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 115, cooldown: 0.9, aoeRadius: 185 };
+      }
+      return {
+        damage: 28 + lvl * 10,
+        cooldown: Math.max(0.95, 1.85 - (lvl >= 4 ? 0.25 : 0) - (lvl >= 7 ? 0.25 : 0)),
+        aoeRadius: 96 + (lvl >= 2 ? 20 : 0) + (lvl >= 5 ? 24 : 0),
+      };
+    },
+  },
 };
 
 export const PASSIVES: Record<PassiveId, PassiveDef> = {
@@ -890,6 +973,27 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
     icon: '👑',
     maxLevel: 5,
     description: '+12% de ganho de XP em todas as gemas por nível.',
+  },
+  area: {
+    id: 'area',
+    name: 'Lente Arcana',
+    icon: '🔮',
+    maxLevel: 5,
+    description: '+15% de área de efeito e alcance das armas por nível.',
+  },
+  revival: {
+    id: 'revival',
+    name: 'Fênix Eterna',
+    icon: '🔥',
+    maxLevel: 2,
+    description: 'Concede +1 ressurreição por nível (revive com 50% HP e explosão).',
+  },
+  dash: {
+    id: 'dash',
+    name: 'Manto do Vento',
+    icon: '💨',
+    maxLevel: 5,
+    description: '-15% recarga do Dash e +10% velocidade/duração da esquiva por nível.',
   },
 };
 
@@ -1064,6 +1168,78 @@ export const ENEMY_TYPES: Record<EnemyId, EnemyTypeDef> = {
     eyeColor: '#fde047',
     behavior: 'Tirano Alado',
     description: 'O terror supremo da noite. Só os caçadores mais fortes sobrevivem ao seu avanço.',
+    isBoss: true,
+  },
+  werewolf: {
+    id: 'werewolf',
+    name: 'Lobisomem Alfa',
+    icon: '🐺',
+    radius: 17,
+    hp: 115,
+    speed: 94,
+    damage: 24,
+    xp: 9,
+    color: '#9ca3af',
+    eyeColor: '#ef4444',
+    behavior: 'Predador Veloz',
+    description: 'Caçador feroz que persegue a presa em alta velocidade nas ondas intermediárias.',
+  },
+  hellhound: {
+    id: 'hellhound',
+    name: 'Cão Infernal',
+    icon: '🔥',
+    radius: 15,
+    hp: 88,
+    speed: 108,
+    damage: 21,
+    xp: 7,
+    color: '#ef4444',
+    eyeColor: '#fde047',
+    behavior: 'Fera Flamejante',
+    description: 'Besta ágil das profundezas capaz de cercar rapidamente caçadores lentos.',
+  },
+  lich_acolyte: {
+    id: 'lich_acolyte',
+    name: 'Acólito Sombrio',
+    icon: '🔮',
+    radius: 17,
+    hp: 145,
+    speed: 64,
+    damage: 27,
+    xp: 12,
+    color: '#a855f7',
+    eyeColor: '#38bdf8',
+    behavior: 'Conjurador Negro',
+    description: 'Discípulo do Arquilich protegido por energia arcana concentrada.',
+  },
+  boss_reaper: {
+    id: 'boss_reaper',
+    name: 'CEIFADOR ABISSAL',
+    icon: '💀',
+    radius: 34,
+    hp: 2150,
+    speed: 74,
+    damage: 38,
+    xp: 85,
+    color: '#c084fc',
+    eyeColor: '#fde047',
+    behavior: 'Anjo da Morte',
+    description: 'Entidade veloz que ceifa vidas com golpes telegrafados e rajadas sombrias.',
+    isBoss: true,
+  },
+  boss_hydra: {
+    id: 'boss_hydra',
+    name: 'HIDRA DE OBSIDIANA',
+    icon: '🐍',
+    radius: 40,
+    hp: 2600,
+    speed: 66,
+    damage: 42,
+    xp: 105,
+    color: '#22c55e',
+    eyeColor: '#fde047',
+    behavior: 'Monstro Ancestral',
+    description: 'Serpente colossal de múltiplas cabeças com resistência absurda.',
     isBoss: true,
   },
 };

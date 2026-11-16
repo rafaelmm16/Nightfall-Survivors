@@ -92,9 +92,9 @@ export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boo
   }
   p.dashDirX = dx;
   p.dashDirY = dy;
-  p.dashTimer = 0.22;
-  p.dashCooldown = 4.0;
-  p.invulnTimer = Math.max(p.invulnTimer, 0.26);
+  p.dashTimer = 0.22 * p.dashPowerMult;
+  p.dashCooldown = p.dashCooldownDuration;
+  p.invulnTimer = Math.max(p.invulnTimer, 0.26 * p.dashPowerMult);
   spawnParticles(eng, p.x, p.y, "#38bdf8", 12, 180);
   gameAudio.playShoot("axe");
   return true;
@@ -282,37 +282,47 @@ export function spawnEnemy(
               : "cultist";
     } else if (eng.elapsed < 105) {
       typeKey =
-        r < 0.16
+        r < 0.14
           ? "spider"
-          : r < 0.36
+          : r < 0.32
             ? "skeleton"
-            : r < 0.56
+            : r < 0.5
               ? "cultist"
-              : r < 0.8
+              : r < 0.68
                 ? "zombie"
-                : "wraith";
+                : r < 0.85
+                  ? "wraith"
+                  : "hellhound";
     } else if (eng.elapsed < 155) {
       typeKey =
-        r < 0.14
+        r < 0.12
           ? "skeleton"
-          : r < 0.32
+          : r < 0.28
             ? "cultist"
-            : r < 0.52
+            : r < 0.44
               ? "zombie"
-              : r < 0.76
+              : r < 0.62
                 ? "wraith"
-                : "gargoyle";
+                : r < 0.78
+                  ? "werewolf"
+                  : r < 0.9
+                    ? "hellhound"
+                    : "gargoyle";
     } else {
       typeKey =
-        r < 0.12
+        r < 0.1
           ? "cultist"
-          : r < 0.3
+          : r < 0.22
             ? "zombie"
-            : r < 0.52
+            : r < 0.38
               ? "wraith"
-              : r < 0.78
-                ? "gargoyle"
-                : "demon";
+              : r < 0.54
+                ? "werewolf"
+                : r < 0.68
+                  ? "lich_acolyte"
+                  : r < 0.84
+                    ? "gargoyle"
+                    : "demon";
     }
   }
 
@@ -433,8 +443,8 @@ export function updateEngine(
 
   if (p.dashTimer > 0) {
     p.dashTimer = Math.max(0, p.dashTimer - dt);
-    p.x += p.dashDirX * p.speed * 2.85 * dt;
-    p.y += p.dashDirY * p.speed * 2.85 * dt;
+    p.x += p.dashDirX * p.speed * 2.85 * p.dashPowerMult * dt;
+    p.y += p.dashDirY * p.speed * 2.85 * p.dashPowerMult * dt;
     p.walkAnim += dt * 2;
     if (eng.particles.length < 130) {
       spawnParticles(eng, p.x, p.y, "#7dd3fc", 1, 50);
@@ -479,6 +489,8 @@ export function updateEngine(
       "boss_necromancer",
       "boss_golem",
       "boss_dragon",
+      "boss_reaper",
+      "boss_hydra",
     ];
     const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
     const boss = spawnEnemy(eng, viewW, viewH, bossType);
