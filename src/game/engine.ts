@@ -19,6 +19,12 @@ import {
   TIMED_MODE_DURATION,
   UpgradeChoice,
 } from "./types";
+import {
+  applyPlayerHazardDamage,
+  updateBossHazards,
+  updateInGameChallenge,
+  updateShrines,
+} from "./engineHelpers";
 import { updateWeapons } from "./weapons";
 
 export function getDifficultyDef(id: DifficultyId) {
@@ -440,61 +446,7 @@ export function updateEngine(
   }
 
   // Interactive shrines
-  eng.shrines = eng.shrines || [];
-  if (eng.shrines.length < 2 && eng.elapsed >= 12) {
-    const tooClose = eng.shrines.some((s) => Math.hypot(s.x - p.x, s.y - p.y) < 350);
-    if (!tooClose && Math.random() < dt * 0.14) {
-      const ang = Math.random() * Math.PI * 2;
-      const dist = 320 + Math.random() * 260;
-      const kinds: Array<"fury" | "heal" | "gold"> = ["fury", "heal", "gold"];
-      const kind = kinds[Math.floor(Math.random() * kinds.length)];
-      eng.shrines.push({
-        id: `shrine_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
-        kind,
-        x: p.x + Math.cos(ang) * dist,
-        y: p.y + Math.sin(ang) * dist,
-        radius: 52,
-        progress: 0,
-        duration: 2.5,
-      });
-    }
-  }
-
-  for (let i = eng.shrines.length - 1; i >= 0; i--) {
-    const sh = eng.shrines[i];
-    const d = Math.hypot(p.x - sh.x, p.y - sh.y);
-    if (d > 1400) {
-      eng.shrines.splice(i, 1);
-      continue;
-    }
-    if (d <= sh.radius + p.radius * 0.5) {
-      sh.progress += dt;
-      if (sh.progress >= sh.duration) {
-        eng.shrines.splice(i, 1);
-        gameAudio.playChest();
-        if (sh.kind === "fury") {
-          p.furyBuffTimer = 20;
-          spawnParticles(eng, sh.x, sh.y, "#f97316", 20, 210);
-          eng.bannerText = "🔥 ALTAR DA FÚRIA: +40% Dano por 20s!";
-          eng.bannerTimer = 2.6;
-        } else if (sh.kind === "heal") {
-          const healAmt = Math.round(p.maxHp * 0.6);
-          p.hp = Math.min(p.maxHp, p.hp + healAmt);
-          spawnParticles(eng, sh.x, sh.y, "#4ade80", 20, 210);
-          eng.bannerText = `💚 FONTE SAGRADA: +${healAmt} HP!`;
-          eng.bannerTimer = 2.4;
-        } else {
-          p.gold += 50;
-          cb.onDailyProgress?.({ gold: 50 });
-          spawnParticles(eng, sh.x, sh.y, "#fbbf24", 20, 210);
-          eng.bannerText = "🪙 OBELISCO DOURADO: +50 Ouro!";
-          eng.bannerTimer = 2.4;
-        }
-      }
-    } else if (sh.progress > 0) {
-      sh.progress = Math.max(0, sh.progress - dt * 0.6);
-    }
-  }
+  updateShrines(eng, p, dt, spawnParticles, cb);
 
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
   if (p.regenPerSec > 0 && p.hp < p.maxHp) {
@@ -792,103 +744,16 @@ export function updateEngine(
     }
 
     if (dist <= p.radius + e.radius - 3) {
-      if (!eng.godMode && p.takeDamage(e.damage)) {
-        gameAudio.playPlayerHurt();
-        eng.screenShake = 8;
-        if (eng.particles.length < 120) {
-          spawnParticles(eng, p.x, p.y, "#ef4444", 8, 150);
-        }
-        eng.floatingTexts.push(
-          new FloatingText(p.x, p.y - 22, `-${e.damage}`, "#f43f5e", 16),
-        );
-        if (eng.activeChallenge?.kind === "no_hit") {
-          eng.activeChallenge = null;
-          eng.challengeCooldown = 28;
-          eng.bannerText = "❌ DESAFIO INTOCÁVEL FALHOU!";
-          eng.bannerTimer = 2.0;
-        }
-        if (p.hp <= 0) {
-          eng.state = "gameover";
-          gameAudio.playGameOver();
-          cb.onClearInputs();
-          cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
-          return;
-        }
+      if (applyPlayerHazardDamage(eng, p, e.damage, 8, spawnParticles, cb, true)) {
+        return;
       }
     }
   }
 
   gameAudio.setBossMusic(Boolean(activeBoss));
 
-  const telegraphs = eng.telegraphs || [];
-  for (let i = telegraphs.length - 1; i >= 0; i--) {
-    const t = telegraphs[i];
-    t.timeLeft -= dt;
-    if (t.timeLeft <= 0) {
-      telegraphs.splice(i, 1);
-      eng.visualEffects.push({
-        kind: "explosion",
-        x: t.x,
-        y: t.y,
-        radius: t.radius,
-        life: 0.35,
-        maxLife: 0.35,
-      });
-      spawnParticles(eng, t.x, t.y, "#f43f5e", 12, 190);
-      const d = Math.hypot(p.x - t.x, p.y - t.y);
-      if (d <= t.radius + p.radius * 0.7 && !eng.godMode && p.takeDamage(t.damage)) {
-        gameAudio.playPlayerHurt();
-        eng.screenShake = 9;
-        eng.floatingTexts.push(new FloatingText(p.x, p.y - 22, `-${t.damage}`, "#f43f5e", 16));
-        if (eng.activeChallenge?.kind === "no_hit") {
-          eng.activeChallenge = null;
-          eng.challengeCooldown = 28;
-          eng.bannerText = "❌ DESAFIO INTOCÁVEL FALHOU!";
-          eng.bannerTimer = 2.0;
-        }
-        if (p.hp <= 0) {
-          eng.state = "gameover";
-          gameAudio.playGameOver();
-          cb.onClearInputs();
-          cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
-          return;
-        }
-      }
-    }
-  }
-
-  const enemyProjs = eng.enemyProjectiles || [];
-  for (let i = enemyProjs.length - 1; i >= 0; i--) {
-    const ep = enemyProjs[i];
-    ep.x += ep.vx * dt;
-    ep.y += ep.vy * dt;
-    ep.life -= dt;
-    if (ep.life <= 0) {
-      enemyProjs.splice(i, 1);
-      continue;
-    }
-    const d = Math.hypot(p.x - ep.x, p.y - ep.y);
-    if (d <= p.radius + ep.radius) {
-      enemyProjs.splice(i, 1);
-      if (!eng.godMode && p.takeDamage(ep.damage)) {
-        gameAudio.playPlayerHurt();
-        eng.screenShake = 7;
-        eng.floatingTexts.push(new FloatingText(p.x, p.y - 22, `-${ep.damage}`, "#f43f5e", 16));
-        if (eng.activeChallenge?.kind === "no_hit") {
-          eng.activeChallenge = null;
-          eng.challengeCooldown = 28;
-          eng.bannerText = "❌ DESAFIO INTOCÁVEL FALHOU!";
-          eng.bannerTimer = 2.0;
-        }
-        if (p.hp <= 0) {
-          eng.state = "gameover";
-          gameAudio.playGameOver();
-          cb.onClearInputs();
-          cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
-          return;
-        }
-      }
-    }
+  if (updateBossHazards(eng, p, dt, spawnParticles, cb)) {
+    return;
   }
 
   eng.enemies = eng.enemies.filter((e) => e.hp > 0);
@@ -1043,102 +908,8 @@ export function updateEngine(
     if (eng.visualEffects[i].life <= 0) eng.visualEffects.splice(i, 1);
   }
 
-  if (!eng.activeChallenge) {
-    eng.challengeCooldown = (eng.challengeCooldown ?? 30) - dt;
-    if (eng.challengeCooldown <= 0) {
-      const templates = [
-        {
-          id: "kills",
-          title: "Ceifa Relâmpago",
-          icon: "💀",
-          kind: "kills" as const,
-          target: 25 + Math.floor(eng.elapsed / 45) * 5,
-          duration: 35,
-          rewardGold: 45,
-          rewardXp: 60,
-        },
-        {
-          id: "gold",
-          title: "Caça ao Tesouro",
-          icon: "🪙",
-          kind: "gold" as const,
-          target: 20 + Math.floor(eng.elapsed / 60) * 10,
-          duration: 40,
-          rewardGold: 55,
-          rewardXp: 50,
-        },
-        {
-          id: "no_hit",
-          title: "Intocável",
-          icon: "🛡️",
-          kind: "no_hit" as const,
-          target: 20,
-          duration: 20,
-          rewardGold: 60,
-          rewardXp: 70,
-        },
-        {
-          id: "survive",
-          title: "Fôlego de Ferro",
-          icon: "⏱️",
-          kind: "survive" as const,
-          target: 25,
-          duration: 25,
-          rewardGold: 40,
-          rewardXp: 55,
-        },
-      ];
-      const pick = templates[Math.floor(Math.random() * templates.length)];
-      eng.activeChallenge = {
-        ...pick,
-        progress: 0,
-        timeLeft: pick.duration,
-      };
-      spawnParticles(eng, p.x, p.y, "#fbbf24", 18, 210);
-      eng.visualEffects.push({
-        kind: "explosion",
-        x: p.x,
-        y: p.y,
-        radius: 115,
-        evolved: true,
-        life: 0.45,
-        maxLife: 0.45,
-      });
-      gameAudio.playLevelUp();
-      eng.bannerText = `🎯 MISSÃO: ${pick.title}!`;
-      eng.bannerTimer = 3.2;
-    }
-  } else {
-    const ch = eng.activeChallenge;
-    ch.timeLeft -= dt;
-    if (ch.kind === "survive" || ch.kind === "no_hit") {
-      ch.progress = Math.min(ch.target, ch.progress + dt);
-    }
-    if (ch.progress >= ch.target) {
-      p.gold += ch.rewardGold;
-      if (p.gainXp(ch.rewardXp)) leveledUp = true;
-      cb.onDailyProgress?.({ gold: ch.rewardGold });
-      spawnParticles(eng, p.x, p.y, "#fbbf24", 20, 210);
-      eng.floatingTexts.push(
-        new FloatingText(
-          p.x,
-          p.y - 34,
-          `+${ch.rewardGold}🪙 +${ch.rewardXp}XP`,
-          "#fde047",
-          16,
-        ),
-      );
-      gameAudio.playLevelUp();
-      eng.bannerText = `✅ DESAFIO CONCLUÍDO: ${ch.title}!`;
-      eng.bannerTimer = 2.6;
-      eng.activeChallenge = null;
-      eng.challengeCooldown = 35;
-    } else if (ch.timeLeft <= 0) {
-      eng.bannerText = `❌ DESAFIO EXPIRADO: ${ch.title}`;
-      eng.bannerTimer = 2.0;
-      eng.activeChallenge = null;
-      eng.challengeCooldown = 30;
-    }
+  if (updateInGameChallenge(eng, p, dt, spawnParticles, cb)) {
+    leveledUp = true;
   }
 
   eng.hudTick += dt;

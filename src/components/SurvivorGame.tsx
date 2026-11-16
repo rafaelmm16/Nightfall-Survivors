@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { gameAudio } from '@/game/audio';
-import { ACHIEVEMENTS, CHARACTERS, DifficultyId, getDailyChallengesForDate, MapId, MAPS, PERM_UPGRADES, PermUpgradeId, WEAPONS, WeaponId } from '@/game/data';
+import { CHARACTERS, DifficultyId, MapId, MAPS, WEAPONS, WeaponId } from '@/game/data';
 import { Enemy, Pickup, Player } from '@/game/entities';
 import {
   buildUpgradePool,
@@ -13,30 +13,16 @@ import {
   updateEngine,
 } from '@/game/engine';
 import { renderGame } from '@/game/renderer';
-import {
-  exportSaveData,
-  getDefaultMeta,
-  getTodayKey,
-  importSaveData,
-  loadHighScore,
-  loadMeta,
-  loadRunHistory,
-  saveHighScoreIfBetter,
-  saveMeta,
-  saveRunHistory,
-} from '@/game/storage';
+import { getTodayKey } from '@/game/storage';
 import {
   ChestReward,
   EngineState,
   GameMode,
   GameState,
-  getUpgradeCost,
-  HighScore,
   HudSnapshot,
-  MetaProgress,
-  RunHistoryEntry,
   UpgradeChoice,
 } from '@/game/types';
+import { useMetaProgress } from '@/hooks/useMetaProgress';
 import { Hud } from './Hud';
 import { MainMenu } from './MainMenu';
 import { ChestModal, GameOverModal, LevelUpModal, PauseModal } from './Modals';
@@ -50,13 +36,28 @@ export default function SurvivorGame() {
   const [selectedMapId, setSelectedMapId] = useState<MapId>('graveyard');
   const [rerollsLeft, setRerollsLeft] = useState(3);
   const [banishesLeft, setBanishesLeft] = useState(2);
-  const [runHistory, setRunHistory] = useState<RunHistoryEntry[]>([]);
-  const [highScore, setHighScore] = useState<HighScore | null>(null);
-  const [meta, setMeta] = useState<MetaProgress>(getDefaultMeta);
-  const metaRef = useRef<MetaProgress>(meta);
-  metaRef.current = meta;
-  const [unlockToast, setUnlockToast] = useState<string | null>(null);
-  const unlockToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const {
+    meta,
+    metaRef,
+    highScore,
+    runHistory,
+    unlockToast,
+    grantUnlock,
+    incrementTotalEvos,
+    buyPermUpgrade,
+    refundAllPermUpgrades,
+    buyCharacter,
+    buyWeapon,
+    claimDailyChallenge,
+    handleDailyProgress,
+    claimAchievement,
+    recordRunEnd,
+    handleExportSave,
+    handleImportSave,
+    devUnlockAll,
+    devAddGold,
+    devResetMeta,
+  } = useMetaProgress(setSelectedCharId);
   const [muted, setMuted] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
   const [upgradeChoices, setUpgradeChoices] = useState<UpgradeChoice[]>([]);
@@ -129,42 +130,13 @@ export default function SurvivorGame() {
         : null,
       difficulty: eng.difficulty,
       mode: eng.mode,
+      mapId: eng.mapId,
       worldDestroyed: eng.worldDestroyed,
       activeChallenge: eng.activeChallenge ? { ...eng.activeChallenge } : null,
       dashCooldown: p.dashCooldown,
       furyTimer: p.furyBuffTimer,
     });
   }, []);
-
-  const grantUnlock = useCallback(
-    (opts: { charId?: string; weaponId?: WeaponId; label: string }) => {
-      const current = metaRef.current;
-      let changed = false;
-      let nextChars = current.unlockedChars;
-      let nextWeapons = current.unlockedWeapons;
-
-      if (opts.charId && !current.unlockedChars.includes(opts.charId)) {
-        nextChars = [...current.unlockedChars, opts.charId];
-        changed = true;
-      }
-      if (opts.weaponId && !current.unlockedWeapons.includes(opts.weaponId)) {
-        nextWeapons = [...current.unlockedWeapons, opts.weaponId];
-        changed = true;
-      }
-
-      if (changed) {
-        const updated: MetaProgress = { ...current, unlockedChars: nextChars, unlockedWeapons: nextWeapons };
-        metaRef.current = updated;
-        setMeta(updated);
-        saveMeta(updated);
-        setUnlockToast(opts.label);
-        if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
-        unlockToastTimerRef.current = setTimeout(() => setUnlockToast(null), 4000);
-        gameAudio.playChest();
-      }
-    },
-    []
-  );
 
   const startGame = useCallback(
     (charId: string, diffId: DifficultyId, modeId: GameMode, mapId: MapId = selectedMapId) => {
@@ -228,21 +200,7 @@ export default function SurvivorGame() {
         if (choice.isEvolution) {
           p.evolveWeapon(wId);
           gameAudio.playChest();
-          const cur = metaRef.current;
-          const prevAch = cur.achievements ?? {
-            claimed: [],
-            stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
-          };
-          const updated: MetaProgress = {
-            ...cur,
-            achievements: {
-              ...prevAch,
-              stats: { ...prevAch.stats, totalEvos: prevAch.stats.totalEvos + 1 },
-            },
-          };
-          metaRef.current = updated;
-          setMeta(updated);
-          saveMeta(updated);
+          incrementTotalEvos();
         } else {
           p.addWeapon(wId, eng.mode === 'infinite');
         }
@@ -255,7 +213,7 @@ export default function SurvivorGame() {
       setGameState('playing');
       syncHud(null);
     },
-    [clearInputs, godMode, syncHud]
+    [clearInputs, incrementTotalEvos, syncHud]
   );
 
   const handleToggleMute = useCallback(() => {
@@ -266,218 +224,8 @@ export default function SurvivorGame() {
     engRef.current.joyVec = { x, y, active };
   }, []);
 
-  const buyPermUpgrade = useCallback((id: PermUpgradeId) => {
-    gameAudio.init();
-    const def = PERM_UPGRADES.find((u) => u.id === id);
-    if (!def) return;
-    const current = metaRef.current;
-    const lvl = current.permUpgrades[id] || 0;
-    if (lvl >= def.maxLevel) return;
-    const cost = getUpgradeCost(def.baseCost, def.costStep, lvl);
-    if (current.totalGold < cost) return;
-
-    const updated: MetaProgress = {
-      ...current,
-      totalGold: current.totalGold - cost,
-      permUpgrades: { ...current.permUpgrades, [id]: lvl + 1 },
-    };
-    metaRef.current = updated;
-    setMeta(updated);
-    saveMeta(updated);
-    gameAudio.playLevelUp();
-  }, []);
-
-  const refundAllPermUpgrades = useCallback(() => {
-    gameAudio.init();
-    const current = metaRef.current;
-    let refunded = 0;
-    for (const [id, lvl] of Object.entries(current.permUpgrades) as Array<[PermUpgradeId, number]>) {
-      const def = PERM_UPGRADES.find((u) => u.id === id);
-      if (!def || !lvl) continue;
-      for (let i = 0; i < lvl; i++) {
-        refunded += getUpgradeCost(def.baseCost, def.costStep, i);
-      }
-    }
-    if (refunded === 0) return;
-
-    const updated: MetaProgress = {
-      ...current,
-      totalGold: current.totalGold + refunded,
-      permUpgrades: {},
-    };
-    metaRef.current = updated;
-    setMeta(updated);
-    saveMeta(updated);
-    gameAudio.playChest();
-  }, []);
-
-  const buyCharacter = useCallback((charId: string) => {
-    gameAudio.init();
-    const def = CHARACTERS.find((c) => c.id === charId);
-    if (!def || !def.unlockCost) return;
-    const current = metaRef.current;
-    if (current.unlockedChars.includes(charId) || current.totalGold < def.unlockCost) return;
-    const updated: MetaProgress = {
-      ...current,
-      totalGold: current.totalGold - def.unlockCost,
-      unlockedChars: [...current.unlockedChars, charId],
-      unlockedWeapons: current.unlockedWeapons.includes(def.startWeapon)
-        ? current.unlockedWeapons
-        : [...current.unlockedWeapons, def.startWeapon],
-    };
-    metaRef.current = updated;
-    setMeta(updated);
-    saveMeta(updated);
-    setSelectedCharId(charId);
-    gameAudio.playChest();
-  }, []);
-
-  const buyWeapon = useCallback((weaponId: WeaponId) => {
-    gameAudio.init();
-    const def = WEAPONS[weaponId];
-    if (!def || !def.unlockCost) return;
-    const current = metaRef.current;
-    if (current.unlockedWeapons.includes(weaponId) || current.totalGold < def.unlockCost) return;
-    const updated: MetaProgress = {
-      ...current,
-      totalGold: current.totalGold - def.unlockCost,
-      unlockedWeapons: [...current.unlockedWeapons, weaponId],
-    };
-    metaRef.current = updated;
-    setMeta(updated);
-    saveMeta(updated);
-    gameAudio.playChest();
-  }, []);
-
-  const claimDailyChallenge = useCallback((challengeId: string) => {
-    gameAudio.init();
-    const today = getTodayKey();
-    const challenges = getDailyChallengesForDate(today);
-    const def = challenges.find((c) => c.id === challengeId);
-    if (!def) return;
-    const current = metaRef.current;
-    const daily =
-      current.daily && current.daily.dateKey === today
-        ? current.daily
-        : { dateKey: today, progress: {}, claimed: [] };
-    if (daily.claimed.includes(challengeId)) return;
-    if ((daily.progress[challengeId] || 0) < def.target) return;
-
-    const updated: MetaProgress = {
-      ...current,
-      totalGold: current.totalGold + def.rewardGold,
-      daily: {
-        ...daily,
-        claimed: [...daily.claimed, challengeId],
-      },
-    };
-    metaRef.current = updated;
-    setMeta(updated);
-    saveMeta(updated);
-    gameAudio.playChest();
-  }, []);
-
-  const handleDailyProgress = useCallback(
-    (patch: { kills?: number; bosses?: number; gold?: number; elapsed?: number; level?: number }) => {
-      const today = getTodayKey();
-      const challenges = getDailyChallengesForDate(today);
-      const current = metaRef.current;
-      const daily =
-        current.daily && current.daily.dateKey === today
-          ? current.daily
-          : { dateKey: today, progress: {}, claimed: [] };
-      const prevAch = current.achievements ?? {
-        claimed: [],
-        stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
-      };
-
-      let changed = current.daily?.dateKey !== today;
-      const nextProgress = { ...daily.progress };
-
-      for (const ch of challenges) {
-        if (daily.claimed.includes(ch.id)) continue;
-        const prev = nextProgress[ch.id] || 0;
-        if (prev >= ch.target) continue;
-        let next = prev;
-        if (ch.kind === 'kills' && patch.kills) next = Math.min(ch.target, prev + patch.kills);
-        else if (ch.kind === 'bosses' && patch.bosses) next = Math.min(ch.target, prev + patch.bosses);
-        else if (ch.kind === 'gold' && patch.gold) next = Math.min(ch.target, prev + patch.gold);
-        else if (ch.kind === 'survive_sec' && patch.elapsed !== undefined) next = Math.min(ch.target, Math.max(prev, patch.elapsed));
-        else if (ch.kind === 'level' && patch.level !== undefined) next = Math.min(ch.target, Math.max(prev, patch.level));
-        if (next !== prev) {
-          nextProgress[ch.id] = next;
-          changed = true;
-        }
-      }
-
-      const nextStats = { ...prevAch.stats };
-      if (patch.kills) {
-        nextStats.totalKills += patch.kills;
-        changed = true;
-      }
-      if (patch.bosses) {
-        nextStats.totalBosses += patch.bosses;
-        changed = true;
-      }
-      if (patch.elapsed !== undefined && patch.elapsed > nextStats.maxElapsed) {
-        nextStats.maxElapsed = patch.elapsed;
-        changed = true;
-      }
-
-      if (!changed) return;
-      const updated: MetaProgress = {
-        ...current,
-        daily: {
-          dateKey: today,
-          progress: nextProgress,
-          claimed: daily.claimed,
-        },
-        achievements: {
-          claimed: prevAch.claimed,
-          stats: nextStats,
-        },
-      };
-      metaRef.current = updated;
-      setMeta(updated);
-      saveMeta(updated);
-    },
-    []
-  );
-
-  const claimAchievement = useCallback((achId: string) => {
-    gameAudio.init();
-    const def = ACHIEVEMENTS.find((a) => a.id === achId);
-    if (!def) return;
-    const current = metaRef.current;
-    const prevAch = current.achievements ?? {
-      claimed: [],
-      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
-    };
-    if (prevAch.claimed.includes(achId)) return;
-    const rawVal =
-      def.kind === 'totalKills'
-        ? prevAch.stats.totalKills
-        : def.kind === 'totalBosses'
-          ? prevAch.stats.totalBosses
-          : def.kind === 'totalEvos'
-            ? prevAch.stats.totalEvos
-            : def.kind === 'maxElapsed'
-              ? prevAch.stats.maxElapsed
-              : current.totalGold;
-    if (rawVal < def.target) return;
-
-    const updated: MetaProgress = {
-      ...current,
-      totalGold: current.totalGold + def.rewardGold,
-      achievements: {
-        ...prevAch,
-        claimed: [...prevAch.claimed, achId],
-      },
-    };
-    metaRef.current = updated;
-    setMeta(updated);
-    saveMeta(updated);
-    gameAudio.playChest();
+  const toggleDevMode = useCallback(() => {
+    setDevMode((prev) => !prev);
   }, []);
 
   const rerollUpgradeChoices = useCallback(() => {
@@ -509,64 +257,6 @@ export default function SurvivorGame() {
 
   const handleTriggerDash = useCallback(() => {
     triggerDash(engRef.current);
-  }, []);
-
-  const handleExportSave = useCallback(() => {
-    const data = exportSaveData();
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(data).catch(() => {});
-    }
-    window.prompt('Copie o código do seu save:', data);
-  }, []);
-
-  const handleImportSave = useCallback(() => {
-    const raw = window.prompt('Cole o código JSON do save exportado:');
-    if (!raw) return;
-    const imported = importSaveData(raw);
-    if (!imported) {
-      window.alert('Código de save inválido.');
-      return;
-    }
-    metaRef.current = imported;
-    setMeta(imported);
-    setHighScore(loadHighScore());
-    setRunHistory(loadRunHistory());
-    gameAudio.playChest();
-  }, []);
-
-  const toggleDevMode = useCallback(() => {
-    setDevMode((prev) => !prev);
-  }, []);
-
-  const devUnlockAll = useCallback(() => {
-    const updated: MetaProgress = {
-      ...metaRef.current,
-      unlockedChars: CHARACTERS.map((c) => c.id),
-      unlockedWeapons: Object.keys(WEAPONS) as WeaponId[],
-    };
-    metaRef.current = updated;
-    setMeta(updated);
-    saveMeta(updated);
-    gameAudio.playChest();
-  }, []);
-
-  const devAddGold = useCallback(() => {
-    const updated: MetaProgress = {
-      ...metaRef.current,
-      totalGold: metaRef.current.totalGold + 5000,
-    };
-    metaRef.current = updated;
-    setMeta(updated);
-    saveMeta(updated);
-    gameAudio.playGem();
-  }, []);
-
-  const devResetMeta = useCallback(() => {
-    const fresh = getDefaultMeta();
-    metaRef.current = fresh;
-    setMeta(fresh);
-    saveMeta(fresh);
-    setSelectedCharId('alaric');
   }, []);
 
   const devLevelUp = useCallback(() => {
@@ -670,11 +360,6 @@ export default function SurvivorGame() {
   }, []);
 
   useEffect(() => {
-    setHighScore(loadHighScore());
-    setRunHistory(loadRunHistory());
-    const loadedMeta = loadMeta();
-    metaRef.current = loadedMeta;
-    setMeta(loadedMeta);
     setIsTouch(
       'ontouchstart' in window ||
         navigator.maxTouchPoints > 0 ||
@@ -808,30 +493,18 @@ export default function SurvivorGame() {
           },
           onGameOver: (elapsed, kills, level, gold) => {
             gameAudio.stopMusic();
-            setHighScore(saveHighScoreIfBetter(elapsed, kills, level));
             const engNow = engRef.current;
             const charName = engNow.player?.charDef.name || 'Caçador';
             const mapName = MAPS.find((m) => m.id === engNow.mapId)?.name || 'Cemitério';
-            setRunHistory(
-              saveRunHistory({
-                date: getTodayKey(),
-                charName,
-                mapName,
-                elapsed,
-                kills,
-                level,
-                gold,
-              })
-            );
-            if (gold > 0) {
-              const updated: MetaProgress = {
-                ...metaRef.current,
-                totalGold: metaRef.current.totalGold + gold,
-              };
-              metaRef.current = updated;
-              setMeta(updated);
-              saveMeta(updated);
-            }
+            recordRunEnd({
+              date: getTodayKey(),
+              charName,
+              mapName,
+              elapsed,
+              kills,
+              level,
+              gold,
+            });
             syncHud(null);
             setGameState('gameover');
           },
@@ -846,7 +519,6 @@ export default function SurvivorGame() {
 
     return () => {
       cancelAnimationFrame(rafId);
-      if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
       window.removeEventListener('touchstart', markTouch);
       window.removeEventListener('resize', handleResize);
       window.visualViewport?.removeEventListener('resize', handleResize);
@@ -858,7 +530,7 @@ export default function SurvivorGame() {
       window.removeEventListener('pagehide', clearInputs);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [applyUpgradeChoice, clearInputs, grantUnlock, handleDailyProgress, syncHud, toggleDevMode, togglePause]);
+  }, [applyUpgradeChoice, clearInputs, grantUnlock, handleDailyProgress, recordRunEnd, syncHud, toggleDevMode, togglePause]);
 
   return (
     <div

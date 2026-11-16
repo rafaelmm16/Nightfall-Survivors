@@ -56,6 +56,7 @@ export interface HudSnapshot {
   boss: { name: string; hpPercent: number } | null;
   difficulty: DifficultyId;
   mode: GameMode;
+  mapId?: MapId;
   worldDestroyed?: boolean;
   activeChallenge?: InGameChallenge | null;
   dashCooldown?: number;

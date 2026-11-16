@@ -6,7 +6,6 @@ import {
   CHARACTERS,
   DIFFICULTIES,
   DifficultyId,
-  ENEMY_TYPES,
   getDailyChallengesForDate,
   MapId,
   MAPS,
@@ -19,6 +18,10 @@ import {
 import { getTodayKey } from '@/game/storage';
 import { formatTime, GameMode, getUpgradeCost, HighScore, MetaProgress } from '@/game/types';
 import { GameIcon } from './GameIcon';
+import { BestiaryTab } from './menu/BestiaryTab';
+import { CodexTab } from './menu/CodexTab';
+import { DailyTab } from './menu/DailyTab';
+import { ShopTab } from './menu/ShopTab';
 
 interface MainMenuProps {
   selectedCharId: string;
@@ -74,8 +77,8 @@ export function MainMenu({
   onDevResetMeta,
 }: MainMenuProps) {
   const [menuTab, setMenuTab] = useState<'play' | 'shop' | 'daily' | 'codex' | 'bestiary'>('play');
-  const [shopSection, setShopSection] = useState<'blessings' | 'unlocks'>('blessings');
   const [secretClicks, setSecretClicks] = useState(0);
+  const [showControls, setShowControls] = useState(false);
 
   const todayKey = getTodayKey();
   const dailyChallenges = getDailyChallengesForDate(todayKey);
@@ -83,10 +86,36 @@ export function MainMenu({
     meta.daily && meta.daily.dateKey === todayKey
       ? meta.daily
       : { dateKey: todayKey, progress: {}, claimed: [] };
-  const claimableCount = dailyChallenges.filter(
+  const claimableDaily = dailyChallenges.filter(
     (c) => (dailyState.progress[c.id] || 0) >= c.target && !dailyState.claimed.includes(c.id)
   ).length;
+  const achStats = meta.achievements?.stats ?? { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 };
+  const achClaimed = meta.achievements?.claimed ?? [];
+  const claimableAch = ACHIEVEMENTS.filter((ach) => {
+    if (achClaimed.includes(ach.id)) return false;
+    const raw =
+      ach.kind === 'totalKills'
+        ? achStats.totalKills
+        : ach.kind === 'totalBosses'
+          ? achStats.totalBosses
+          : ach.kind === 'totalEvos'
+            ? achStats.totalEvos
+            : ach.kind === 'maxElapsed'
+              ? achStats.maxElapsed
+              : meta.totalGold;
+    return raw >= ach.target;
+  }).length;
+  const claimableCount = claimableDaily + claimableAch;
 
+  const hasAffordableShop =
+    PERM_UPGRADES.some((u) => {
+      const lvl = meta.permUpgrades[u.id] || 0;
+      return lvl < u.maxLevel && meta.totalGold >= getUpgradeCost(u.baseCost, u.costStep, lvl);
+    }) ||
+    CHARACTERS.some((c) => (c.unlockCost ?? 0) > 0 && !meta.unlockedChars.includes(c.id) && meta.totalGold >= (c.unlockCost ?? 0)) ||
+    Object.values(WEAPONS).some((w) => (w.unlockCost ?? 0) > 0 && !meta.unlockedWeapons.includes(w.id) && meta.totalGold >= (w.unlockCost ?? 0));
+
+  const activeMap = MAPS.find((m) => m.id === selectedMapId) || MAPS[0];
   const activeDiff = DIFFICULTIES.find((d) => d.id === selectedDifficulty) || DIFFICULTIES[1];
   const selectedChar = CHARACTERS.find((c) => c.id === selectedCharId) || CHARACTERS[0];
   const startWeapon = WEAPONS[selectedChar.startWeapon];
@@ -110,7 +139,12 @@ export function MainMenu({
 
   return (
     <div className="mm-root">
-      <div className="mm-vignette" />
+      <div
+        className="mm-vignette"
+        style={{
+          background: `radial-gradient(circle at 75% 25%, ${activeMap.accentColor}24, transparent 58%)`,
+        }}
+      />
 
       {/* Top Command Citadel Header */}
       <header className="mm-topbar">
@@ -151,6 +185,7 @@ export function MainMenu({
           >
             <GameIcon kind="pickup" id="chest" size={16} />
             <span>Mercador</span>
+            {hasAffordableShop && <em className="mm-tab-badge">•</em>}
           </button>
           <button
             type="button"
@@ -179,7 +214,43 @@ export function MainMenu({
           </button>
         </nav>
 
-        <div className="mm-status-cluster">
+        <div className="mm-status-cluster" style={{ position: 'relative' }}>
+          <button
+            type="button"
+            className="mm-record-chip"
+            onClick={() => setShowControls((v) => !v)}
+            title="Atalhos e Controles"
+            style={{ cursor: 'pointer', minWidth: 38 }}
+          >
+            <span className="mm-chip-label">TECLAS</span>
+            <strong>❓</strong>
+          </button>
+          {showControls && (
+            <div
+              style={{
+                position: 'absolute',
+                top: '110%',
+                right: 0,
+                width: 240,
+                padding: '10px 12px',
+                borderRadius: 8,
+                background: 'rgba(15, 11, 24, 0.97)',
+                border: '1px solid rgba(217, 170, 99, 0.5)',
+                boxShadow: '0 14px 32px rgba(0,0,0,0.65)',
+                zIndex: 60,
+                fontSize: 12,
+                color: '#cbd5e1',
+                display: 'grid',
+                gap: 4,
+              }}
+            >
+              <strong style={{ color: '#fef3c7', marginBottom: 2 }}>Controles Rápidos</strong>
+              <div><kbd>WASD</kbd> / <kbd>Setas</kbd> — Mover</div>
+              <div><kbd>Espaço</kbd> / <kbd>Shift</kbd> — Dash (4s)</div>
+              <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — Escolher Level-Up</div>
+              <div><kbd>M</kbd> — Som • <kbd>ESC</kbd> — Pausar</div>
+            </div>
+          )}
           {highScore && highScore.time > 0 && (
             <div className="mm-record-chip" title="Melhor sobrevivência registrada">
               <span className="mm-chip-label">RECORDE</span>
@@ -229,9 +300,28 @@ export function MainMenu({
                     <span className="mm-section-tag">ORDEM DOS CAÇADORES</span>
                     <h2>Escolha seu Campeão</h2>
                   </div>
-                  <span className="mm-counter-pill">
-                    {meta.unlockedChars.length} / {CHARACTERS.length} Desbloqueados
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="mm-counter-pill"
+                      style={{ cursor: 'pointer', border: '1px solid rgba(217,170,99,0.45)', color: '#fef3c7' }}
+                      onClick={() => {
+                        const unlocked = CHARACTERS.filter((c) => meta.unlockedChars.includes(c.id));
+                        if (unlocked.length > 0) {
+                          const pick = unlocked[Math.floor(Math.random() * unlocked.length)];
+                          onSelectChar(pick.id);
+                        }
+                        const mapPick = MAPS[Math.floor(Math.random() * MAPS.length)];
+                        onSelectMap(mapPick.id);
+                      }}
+                      title="Sortear Caçador e Bioma"
+                    >
+                      🎲 Aleatório
+                    </button>
+                    <span className="mm-counter-pill">
+                      {meta.unlockedChars.length} / {CHARACTERS.length} Desbloqueados
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mm-roster-grid">
@@ -345,18 +435,19 @@ export function MainMenu({
                       })}
                     </div>
                   </div>
-                  <div className="mm-mode-block" style={{ marginTop: 10 }}>
+                  <div className="mm-mode-block mm-biome-block">
                     <span className="mm-section-tag">CENÁRIO / BIOMA</span>
-                    <div className="mm-mode-pills" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+                    <div className="mm-mode-pills mm-biome-pills">
                       {MAPS.map((m) => (
                         <button
                           key={m.id}
                           type="button"
                           onClick={() => onSelectMap(m.id)}
                           className={`mm-mode-pill ${selectedMapId === m.id ? 'active' : ''}`}
+                          style={{ padding: '6px 8px' }}
                         >
-                          <strong>{m.icon} {m.name.split(' ')[0]}</strong>
-                          <small>{m.subtitle}</small>
+                          <strong style={{ fontSize: 12 }}>{m.icon} {m.name.split(' ')[0]}</strong>
+                          <small style={{ fontSize: 10 }}>{m.subtitle}</small>
                         </button>
                       ))}
                     </div>
@@ -458,363 +549,31 @@ export function MainMenu({
         )}
 
         {menuTab === 'shop' && (
-          <div className="mm-panel-scroll">
-            <div className="mm-panel-header">
-              <div>
-                <span className="mm-section-tag">MERCADOR DA MADRUGADA</span>
-                <h2>Altar de Bênçãos & Arsenal</h2>
-                <p>Fortaleça todos os seus caçadores permanentemente ou desbloqueie novos campeões e armas.</p>
-              </div>
-              <div className="mm-shop-actions">
-                <div className="mm-subtabs">
-                  <button
-                    type="button"
-                    className={`mm-subtab ${shopSection === 'blessings' ? 'active' : ''}`}
-                    onClick={() => setShopSection('blessings')}
-                  >
-                    ⚡ Bênçãos ({PERM_UPGRADES.length})
-                  </button>
-                  <button
-                    type="button"
-                    className={`mm-subtab ${shopSection === 'unlocks' ? 'active' : ''}`}
-                    onClick={() => setShopSection('unlocks')}
-                  >
-                    🗡️ Caçadores & Armas
-                  </button>
-                </div>
-                {shopSection === 'blessings' && (
-                  <button
-                    type="button"
-                    className="btn-refund"
-                    onClick={onRefundAll}
-                    disabled={Object.values(meta.permUpgrades).every((v) => !v)}
-                  >
-                    ♻️ Reembolsar Ouro
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {shopSection === 'blessings' ? (
-              <div className="shop-grid">
-                {PERM_UPGRADES.map((u) => {
-                  const lvl = meta.permUpgrades[u.id] || 0;
-                  const isMax = lvl >= u.maxLevel;
-                  const cost = getUpgradeCost(u.baseCost, u.costStep, lvl);
-                  const canBuy = !isMax && meta.totalGold >= cost;
-                  return (
-                    <div key={u.id} className={`shop-card ${isMax ? 'maxed' : ''}`}>
-                      <div className="shop-card-top">
-                        <div className="mm-shop-icon-box">
-                          <GameIcon kind="upgrade" id={u.id} size={30} />
-                        </div>
-                        <div className="shop-pips">
-                          {Array.from({ length: u.maxLevel }).map((_, i) => (
-                            <span key={i} className={`shop-pip ${i < lvl ? 'filled' : ''}`} />
-                          ))}
-                        </div>
-                      </div>
-                      <div className="shop-name">
-                        {u.name} <span className="shop-lvl">Nv {lvl}/{u.maxLevel}</span>
-                      </div>
-                      <div className="shop-desc">{u.description}</div>
-                      <button
-                        type="button"
-                        className={`shop-buy-btn ${canBuy ? 'can-buy' : ''}`}
-                        disabled={!canBuy}
-                        onClick={() => onBuyUpgrade(u.id)}
-                      >
-                        {isMax ? '★ NÍVEL MÁXIMO' : `MELHORAR • 🪙 ${cost}`}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <>
-                <div className="nf-shop-section-title">Caçadores Disponíveis</div>
-                <div className="shop-grid">
-                  {CHARACTERS.filter((c) => (c.unlockCost ?? 0) > 0).map((c) => {
-                    const owned = meta.unlockedChars.includes(c.id);
-                    const cost = c.unlockCost ?? 0;
-                    const canBuy = !owned && meta.totalGold >= cost;
-                    return (
-                      <div key={c.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
-                        <div className="shop-card-top">
-                          <div className="mm-shop-icon-box">
-                            <GameIcon kind="char" id={c.id} size={32} />
-                          </div>
-                          <span className="mm-role-tag">{c.title}</span>
-                        </div>
-                        <div className="shop-name">{c.name}</div>
-                        <div className="shop-desc">{c.bonusText}</div>
-                        <button
-                          type="button"
-                          className={`shop-buy-btn ${canBuy ? 'can-buy' : ''}`}
-                          disabled={!canBuy}
-                          onClick={() => onBuyCharacter(c.id)}
-                        >
-                          {owned ? '✓ DESBLOQUEADO' : `RECRUTAR • 🪙 ${cost}`}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="nf-shop-section-title">Armas Ancestrais</div>
-                <div className="shop-grid">
-                  {Object.values(WEAPONS)
-                    .filter((w) => (w.unlockCost ?? 0) > 0)
-                    .map((w) => {
-                      const owned = meta.unlockedWeapons.includes(w.id);
-                      const cost = w.unlockCost ?? 0;
-                      const canBuy = !owned && meta.totalGold >= cost;
-                      return (
-                        <div key={w.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
-                          <div className="shop-card-top">
-                            <div className="mm-shop-icon-box">
-                              <GameIcon kind="weapon" id={w.id} size={30} />
-                            </div>
-                            <span className="mm-role-tag">Evo: {w.evolution.name}</span>
-                          </div>
-                          <div className="shop-name">{w.name}</div>
-                          <div className="shop-desc">{w.description}</div>
-                          <button
-                            type="button"
-                            className={`shop-buy-btn ${canBuy ? 'can-buy' : ''}`}
-                            disabled={!canBuy}
-                            onClick={() => onBuyWeapon(w.id)}
-                          >
-                            {owned ? '✓ DESBLOQUEADA' : `FORJAR • 🪙 ${cost}`}
-                          </button>
-                        </div>
-                      );
-                    })}
-                </div>
-              </>
-            )}
-          </div>
+          <ShopTab
+            meta={meta}
+            onBuyUpgrade={onBuyUpgrade}
+            onRefundAll={onRefundAll}
+            onBuyCharacter={onBuyCharacter}
+            onBuyWeapon={onBuyWeapon}
+          />
         )}
 
         {menuTab === 'daily' && (
-          <div className="mm-panel-scroll">
-            <div className="mm-panel-header">
-              <div>
-                <span className="mm-section-tag">CONTRATOS DE CAÇA • {todayKey}</span>
-                <h2>Missões Diárias da Guilda</h2>
-                <p>Cumpra os objetivos durante suas partidas para receber bolsas extras de ouro.</p>
-              </div>
-            </div>
-            <div className="nf-daily-list">
-              {dailyChallenges.map((ch) => {
-                const prog = Math.min(ch.target, Math.floor(dailyState.progress[ch.id] || 0));
-                const done = prog >= ch.target;
-                const claimed = dailyState.claimed.includes(ch.id);
-                const pct = Math.min(100, (prog / ch.target) * 100);
-                return (
-                  <div key={ch.id} className={`nf-daily-card ${done ? 'done' : ''}`}>
-                    <div className="nf-daily-info">
-                      <div className="nf-daily-title">
-                        {ch.icon} {ch.title}
-                      </div>
-                      <div className="nf-daily-bar">
-                        <div className="nf-daily-fill" style={{ width: `${pct}%` }} />
-                      </div>
-                      <div className="nf-daily-meta">
-                        <span>
-                          Progresso: <strong>{prog} / {ch.target}</strong>
-                        </span>
-                        <span className="mm-gold-text">Recompensa: +{ch.rewardGold} Ouro</span>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className={`shop-buy-btn ${done && !claimed ? 'can-buy' : ''}`}
-                      style={{ width: 'auto', minWidth: 145 }}
-                      disabled={!done || claimed}
-                      onClick={() => onClaimDaily(ch.id)}
-                    >
-                      {claimed ? '✓ RESGATADO' : done ? `RESGATAR 🪙 ${ch.rewardGold}` : 'EM PROGRESSO'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mm-panel-header" style={{ marginTop: 22 }}>
-              <div>
-                <span className="mm-section-tag">HONRARIAS VITALÍCIAS</span>
-                <h2>Conquistas Permanentes</h2>
-                <p>Objetivos permanentes acumulados ao longo de todas as suas caçadas.</p>
-              </div>
-            </div>
-            <div className="nf-daily-list">
-              {ACHIEVEMENTS.map((ach) => {
-                const stats = meta.achievements?.stats ?? { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 };
-                const rawVal =
-                  ach.kind === 'totalKills'
-                    ? stats.totalKills
-                    : ach.kind === 'totalBosses'
-                      ? stats.totalBosses
-                      : ach.kind === 'totalEvos'
-                        ? stats.totalEvos
-                        : ach.kind === 'maxElapsed'
-                          ? stats.maxElapsed
-                          : meta.totalGold;
-                const prog = Math.min(ach.target, Math.floor(rawVal));
-                const done = prog >= ach.target;
-                const claimed = (meta.achievements?.claimed ?? []).includes(ach.id);
-                const pct = Math.min(100, (prog / ach.target) * 100);
-                return (
-                  <div key={ach.id} className={`nf-daily-card ${done ? 'done' : ''}`}>
-                    <div className="nf-daily-info">
-                      <div className="nf-daily-title">
-                        {ach.icon} {ach.title}
-                      </div>
-                      <div className="nf-daily-bar">
-                        <div className="nf-daily-fill" style={{ width: `${pct}%` }} />
-                      </div>
-                      <div className="nf-daily-meta">
-                        <span>
-                          Progresso: <strong>{prog} / {ach.target}</strong>
-                        </span>
-                        <span className="mm-gold-text">Recompensa: +{ach.rewardGold} Ouro</span>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className={`shop-buy-btn ${done && !claimed ? 'can-buy' : ''}`}
-                      style={{ width: 'auto', minWidth: 145 }}
-                      disabled={!done || claimed}
-                      onClick={() => onClaimAchievement(ach.id)}
-                    >
-                      {claimed ? '✓ CONCLUÍDA' : done ? `RESGATAR 🪙 ${ach.rewardGold}` : 'BLOQUEADA'}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-            <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: '6px 10px' }} onClick={onExportSave}>
-                  📤 Exportar Save
-                </button>
-                <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: '6px 10px' }} onClick={onImportSave}>
-                  📥 Importar Save
-                </button>
-              </div>
-              <p style={{ margin: 0, fontSize: 11, color: '#64748b' }}>
-                Ícones: Game-Icons.net (CC BY 3.0)
-              </p>
-            </div>
-          </div>
+          <DailyTab
+            todayKey={todayKey}
+            dailyChallenges={dailyChallenges}
+            dailyState={dailyState}
+            meta={meta}
+            onClaimDaily={onClaimDaily}
+            onClaimAchievement={onClaimAchievement}
+            onExportSave={onExportSave}
+            onImportSave={onImportSave}
+          />
         )}
 
-        {menuTab === 'codex' && (
-          <div className="mm-panel-scroll">
-            <div className="mm-panel-header">
-              <div>
-                <span className="mm-section-tag">CONHECIMENTO PROIBIDO</span>
-                <h2>Grimório de Armas & Evoluções</h2>
-                <p>
-                  Suba uma arma até o <strong>Nível 8</strong> e possua a <strong>Relíquia Passiva</strong> correspondente para despertar sua Evolução Suprema.
-                </p>
-              </div>
-            </div>
-            <div className="codex-grid">
-              {Object.values(WEAPONS).map((w) => {
-                const unlocked = meta.unlockedWeapons.includes(w.id);
-                const passive = PASSIVES[w.evolution.passive];
-                return (
-                  <div key={w.id} className={`codex-item ${!unlocked ? 'locked' : ''}`}>
-                    <div className="mm-shop-icon-box">
-                      {unlocked ? <GameIcon kind="weapon" id={w.id} size={32} /> : <span>🔒</span>}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="codex-name">
-                        {w.name}{' '}
-                        {!unlocked && <small className="codex-locked-tag">(Bloqueada)</small>}
-                      </div>
-                      <div className="codex-desc">
-                        {unlocked ? w.description : `Desbloqueio: ${w.unlockHint}`}
-                      </div>
-                      <div className="codex-evo">
-                        <GameIcon kind="weapon" id={w.id} size={15} />
-                        <span>Nv 8 +</span>
-                        <GameIcon kind="passive" id={w.evolution.passive} size={15} />
-                        <span>{passive.name} →</span>
-                        <strong>★ {w.evolution.name}</strong>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {menuTab === 'codex' && <CodexTab meta={meta} />}
 
-        {menuTab === 'bestiary' && (
-          <div className="mm-panel-scroll">
-            <div className="mm-panel-header">
-              <div>
-                <span className="mm-section-tag">CRIATURAS DAS TREVAS</span>
-                <h2>Bestiário da Noite</h2>
-                <p>
-                  Atributos escalados para a dificuldade selecionada ({activeDiff.icon}{' '}
-                  <strong>{activeDiff.name}</strong>).
-                </p>
-              </div>
-            </div>
-            <div className="bestiary-grid">
-              {Object.values(ENEMY_TYPES).map((e) => {
-                const effEnemyHp = Math.round(e.hp * activeDiff.enemyHpMult);
-                const effEnemyDmg = Math.round(e.damage * activeDiff.enemyDmgMult);
-                const effEnemySpd = Math.round(e.speed * activeDiff.enemySpeedMult);
-                return (
-                  <div
-                    key={e.id}
-                    className={`bestiary-card ${e.isBoss ? 'boss' : ''}`}
-                    style={{ '--enemy-color': e.color } as React.CSSProperties}
-                  >
-                    <div className="bestiary-card-head">
-                      <div className="bestiary-avatar">
-                        <GameIcon kind="enemy" id={e.id} size={36} />
-                      </div>
-                      <div className="bestiary-title-wrap">
-                        <div className="bestiary-name-row">
-                          <h3>{e.name}</h3>
-                          <span className={`bestiary-badge ${e.isBoss ? 'boss' : ''}`}>
-                            {e.isBoss ? '👑 CHEFE' : e.behavior}
-                          </span>
-                        </div>
-                        <p className="bestiary-desc">{e.description}</p>
-                      </div>
-                    </div>
-
-                    <div className="bestiary-stats">
-                      <div className="bestiary-stat">
-                        <span>❤️ Vida</span>
-                        <strong>{effEnemyHp}</strong>
-                      </div>
-                      <div className="bestiary-stat">
-                        <span>⚔️ Dano</span>
-                        <strong>{effEnemyDmg}</strong>
-                      </div>
-                      <div className="bestiary-stat">
-                        <span>💨 Vel.</span>
-                        <strong>{effEnemySpd}</strong>
-                      </div>
-                      <div className="bestiary-stat">
-                        <span>💎 XP</span>
-                        <strong>+{e.xp}</strong>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        {menuTab === 'bestiary' && <BestiaryTab activeDiff={activeDiff} />}
       </main>
 
       {/* Mobile / Secondary-Tab Quick Launch Bar */}

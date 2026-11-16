@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { CHARACTERS, DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
+import { CHARACTERS, DIFFICULTIES, MAPS, PASSIVES, WEAPONS } from '@/game/data';
 import { formatTime, HudSnapshot, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
 
@@ -182,15 +182,24 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
               {Array.from({ length: 6 }).map((_, i) => {
                 const w = hud.weapons[i];
                 const wDef = w ? WEAPONS[w.id] : null;
+                const canEvolve = Boolean(
+                  w &&
+                    wDef &&
+                    !w.evolved &&
+                    w.level >= wDef.maxLevel &&
+                    hud.passives.some((ps) => ps.id === wDef.evolution.passive)
+                );
                 return (
                   <div
                     key={`w-${i}`}
-                    className={`inv-slot ${w ? 'filled' : ''} ${w?.evolved ? 'evolved' : ''}`}
+                    className={`inv-slot ${w ? 'filled' : ''} ${w?.evolved ? 'evolved' : ''} ${canEvolve ? 'evo-ready' : ''}`}
                     title={
                       w && wDef
                         ? w.evolved
                           ? `${wDef.evolution.name} (EVOLUÍDA)`
-                          : `${wDef.name} (Nv ${w.level})`
+                          : canEvolve
+                            ? `${wDef.name} (Nv ${w.level}) • Pronta para evoluir!`
+                            : `${wDef.name} (Nv ${w.level})`
                         : 'Slot de Arma vazio'
                     }
                   >
@@ -199,10 +208,10 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
                         <GameIcon
                           kind="weapon"
                           id={w.id}
-                          color={w.evolved ? '#fde047' : '#e2e8f0'}
+                          color={w.evolved ? '#fde047' : canEvolve ? '#fbbf24' : '#e2e8f0'}
                           size={22}
                         />
-                        <span className="inv-slot-lvl">{w.evolved ? '★' : w.level}</span>
+                        <span className="inv-slot-lvl">{w.evolved ? '★' : canEvolve ? '⚡' : w.level}</span>
                       </>
                     )}
                   </div>
@@ -238,7 +247,7 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
               : `♾️ ${formatTime(hud.elapsed)}`}
           </div>
           <div id="wave-display">
-            Horda {Math.floor(hud.elapsed / 30) + 1} •{' '}
+            {(MAPS.find((m) => m.id === hud.mapId) || MAPS[0]).icon} Horda {Math.floor(hud.elapsed / 30) + 1} •{' '}
             {(DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1]).name}
           </div>
         </div>

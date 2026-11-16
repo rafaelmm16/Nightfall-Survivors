@@ -1105,6 +1105,21 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
     }
   }
 
+  // Interactive shrines on minimap
+  for (const sh of eng.shrines || []) {
+    const dx = sh.x - p.x;
+    const dy = sh.y - p.y;
+    if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
+    const mx = cx + dx * scale;
+    const my = cy + dy * scale;
+    ctx.fillStyle = sh.kind === 'fury' ? '#f97316' : sh.kind === 'heal' ? '#4ade80' : '#fbbf24';
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
+    ctx.restore();
+  }
+
   // Enemies
   for (const e of eng.enemies) {
     const dx = e.x - p.x;
