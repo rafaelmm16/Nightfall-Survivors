@@ -9,7 +9,8 @@ Jogo web de sobrevivência gótica e ação roguelite estilo *Vampire Survivors*
 ## ✨ Recursos
 
 - **8 Caçadores Únicos:** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões compráveis na loja (**Aurelia**, **Selene** e **Moros**), cada um com arma inicial, atributos e passiva exclusivos.
-- **11 Armas & Evoluções Supremas:** arsenal com até 8 níveis e evoluções lendárias ao combinar a arma no nível máximo com sua relíquia passiva correspondente — além de **Reroll (`3x`)** e **Banimento (`2x`)** no Level-Up.
+- **17 Armas, 11 Passivos & Evoluções Supremas:** arsenal com até 8 níveis e evoluções lendárias ao combinar a arma no nível máximo com sua relíquia passiva correspondente (incluindo *Besta Sombria*, *Totem Solar*, *Lente Arcana*, *Fênix Eterna* e *Manto do Vento*) — além de **Reroll (`3x`)** e **Banimento (`2x`)** no Level-Up.
+- **11 Inimigos & 6 Chefes:** enfrente hordas crescentes (incluindo *Lobisomem Alfa*, *Cão Infernal* e *Acólito Sombrio*) e 6 chefes rotativos (*Senhor Vampiro*, *Arquilich*, *Golem de Ossos*, *Dragão de Cinzas*, *Ceifador Abissal* e *Hidra de Obsidiana*).
 - **2 Modos de Jogo:**
   - **⏳ Caçada (10 min):** sobreviva até os 10 minutos finais antes da destruição do mundo.
   - **♾️ Modo Infinito:** armas, passivos e inimigos continuam escalando sem limite de nível.
@@ -96,7 +97,7 @@ src/
     ├── engine.ts                 # Loop de simulação, ondas, chefes, pickups e dash
     ├── engineHelpers.ts          # Sistemas de dano, altares, perigos de chefe e missões
     ├── entities.ts               # Player, Enemy, Projectile, Pickup, Particle, FloatingText
-    ├── gameIconsData.ts          # Ícones extraídos de @iconify-json/game-icons
+    ├── gameIconsData.ts          # Sprites 16x16 em pixel art (personagens, armas, inimigos e pickups)
     ├── renderer.ts               # Renderização do mundo, efeitos, minimapa e setas de baú
     ├── sprites.ts                # Cache offscreen de sprites em Canvas
     ├── storage.ts                # Persistência em localStorage e export/import JSON
@@ -108,5 +109,5 @@ src/
 
 ## 🌐 Deploy & Créditos
 
-- **Deploy (GitHub Pages):** `next.config.ts` está configurado com `output: 'export'` e `basePath: '/Survivor-Game'` em produção (`npm run build` gera `out/`).
-- **Créditos de Ícones:** Ícones vetoriais de personagens, armas, passivos e criaturas por [Game-Icons.net](https://game-icons.net/) (`@iconify-json/game-icons`), sob licença **CC BY 3.0**.
+- **Deploy (GitHub Pages):** `next.config.ts` e `.github/workflows/deploy.yml` estão configurados com `output: 'export'`, `public/.nojekyll` e `basePath`/`assetPrefix` dinâmico (`NEXT_PUBLIC_BASE_PATH`) para publicar a pasta `out/` corretamente no GitHub Pages.
+- **Arte & Áudio:** sprites 16×16 em pixel art renderizados via SVG e `<canvas>` com cache offscreen, além de efeitos sonoros e trilha procedural via Web Audio API.

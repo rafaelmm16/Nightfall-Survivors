@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { Cinzel, Inter } from 'next/font/google';
 import './globals.css';
+import '../styles/hud.css';
+import '../styles/modals.css';
+import '../styles/menu.css';
 
 const cinzel = Cinzel({
   subsets: ['latin'],

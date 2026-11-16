@@ -1,7 +1,3 @@
-@import '../styles/hud.css';
-@import '../styles/modals.css';
-@import '../styles/menu.css';
-
 :root {
   --bg-dark: #07060d;
   --surface-1: rgba(16, 14, 27, 0.94);
