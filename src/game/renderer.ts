@@ -403,23 +403,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, viewW, viewH);
 
-  if (eng.bannerTimer > 0 && eng.bannerText) {
+  if (eng.bannerTimer > 0 && eng.bannerText && !(eng.activeChallenge && eng.bannerText.includes('MISSÃO:'))) {
     const alpha = Math.min(1, eng.bannerTimer * 1.3);
     ctx.save();
     ctx.globalAlpha = alpha;
     const isMobile = viewW < 640;
-    ctx.font = isMobile ? '900 14px "Segoe UI", sans-serif' : '900 18px "Segoe UI", sans-serif';
+    ctx.font = isMobile ? '800 12px "Segoe UI", sans-serif' : '900 17px "Segoe UI", sans-serif';
     const textW = ctx.measureText(eng.bannerText).width;
-    const boxW = Math.min(viewW - 24, Math.max(260, textW + 48));
-    const boxH = eng.activeChallenge ? 54 : 42;
+    const boxW = Math.min(viewW - 28, Math.max(isMobile ? 180 : 280, textW + (isMobile ? 28 : 56)));
+    const boxH = isMobile ? 32 : 40;
     const bx = viewW / 2 - boxW / 2;
     const hasBoss = eng.enemies.some((e) => e.isBoss && e.hp > 0);
-    const by = hasBoss ? 146 : isMobile ? 114 : 92;
+    const by = hasBoss ? (isMobile ? 126 : 146) : isMobile ? 96 : 92;
 
     const bgGrad = ctx.createLinearGradient(bx, by, bx + boxW, by);
     bgGrad.addColorStop(0, 'rgba(12, 10, 18, 0.1)');
-    bgGrad.addColorStop(0.18, 'rgba(20, 16, 30, 0.94)');
-    bgGrad.addColorStop(0.82, 'rgba(20, 16, 30, 0.94)');
+    bgGrad.addColorStop(0.18, 'rgba(20, 16, 30, 0.92)');
+    bgGrad.addColorStop(0.82, 'rgba(20, 16, 30, 0.92)');
     bgGrad.addColorStop(1, 'rgba(12, 10, 18, 0.1)');
     ctx.fillStyle = bgGrad;
     ctx.beginPath();
@@ -427,22 +427,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.fill();
 
     ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fef08a';
-    ctx.fillText(eng.bannerText, viewW / 2, by + 26);
-
-    if (eng.activeChallenge && eng.bannerText.includes('MISSÃO')) {
-      ctx.font = isMobile ? '700 11px "Segoe UI", sans-serif' : '700 12px "Segoe UI", sans-serif';
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillText(
-        `Meta: ${eng.activeChallenge.target} • Tempo: ${eng.activeChallenge.duration}s • Recompensa: +${eng.activeChallenge.rewardGold}🪙`,
-        viewW / 2,
-        by + 44
-      );
-    }
+    ctx.fillText(eng.bannerText, viewW / 2, by + (isMobile ? 20 : 25));
     ctx.restore();
   }
 

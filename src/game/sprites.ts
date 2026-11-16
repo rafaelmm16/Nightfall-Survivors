@@ -1,58 +1,26 @@
-import { CharacterDef, EnemyTypeDef } from './data';
-import { CHARACTER_ICON_BODIES, ENEMY_ICON_BODIES } from './gameIconsData';
+import { CharacterDef, EnemyTypeDef, WeaponId } from './data';
+import {
+  CHARACTER_SPRITES,
+  drawPixelSpriteToCanvas,
+  ENEMY_SPRITES,
+  PICKUP_SPRITES,
+  WEAPON_SPRITES,
+} from './gameIconsData';
 
 const enemySpriteCache = new Map<string, HTMLCanvasElement>();
 const playerSpriteCache = new Map<string, HTMLCanvasElement>();
+const pickupSpriteCache = new Map<string, HTMLCanvasElement>();
+const weaponSpriteCache = new Map<string, HTMLCanvasElement>();
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D | null] {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  return [c, c.getContext('2d')];
-}
-
-function renderGameIconToCanvas(
-  c: HTMLCanvasElement,
-  ctx: CanvasRenderingContext2D,
-  body: string,
-  color: string,
-  isBoss: boolean
-): void {
-  const size = c.width;
-  const cx = size / 2;
-  const cy = size / 2;
-
-  // Immediate fallback medallion so frame 1 is never blank while SVG decodes
-  ctx.save();
-  ctx.fillStyle = 'rgba(12, 10, 20, 0.72)';
-  ctx.beginPath();
-  ctx.arc(cx, cy, size * 0.38, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = isBoss ? 3 : 2;
-  ctx.stroke();
-  ctx.restore();
-
-  const coloredBody = body.replaceAll('currentColor', color);
-  const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="${size}" height="${size}">`,
-    `<g stroke="#090710" stroke-width="20" stroke-linejoin="round" paint-order="stroke fill">`,
-    coloredBody,
-    `</g>`,
-    `</svg>`,
-  ].join('');
-
-  const img = new Image();
-  img.onload = () => {
-    ctx.clearRect(0, 0, size, size);
-    ctx.save();
-    ctx.shadowColor = isBoss ? 'rgba(244, 63, 94, 0.75)' : 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = isBoss ? 10 : 5;
-    const pad = isBoss ? 4 : 5;
-    ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
-    ctx.restore();
-  };
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.imageSmoothingEnabled = false;
+  }
+  return [c, ctx];
 }
 
 export function getPlayerSprite(charDef: CharacterDef): HTMLCanvasElement | null {
@@ -60,11 +28,12 @@ export function getPlayerSprite(charDef: CharacterDef): HTMLCanvasElement | null
   const cached = playerSpriteCache.get(charDef.id);
   if (cached) return cached;
 
-  const [c, ctx] = makeCanvas(56, 56);
+  const size = 52;
+  const [c, ctx] = makeCanvas(size, size);
   if (!ctx) return null;
 
-  const body = CHARACTER_ICON_BODIES[charDef.id] || CHARACTER_ICON_BODIES.alaric;
-  renderGameIconToCanvas(c, ctx, body, charDef.color, false);
+  const sprite = CHARACTER_SPRITES[charDef.id] || CHARACTER_SPRITES.alaric;
+  drawPixelSpriteToCanvas(ctx, sprite, size, 2);
 
   playerSpriteCache.set(charDef.id, c);
   return c;
@@ -75,13 +44,45 @@ export function getEnemySprite(typeDef: EnemyTypeDef): HTMLCanvasElement | null 
   const cached = enemySpriteCache.get(typeDef.id);
   if (cached) return cached;
 
-  const size = typeDef.isBoss ? 92 : Math.max(40, Math.round(typeDef.radius * 2.5 + 10));
+  const size = typeDef.isBoss ? 88 : Math.max(38, Math.round(typeDef.radius * 2.4 + 8));
   const [c, ctx] = makeCanvas(size, size);
   if (!ctx) return null;
 
-  const body = ENEMY_ICON_BODIES[typeDef.id] || ENEMY_ICON_BODIES.bat;
-  renderGameIconToCanvas(c, ctx, body, typeDef.color, !!typeDef.isBoss);
+  const sprite = ENEMY_SPRITES[typeDef.id] || ENEMY_SPRITES.bat;
+  drawPixelSpriteToCanvas(ctx, sprite, size, 2);
 
   enemySpriteCache.set(typeDef.id, c);
+  return c;
+}
+
+export function getPickupSprite(kind: string): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = pickupSpriteCache.get(kind);
+  if (cached) return cached;
+
+  const size = kind === 'chest' ? 32 : kind === 'heal' || kind === 'magnet' ? 24 : 18;
+  const [c, ctx] = makeCanvas(size, size);
+  if (!ctx) return null;
+
+  const sprite = PICKUP_SPRITES[kind] || PICKUP_SPRITES.xp_blue;
+  drawPixelSpriteToCanvas(ctx, sprite, size, 1);
+
+  pickupSpriteCache.set(kind, c);
+  return c;
+}
+
+export function getWeaponSprite(weaponId: WeaponId, size = 28): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${weaponId}_${size}`;
+  const cached = weaponSpriteCache.get(key);
+  if (cached) return cached;
+
+  const [c, ctx] = makeCanvas(size, size);
+  if (!ctx) return null;
+
+  const sprite = WEAPON_SPRITES[weaponId] || WEAPON_SPRITES.wand;
+  drawPixelSpriteToCanvas(ctx, sprite, size, 1);
+
+  weaponSpriteCache.set(key, c);
   return c;
 }

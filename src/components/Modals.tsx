@@ -350,7 +350,9 @@ export function ChestModal({
         <div className="chest-tag">{tagText}</div>
         <div className="chest-emblem">
           <div className="chest-glow-ring" />
-          <span className="chest-main-icon">{reward.icon}</span>
+          <span className="chest-main-icon">
+            <GameIcon kind="pickup" id="chest" size={52} />
+          </span>
         </div>
 
         <div className="chest-reward-box">
