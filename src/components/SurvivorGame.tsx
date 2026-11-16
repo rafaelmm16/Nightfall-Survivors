@@ -138,6 +138,7 @@ export default function SurvivorGame() {
       activeChallenge: eng.activeChallenge ? { ...eng.activeChallenge } : null,
       dashCooldown: p.dashCooldown,
       furyTimer: p.furyBuffTimer,
+      revivalsLeft: Math.max(0, (p.passives.revival || 0) - p.revivalsUsed),
     });
   }, []);
 

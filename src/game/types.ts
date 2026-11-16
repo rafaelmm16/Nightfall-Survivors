@@ -61,6 +61,7 @@ export interface HudSnapshot {
   activeChallenge?: InGameChallenge | null;
   dashCooldown?: number;
   furyTimer?: number;
+  revivalsLeft?: number;
 }
 
 export interface MapShrine {

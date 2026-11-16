@@ -151,13 +151,15 @@ export class SoundEngine {
     this.playTone({ freq: 140, endFreq: 55, duration: 0.18, type: 'sawtooth', volume: 0.14 });
   }
 
-  playShoot(kind: 'wand' | 'whip' | 'lightning' | 'axe' = 'wand'): void {
+  playShoot(kind: 'wand' | 'whip' | 'lightning' | 'axe' | 'totem' = 'wand'): void {
     if (kind === 'whip') {
       this.playTone({ freq: 340, endFreq: 110, duration: 0.11, type: 'sawtooth', volume: 0.06 });
     } else if (kind === 'lightning') {
       this.playTone({ freq: 920, endFreq: 180, duration: 0.14, type: 'sawtooth', volume: 0.07 });
     } else if (kind === 'axe') {
       this.playTone({ freq: 240, endFreq: 130, duration: 0.12, type: 'triangle', volume: 0.07 });
+    } else if (kind === 'totem') {
+      this.playTone({ freq: 196, endFreq: 293.66, duration: 0.16, type: 'triangle', volume: 0.08 });
     } else {
       this.playTone({ freq: 640, endFreq: 320, duration: 0.07, type: 'sine', volume: 0.05 });
     }

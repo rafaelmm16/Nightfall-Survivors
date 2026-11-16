@@ -38,7 +38,7 @@ export function updateWeapons(
     if (id === 'orbs') {
       eng.orbAngle += (stats.rotSpeed ?? 2.6) * dt;
       const count = stats.count ?? 2;
-      const radius = stats.radius ?? 78;
+      const radius = (stats.radius ?? 78) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const a = eng.orbAngle + (i * Math.PI * 2) / count;
         const ox = p.x + Math.cos(a) * radius;
@@ -62,7 +62,7 @@ export function updateWeapons(
       wState.timer -= dt;
       if (wState.timer <= 0) {
         wState.timer = (stats.interval ?? 0.5) * cdMult;
-        const radius = stats.radius ?? 74;
+        const radius = (stats.radius ?? 74) * p.areaMult;
         eng.visualEffects.push({ kind: 'aura', x: p.x, y: p.y, radius, life: 0.22, maxLife: 0.22 });
         const r2 = radius * radius;
         for (const e of eng.enemies) {
@@ -87,7 +87,7 @@ export function updateWeapons(
       gameAudio.playShoot('whip');
       const dir = p.facingX >= 0 ? 1 : -1;
       const dirs = stats.bothSides ? [dir, -dir] : [dir];
-      const range = stats.range ?? 135;
+      const range = (stats.range ?? 135) * p.areaMult;
       let healed = false;
       for (const d of dirs) {
         eng.visualEffects.push({
@@ -246,7 +246,7 @@ export function updateWeapons(
       if (candidates.length === 0) continue;
       gameAudio.playShoot('lightning');
       const count = stats.count ?? 1;
-      const aoeRadius = stats.aoeRadius ?? 46;
+      const aoeRadius = (stats.aoeRadius ?? 46) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const target = candidates[Math.floor(Math.random() * candidates.length)];
         const tx = target.x;
@@ -266,7 +266,7 @@ export function updateWeapons(
         }
       }
     } else if (id === 'hammer') {
-      const aoeRadius = stats.aoeRadius ?? 90;
+      const aoeRadius = (stats.aoeRadius ?? 90) * p.areaMult;
       const count = stats.count ?? 1;
       gameAudio.playShoot('whip');
       for (let i = 0; i < count; i++) {
@@ -407,7 +407,7 @@ export function updateWeapons(
       gameAudio.playShoot('wand');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 340;
-      const aoeRadius = stats.aoeRadius ?? 64;
+      const aoeRadius = (stats.aoeRadius ?? 64) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
         const angle = Math.atan2(target.y - p.y, target.x - p.x) + (Math.random() - 0.5) * 0.25;
@@ -476,7 +476,7 @@ export function updateWeapons(
       if (candidates.length === 0) continue;
       gameAudio.playShoot('lightning');
       const count = stats.count ?? 1;
-      const aoeRadius = stats.aoeRadius ?? 68;
+      const aoeRadius = (stats.aoeRadius ?? 68) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const target = candidates[Math.floor(Math.random() * candidates.length)];
         const tx = target.x + (Math.random() - 0.5) * 24;
@@ -543,7 +543,7 @@ export function updateWeapons(
       }
     } else if (id === 'totem') {
       const aoeRadius = (stats.aoeRadius ?? 96) * p.areaMult;
-      gameAudio.playShoot('aura' as 'wand');
+      gameAudio.playShoot('totem');
       eng.visualEffects.push({
         kind: 'explosion',
         x: p.x,

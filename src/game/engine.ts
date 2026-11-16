@@ -502,8 +502,8 @@ export function updateEngine(
     eng.nextMiniBossTime = eng.elapsed + 35;
     const pool =
       eng.elapsed < 120
-        ? ["skeleton", "cultist"]
-        : ["cultist", "wraith", "gargoyle", "demon"];
+        ? ["skeleton", "cultist", "hellhound"]
+        : ["cultist", "wraith", "werewolf", "lich_acolyte", "gargoyle", "demon"];
     const mbType = pool[
       Math.floor(Math.random() * pool.length)
     ] as keyof typeof ENEMY_TYPES;

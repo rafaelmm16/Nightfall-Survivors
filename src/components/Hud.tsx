@@ -179,7 +179,7 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
 
           <div id="inventory-panel">
             <div className="inv-row">
-              {Array.from({ length: 6 }).map((_, i) => {
+              {Array.from({ length: Math.max(6, hud.weapons.length) }).map((_, i) => {
                 const w = hud.weapons[i];
                 const wDef = w ? WEAPONS[w.id] : null;
                 const canEvolve = Boolean(
@@ -219,7 +219,7 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
               })}
             </div>
             <div className="inv-row">
-              {Array.from({ length: 6 }).map((_, i) => {
+              {Array.from({ length: Math.max(6, hud.passives.length) }).map((_, i) => {
                 const ps = hud.passives[i];
                 return (
                   <div
@@ -253,6 +253,11 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
         </div>
 
         <div id="stats-panel">
+          {(hud.revivalsLeft ?? 0) > 0 && (
+            <div className="stat-pill" style={{ borderColor: '#f43f5e', color: '#fda4af' }} title="Ressurreições restantes">
+              🔥 x{hud.revivalsLeft}
+            </div>
+          )}
           {(hud.furyTimer ?? 0) > 0 && (
             <div className="stat-pill" style={{ borderColor: '#f97316', color: '#fdba74' }}>
               🔥 {Math.ceil(hud.furyTimer ?? 0)}s
