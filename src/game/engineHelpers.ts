@@ -1,5 +1,6 @@
 import { gameAudio } from "./audio";
-import { FloatingText, Player } from "./entities";
+import { EnemyId, WeaponId } from "./data";
+import { Enemy, FloatingText, Pickup, Player } from "./entities";
 import { EngineState } from "./types";
 
 export interface HazardCallbacks {
@@ -35,7 +36,9 @@ export function applyPlayerHazardDamage(
   if (eng.godMode || !p.takeDamage(amount)) return false;
 
   gameAudio.playPlayerHurt();
-  eng.screenShake = Math.max(eng.screenShake, shake);
+  if (eng.settings?.screenShake !== false) {
+    eng.screenShake = Math.max(eng.screenShake, shake);
+  }
   if (emitBlood && eng.particles.length < 120) {
     spawnParticles(eng, p.x, p.y, "#ef4444", 8, 150);
   }
@@ -117,6 +120,9 @@ export function updateShrines(
       if (sh.progress >= sh.duration) {
         eng.shrines.splice(i, 1);
         gameAudio.playChest();
+        if (eng.activeChallenge?.kind === "shrine") {
+          eng.activeChallenge.progress += 1;
+        }
         if (sh.kind === "fury") {
           p.furyBuffTimer = 20;
           spawnParticles(eng, sh.x, sh.y, "#f97316", 20, 210);
@@ -245,6 +251,26 @@ export function updateInGameChallenge(
           rewardGold: 40,
           rewardXp: 55,
         },
+        {
+          id: "destructibles",
+          title: "Caça às Urnas",
+          icon: "🏺",
+          kind: "destructibles" as const,
+          target: 5,
+          duration: 35,
+          rewardGold: 50,
+          rewardXp: 65,
+        },
+        {
+          id: "shrine",
+          title: "Ritual Sagrado",
+          icon: "🔥",
+          kind: "shrine" as const,
+          target: 1,
+          duration: 45,
+          rewardGold: 65,
+          rewardXp: 80,
+        },
       ];
       const pick = templates[Math.floor(Math.random() * templates.length)];
       eng.activeChallenge = {
@@ -293,4 +319,114 @@ export function updateInGameChallenge(
     }
   }
   return leveledUp;
+}
+
+export function updateDestructibles(
+  eng: EngineState,
+  p: Player,
+  dt: number,
+  spawnParticles: SpawnParticlesFn,
+): void {
+  eng.destructibles = eng.destructibles || [];
+  if (eng.destructibles.length < 5 && Math.random() < dt * 0.4) {
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 250 + Math.random() * 380;
+    eng.destructibles.push({
+      id: `dest_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: Math.random() < 0.55 ? "urn" : "crate",
+      x: p.x + Math.cos(ang) * dist,
+      y: p.y + Math.sin(ang) * dist,
+      radius: 16,
+      hp: 1,
+    });
+  }
+
+  for (let i = eng.destructibles.length - 1; i >= 0; i--) {
+    const d = eng.destructibles[i];
+    if (Math.hypot(d.x - p.x, d.y - p.y) > 1350) {
+      eng.destructibles.splice(i, 1);
+      continue;
+    }
+    let broken = p.dashTimer > 0 && Math.hypot(d.x - p.x, d.y - p.y) <= d.radius + p.radius + 6;
+    if (!broken) {
+      for (const proj of eng.projectiles) {
+        const r = d.radius + proj.radius;
+        if ((proj.x - d.x) ** 2 + (proj.y - d.y) ** 2 <= r * r) {
+          broken = true;
+          break;
+        }
+      }
+    }
+    if (broken) {
+      eng.destructibles.splice(i, 1);
+      if (eng.activeChallenge?.kind === "destructibles") {
+        eng.activeChallenge.progress += 1;
+      }
+      spawnParticles(eng, d.x, d.y, d.kind === "urn" ? "#cbd5e1" : "#d97706", 10, 140);
+      const roll = Math.random();
+      if (roll < 0.52) eng.pickups.push(new Pickup(d.x, d.y, "gold", 12));
+      else if (roll < 0.72) eng.pickups.push(new Pickup(d.x, d.y, "heal", 30));
+      else if (roll < 0.84) eng.pickups.push(new Pickup(d.x, d.y, "magnet", 1));
+      else if (roll < 0.90) eng.pickups.push(new Pickup(d.x, d.y, "freeze_all", 1));
+      else if (roll < 0.96) eng.pickups.push(new Pickup(d.x, d.y, "frenzy_orb", 1));
+      else eng.pickups.push(new Pickup(d.x, d.y, "nuke", 1));
+    }
+  }
+}
+
+export function updateNightEvents(
+  eng: EngineState,
+  p: Player,
+  dt: number,
+  viewW: number,
+  viewH: number,
+  spawnParticles: SpawnParticlesFn,
+  spawnEnemyFn: (eng: EngineState, viewW: number, viewH: number, forceType?: EnemyId) => Enemy,
+  damageEnemyFn: (e: Enemy, dmg: number, wId: WeaponId) => void,
+): void {
+  if (!eng.nightEvent) {
+    if (eng.elapsed >= (eng.nextNightEventTime ?? 90)) {
+      eng.nextNightEventTime = eng.elapsed + 95;
+      const kinds = [
+        { kind: "blood_moon" as const, title: "Lua de Sangue (2x XP/Ouro)", icon: "🩸", duration: 25 },
+        { kind: "swarm" as const, title: "Cerco do Enxame!", icon: "🦇", duration: 18 },
+        { kind: "arcane_storm" as const, title: "Tempestade Arcana!", icon: "⚡", duration: 22 },
+      ];
+      const pick = kinds[Math.floor(Math.random() * kinds.length)];
+      eng.nightEvent = { ...pick, timeLeft: pick.duration };
+      eng.bannerText = `${pick.icon} EVENTO: ${pick.title}`;
+      eng.bannerTimer = 3.0;
+      gameAudio.playBossWarning();
+
+      if (pick.kind === "swarm") {
+        for (let k = 0; k < 14; k++) {
+          const ang = (Math.PI * 2 * k) / 14;
+          const dist = Math.min(viewW, viewH) * 0.48 + 40;
+          const mob = spawnEnemyFn(eng, viewW, viewH, k % 2 === 0 ? "bat" : "spider");
+          mob.x = p.x + Math.cos(ang) * dist;
+          mob.y = p.y + Math.sin(ang) * dist;
+        }
+      }
+    }
+  } else {
+    eng.nightEvent.timeLeft -= dt;
+    if (eng.nightEvent.kind === "arcane_storm" && Math.random() < dt * 1.4 && eng.enemies.length > 0) {
+      const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
+      if (target && target.hp > 0) {
+        eng.visualEffects.push({
+          kind: "lightning",
+          x: target.x,
+          y: target.y,
+          radius: 56,
+          life: 0.25,
+          maxLife: 0.25,
+        });
+        spawnParticles(eng, target.x, target.y, "#fde047", 8, 170);
+        damageEnemyFn(target, 75, "lightning");
+      }
+    }
+    if (eng.nightEvent.timeLeft <= 0) {
+      eng.nightEvent = null;
+    }
+  }
 }

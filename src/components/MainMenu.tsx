@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import {
   ACHIEVEMENTS,
   CHARACTERS,
+  CURSES,
+  CurseId,
   DIFFICULTIES,
   DifficultyId,
   getDailyChallengesForDate,
@@ -16,11 +18,12 @@ import {
   WeaponId,
 } from '@/game/data';
 import { getTodayKey } from '@/game/storage';
-import { formatTime, GameMode, getUpgradeCost, HighScore, MetaProgress } from '@/game/types';
+import { AuraSkinId, DEFAULT_SETTINGS, formatTime, GameMode, GameSettings, getUpgradeCost, HighScore, MetaProgress, RunHistoryEntry } from '@/game/types';
 import { GameIcon } from './GameIcon';
 import { BestiaryTab } from './menu/BestiaryTab';
 import { CodexTab } from './menu/CodexTab';
 import { DailyTab } from './menu/DailyTab';
+import { ControlsPopover, SettingsPopover, StatsPopover } from './menu/MenuPopovers';
 import { ShopTab } from './menu/ShopTab';
 
 interface MainMenuProps {
@@ -32,13 +35,18 @@ interface MainMenuProps {
   onSelectMode: (mode: GameMode) => void;
   selectedMapId: MapId;
   onSelectMap: (mapId: MapId) => void;
+  selectedCurses: CurseId[];
+  onToggleCurse: (id: CurseId) => void;
   meta: MetaProgress;
   highScore: HighScore | null;
+  runHistory: RunHistoryEntry[];
   onStartGame: () => void;
   onBuyUpgrade: (id: PermUpgradeId) => void;
   onRefundAll: () => void;
   onBuyCharacter: (id: string) => void;
   onBuyWeapon: (id: WeaponId) => void;
+  onBuyAuraSkin?: (id: AuraSkinId) => void;
+  onUpdateSettings?: (patch: Partial<GameSettings>) => void;
   onClaimDaily: (id: string) => void;
   onClaimAchievement: (id: string) => void;
   onExportSave: () => void;
@@ -59,13 +67,18 @@ export function MainMenu({
   onSelectMode,
   selectedMapId,
   onSelectMap,
+  selectedCurses,
+  onToggleCurse,
   meta,
   highScore,
+  runHistory,
   onStartGame,
   onBuyUpgrade,
   onRefundAll,
   onBuyCharacter,
   onBuyWeapon,
+  onBuyAuraSkin,
+  onUpdateSettings,
   onClaimDaily,
   onClaimAchievement,
   onExportSave,
@@ -79,6 +92,9 @@ export function MainMenu({
   const [menuTab, setMenuTab] = useState<'play' | 'shop' | 'daily' | 'codex' | 'bestiary'>('play');
   const [secretClicks, setSecretClicks] = useState(0);
   const [showControls, setShowControls] = useState(false);
+  const [showStats, setShowStats] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const settings: GameSettings = { ...DEFAULT_SETTINGS, ...meta.settings };
 
   const todayKey = getTodayKey();
   const dailyChallenges = getDailyChallengesForDate(todayKey);
@@ -217,42 +233,50 @@ export function MainMenu({
         <div className="mm-status-cluster" style={{ position: 'relative' }}>
           <button
             type="button"
-            className="mm-record-chip"
-            onClick={() => setShowControls((v) => !v)}
+            className="mm-record-chip mm-action-chip"
+            onClick={() => {
+              setShowSettings((v) => !v);
+              setShowStats(false);
+              setShowControls(false);
+            }}
+            title="Configurações de Áudio e Vídeo"
+          >
+            <span className="mm-chip-label">CONFIG</span>
+            <strong>⚙️</strong>
+          </button>
+          <button
+            type="button"
+            className="mm-record-chip mm-action-chip"
+            onClick={() => {
+              setShowStats((v) => !v);
+              setShowControls(false);
+              setShowSettings(false);
+            }}
+            title="Estatísticas e Histórico de Partidas"
+          >
+            <span className="mm-chip-label">HISTÓRICO</span>
+            <strong>📊</strong>
+          </button>
+          <button
+            type="button"
+            className="mm-record-chip mm-action-chip"
+            onClick={() => {
+              setShowControls((v) => !v);
+              setShowStats(false);
+              setShowSettings(false);
+            }}
             title="Atalhos e Controles"
-            style={{ cursor: 'pointer', minWidth: 38 }}
           >
             <span className="mm-chip-label">TECLAS</span>
             <strong>❓</strong>
           </button>
-          {showControls && (
-            <div
-              style={{
-                position: 'absolute',
-                top: '110%',
-                right: 0,
-                width: 240,
-                padding: '10px 12px',
-                borderRadius: 8,
-                background: 'rgba(15, 11, 24, 0.97)',
-                border: '1px solid rgba(217, 170, 99, 0.5)',
-                boxShadow: '0 14px 32px rgba(0,0,0,0.65)',
-                zIndex: 60,
-                fontSize: 12,
-                color: '#cbd5e1',
-                display: 'grid',
-                gap: 4,
-              }}
-            >
-              <strong style={{ color: '#fef3c7', marginBottom: 2 }}>Controles Rápidos</strong>
-              <div><kbd>WASD</kbd> / <kbd>Setas</kbd> — Mover</div>
-              <div><kbd>Espaço</kbd> / <kbd>Shift</kbd> — Dash (4s)</div>
-              <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — Escolher Level-Up</div>
-              <div><kbd>M</kbd> — Som • <kbd>ESC</kbd> — Pausar</div>
-            </div>
+          {showSettings && (
+            <SettingsPopover settings={settings} onUpdateSettings={onUpdateSettings} />
           )}
+          {showStats && <StatsPopover meta={meta} runHistory={runHistory} />}
+          {showControls && <ControlsPopover />}
           {highScore && highScore.time > 0 && (
-            <div className="mm-record-chip" title="Melhor sobrevivência registrada">
+            <div className="mm-record-chip mm-record-only" title="Melhor sobrevivência registrada">
               <span className="mm-chip-label">RECORDE</span>
               <strong>
                 {formatTime(highScore.time)} • {highScore.kills} 💀
@@ -399,6 +423,22 @@ export function MainMenu({
                         <strong>♾️ Sem Fim</strong>
                         <small>Escala infinita de poder</small>
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectMode('boss_rush')}
+                        className={`mm-mode-pill ${selectedMode === 'boss_rush' ? 'active' : ''}`}
+                      >
+                        <strong>👑 Boss Rush</strong>
+                        <small>Chefe a cada 25s</small>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectMode('hyper')}
+                        className={`mm-mode-pill ${selectedMode === 'hyper' ? 'active' : ''}`}
+                      >
+                        <strong>⚡ Modo Hiper</strong>
+                        <small>5 min • +35% Vel • -20% CD</small>
+                      </button>
                     </div>
                   </div>
 
@@ -450,6 +490,26 @@ export function MainMenu({
                           <small style={{ fontSize: 10 }}>{m.subtitle}</small>
                         </button>
                       ))}
+                    </div>
+                  </div>
+                  <div className="mm-mode-block mm-biome-block">
+                    <span className="mm-section-tag">MALDIÇÕES DE RISCO (OPCIONAL)</span>
+                    <div className="mm-mode-pills mm-curse-pills">
+                      {CURSES.map((c) => {
+                        const active = selectedCurses.includes(c.id);
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => onToggleCurse(c.id)}
+                            className={`mm-mode-pill mm-curse-pill ${active ? 'active' : ''}`}
+                            style={{ padding: '6px 8px' }}
+                          >
+                            <strong style={{ fontSize: 11 }}>{c.icon} {c.name}</strong>
+                            <small style={{ fontSize: 10 }}>{c.description}</small>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -555,6 +615,7 @@ export function MainMenu({
             onRefundAll={onRefundAll}
             onBuyCharacter={onBuyCharacter}
             onBuyWeapon={onBuyWeapon}
+            onBuyAuraSkin={onBuyAuraSkin}
           />
         )}
 
@@ -586,7 +647,13 @@ export function MainMenu({
             <strong>{selectedChar.name}</strong>
             <small>
               {activeDiff.icon} {activeDiff.name} •{' '}
-              {selectedMode === 'timed' ? '10 min' : 'Infinito'}
+              {selectedMode === 'timed'
+                ? '10 min'
+                : selectedMode === 'hyper'
+                  ? 'Hiper 5m'
+                  : selectedMode === 'boss_rush'
+                    ? 'Boss Rush'
+                    : 'Infinito'}
             </small>
           </div>
         </div>

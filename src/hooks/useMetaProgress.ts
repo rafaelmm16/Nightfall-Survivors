@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { gameAudio } from '@/game/audio';
 import {
   ACHIEVEMENTS,
+  AURA_SKINS,
   CHARACTERS,
   getDailyChallengesForDate,
   PERM_UPGRADES,
@@ -23,7 +24,16 @@ import {
   saveMeta,
   saveRunHistory,
 } from '@/game/storage';
-import { getUpgradeCost, HighScore, MetaProgress, RunHistoryEntry } from '@/game/types';
+import {
+  AuraSkinId,
+  DEFAULT_SETTINGS,
+  GameSettings,
+  getAchievementValue,
+  getUpgradeCost,
+  HighScore,
+  MetaProgress,
+  RunHistoryEntry,
+} from '@/game/types';
 
 export function useMetaProgress(onSelectChar: (id: string) => void) {
   const [highScore, setHighScore] = useState<HighScore | null>(null);
@@ -41,6 +51,8 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     const loaded = loadMeta();
     metaRef.current = loaded;
     setMeta(loaded);
+    if (loaded.settings?.musicVol !== undefined) gameAudio.setMusicVolume(loaded.settings.musicVol);
+    if (loaded.settings?.sfxVol !== undefined) gameAudio.setSfxVolume(loaded.settings.sfxVol);
     return () => {
       if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
     };
@@ -268,16 +280,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
       };
       if (prevAch.claimed.includes(achId)) return;
-      const rawVal =
-        def.kind === 'totalKills'
-          ? prevAch.stats.totalKills
-          : def.kind === 'totalBosses'
-            ? prevAch.stats.totalBosses
-            : def.kind === 'totalEvos'
-              ? prevAch.stats.totalEvos
-              : def.kind === 'maxElapsed'
-                ? prevAch.stats.maxElapsed
-                : current.totalGold;
+      const rawVal = getAchievementValue(def, current);
       if (rawVal < def.target) return;
 
       commitMeta({
@@ -290,16 +293,63 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     [commitMeta]
   );
 
+  const updateSettings = useCallback(
+    (patch: Partial<GameSettings>) => {
+      const current = metaRef.current;
+      const merged: GameSettings = { ...DEFAULT_SETTINGS, ...current.settings, ...patch };
+      gameAudio.setMusicVolume(merged.musicVol);
+      gameAudio.setSfxVolume(merged.sfxVol);
+      commitMeta({ ...current, settings: merged });
+    },
+    [commitMeta]
+  );
+
+  const buyAuraSkin = useCallback(
+    (id: AuraSkinId) => {
+      gameAudio.init();
+      const skin = AURA_SKINS.find((s) => s.id === id);
+      if (!skin) return;
+      const current = metaRef.current;
+      const unlocked = current.unlockedAuras ?? ['default'];
+      if (unlocked.includes(id)) {
+        updateSettings({ auraSkin: id });
+        return;
+      }
+      if (current.totalGold < skin.cost) return;
+      const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...current.settings, auraSkin: id };
+      commitMeta({
+        ...current,
+        totalGold: current.totalGold - skin.cost,
+        unlockedAuras: [...unlocked, id],
+        settings: mergedSettings,
+      });
+      gameAudio.playChest();
+    },
+    [commitMeta, updateSettings]
+  );
+
   const recordRunEnd = useCallback(
-    (entry: RunHistoryEntry) => {
+    (entry: RunHistoryEntry, extra?: { maxCombo?: number; hasCurse?: boolean }) => {
       setHighScore(saveHighScoreIfBetter(entry.elapsed, entry.kills, entry.level));
       setRunHistory(saveRunHistory(entry));
-      if (entry.gold > 0) {
-        commitMeta({
-          ...metaRef.current,
-          totalGold: metaRef.current.totalGold + entry.gold,
-        });
-      }
+      const cur = metaRef.current;
+      const prevAch = cur.achievements ?? {
+        claimed: [],
+        stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+      };
+      const nextStats = {
+        ...prevAch.stats,
+        maxCombo: Math.max(prevAch.stats.maxCombo ?? 0, extra?.maxCombo ?? 0),
+        maxLevel: Math.max(prevAch.stats.maxLevel ?? 0, entry.level),
+        curseSurvived: extra?.hasCurse
+          ? Math.max(prevAch.stats.curseSurvived ?? 0, Math.floor(entry.elapsed))
+          : prevAch.stats.curseSurvived ?? 0,
+      };
+      commitMeta({
+        ...cur,
+        totalGold: cur.totalGold + Math.max(0, entry.gold),
+        achievements: { ...prevAch, stats: nextStats },
+      });
     },
     [commitMeta]
   );
@@ -361,6 +411,8 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     refundAllPermUpgrades,
     buyCharacter,
     buyWeapon,
+    buyAuraSkin,
+    updateSettings,
     claimDailyChallenge,
     handleDailyProgress,
     claimAchievement,

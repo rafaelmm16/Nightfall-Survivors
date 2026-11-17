@@ -1,10 +1,30 @@
 import { Enemy, FloatingText, Particle, Pickup, Player, Projectile } from './entities';
-import { DifficultyId, MapId, PassiveId, PermUpgradeId, WeaponId } from './data';
+import { AchievementDef, CurseId, DifficultyId, MapId, PassiveId, PermUpgradeId, WeaponId } from './data';
 
 export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'paused' | 'gameover';
-export type GameMode = 'timed' | 'infinite';
+export type GameMode = 'timed' | 'infinite' | 'boss_rush' | 'hyper';
+export type AuraSkinId = 'default' | 'crimson' | 'gold' | 'spectral' | 'void';
+
+export interface GameSettings {
+  musicVol: number;
+  sfxVol: number;
+  showDamageNumbers: boolean;
+  screenShake: boolean;
+  reducedParticles: boolean;
+  auraSkin: AuraSkinId;
+}
+
+export const DEFAULT_SETTINGS: GameSettings = {
+  musicVol: 0.35,
+  sfxVol: 0.85,
+  showDamageNumbers: true,
+  screenShake: true,
+  reducedParticles: false,
+  auraSkin: 'default',
+};
 
 export const TIMED_MODE_DURATION = 600; // 10 minutos em segundos
+export const HYPER_MODE_DURATION = 300; // 5 minutos em segundos
 
 export interface ChestRewardItem {
   title: string;
@@ -32,6 +52,7 @@ export interface UpgradeChoice {
   nextLevel: number;
   isNew: boolean;
   isEvolution?: boolean;
+  fusionConsume?: WeaponId[];
   name: string;
   icon: string;
   desc: string;
@@ -57,11 +78,31 @@ export interface HudSnapshot {
   difficulty: DifficultyId;
   mode: GameMode;
   mapId?: MapId;
+  curses?: CurseId[];
   worldDestroyed?: boolean;
   activeChallenge?: InGameChallenge | null;
   dashCooldown?: number;
   furyTimer?: number;
   revivalsLeft?: number;
+  combo?: number;
+  nightEvent?: NightEvent | null;
+}
+
+export interface NightEvent {
+  kind: 'blood_moon' | 'swarm' | 'arcane_storm';
+  title: string;
+  icon: string;
+  timeLeft: number;
+  duration: number;
+}
+
+export interface Destructible {
+  id: string;
+  kind: 'urn' | 'crate';
+  x: number;
+  y: number;
+  radius: number;
+  hp: number;
 }
 
 export interface MapShrine {
@@ -88,7 +129,7 @@ export interface InGameChallenge {
   id: string;
   title: string;
   icon: string;
-  kind: 'kills' | 'survive' | 'boss' | 'gold' | 'no_hit';
+  kind: 'kills' | 'survive' | 'boss' | 'gold' | 'no_hit' | 'destructibles' | 'shrine';
   target: number;
   progress: number;
   timeLeft: number;
@@ -110,6 +151,9 @@ export interface AchievementProgress {
     totalBosses: number;
     totalEvos: number;
     maxElapsed: number;
+    maxCombo?: number;
+    maxLevel?: number;
+    curseSurvived?: number;
   };
 }
 
@@ -156,6 +200,8 @@ export interface MetaProgress {
   permUpgrades: Partial<Record<PermUpgradeId, number>>;
   unlockedChars: string[];
   unlockedWeapons: WeaponId[];
+  unlockedAuras?: AuraSkinId[];
+  settings?: Partial<GameSettings>;
   daily?: DailyProgress;
   achievements?: AchievementProgress;
 }
@@ -165,6 +211,10 @@ export interface EngineState {
   difficulty: DifficultyId;
   mode: GameMode;
   mapId?: MapId;
+  curses?: CurseId[];
+  settings?: GameSettings;
+  freezeTimer?: number;
+  maxCombo?: number;
   worldDestroyed?: boolean;
   godMode?: boolean;
   player: Player | null;
@@ -195,6 +245,11 @@ export interface EngineState {
   banishesLeft?: number;
   banishedIds?: string[];
   shrines?: MapShrine[];
+  destructibles?: Destructible[];
+  nightEvent?: NightEvent | null;
+  nextNightEventTime?: number;
+  comboCount?: number;
+  comboTimer?: number;
 }
 
 export function getUpgradeCost(baseCost: number, costStep: number, currentLvl: number): number {
@@ -205,5 +260,35 @@ export function formatTime(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export function getAchievementValue(ach: AchievementDef, meta: MetaProgress): number {
+  const stats = meta.achievements?.stats ?? {
+    totalKills: 0,
+    totalBosses: 0,
+    totalEvos: 0,
+    maxElapsed: 0,
+  };
+  switch (ach.kind) {
+    case 'totalKills':
+      return stats.totalKills;
+    case 'totalBosses':
+      return stats.totalBosses;
+    case 'totalEvos':
+      return stats.totalEvos;
+    case 'maxElapsed':
+      return stats.maxElapsed;
+    case 'maxCombo':
+      return stats.maxCombo ?? 0;
+    case 'unlockedWeapons':
+      return meta.unlockedWeapons.length;
+    case 'maxLevel':
+      return stats.maxLevel ?? 0;
+    case 'curseSurvived':
+      return stats.curseSurvived ?? 0;
+    case 'totalGold':
+    default:
+      return meta.totalGold;
+  }
 }
 

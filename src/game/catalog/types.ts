@@ -1,0 +1,235 @@
+export type WeaponId =
+  | 'whip'
+  | 'wand'
+  | 'orbs'
+  | 'axe'
+  | 'aura'
+  | 'lightning'
+  | 'dagger'
+  | 'fireball'
+  | 'hammer'
+  | 'scythe'
+  | 'frost'
+  | 'boomerang'
+  | 'poison'
+  | 'spear'
+  | 'meteor'
+  | 'crossbow'
+  | 'totem'
+  | 'thermo_orb'
+  | 'crimson_reap'
+  | 'soul_chain'
+  | 'mirror_blade'
+  | 'eclipse_nova';
+
+export type CurseId = 'frenzy' | 'glass' | 'no_heal';
+
+export type PassiveId =
+  | 'boots'
+  | 'heart'
+  | 'tome'
+  | 'magnet'
+  | 'gauntlet'
+  | 'armor'
+  | 'clover'
+  | 'crown'
+  | 'area'
+  | 'revival'
+  | 'dash'
+  | 'vampirism'
+  | 'rage_charm';
+
+export type EnemyId =
+  | 'bat'
+  | 'spider'
+  | 'skeleton'
+  | 'cultist'
+  | 'zombie'
+  | 'wraith'
+  | 'gargoyle'
+  | 'demon'
+  | 'werewolf'
+  | 'hellhound'
+  | 'lich_acolyte'
+  | 'bomber'
+  | 'summoner'
+  | 'banshee'
+  | 'knight'
+  | 'leech'
+  | 'boss_vampire'
+  | 'boss_necromancer'
+  | 'boss_golem'
+  | 'boss_dragon'
+  | 'boss_reaper'
+  | 'boss_hydra';
+
+export type DifficultyId = 'easy' | 'normal' | 'hard' | 'nightmare';
+export type MapId = 'graveyard' | 'volcano' | 'glacier' | 'swamp';
+export type PermUpgradeId =
+  | 'might'
+  | 'vitality'
+  | 'agility'
+  | 'haste'
+  | 'greedMagnet'
+  | 'recovery'
+  | 'armorPerm'
+  | 'wisdom'
+  | 'fortune';
+
+export interface DifficultyDef {
+  id: DifficultyId;
+  name: string;
+  icon: string;
+  color: string;
+  description: string;
+  enemyHpMult: number;
+  enemyDmgMult: number;
+  enemySpeedMult: number;
+  spawnRateMult: number;
+  goldMult: number;
+}
+
+export interface CharacterDef {
+  id: string;
+  name: string;
+  title: string;
+  icon: string;
+  color: string;
+  startWeapon: WeaponId;
+  bonusText: string;
+  unlockHint?: string;
+  unlockCost?: number;
+  stats: {
+    maxHp: number;
+    speed: number;
+    damageMult: number;
+    cooldownMult: number;
+    pickupRadius: number;
+    regen?: number;
+  };
+}
+
+export interface WeaponStats {
+  damage: number;
+  cooldown?: number;
+  range?: number;
+  bothSides?: boolean;
+  count?: number;
+  speed?: number;
+  pierce?: number;
+  radius?: number;
+  rotSpeed?: number;
+  interval?: number;
+  aoeRadius?: number;
+}
+
+export interface WeaponEvolutionDef {
+  name: string;
+  icon: string;
+  passive: PassiveId;
+  description: string;
+}
+
+export interface WeaponDef {
+  id: WeaponId;
+  name: string;
+  icon: string;
+  maxLevel: number;
+  description: string;
+  unlockHint?: string;
+  unlockCost?: number;
+  fusionOnly?: boolean;
+  evolution: WeaponEvolutionDef;
+  levelDesc: string[];
+  getStats: (lvl: number, evolved?: boolean) => WeaponStats;
+}
+
+export interface PassiveDef {
+  id: PassiveId;
+  name: string;
+  icon: string;
+  maxLevel: number;
+  description: string;
+}
+
+export interface EnemyTypeDef {
+  id: EnemyId;
+  name: string;
+  icon: string;
+  radius: number;
+  hp: number;
+  speed: number;
+  damage: number;
+  xp: number;
+  color: string;
+  eyeColor: string;
+  behavior: string;
+  description: string;
+  isBoss?: boolean;
+}
+
+export interface PermUpgradeDef {
+  id: PermUpgradeId;
+  name: string;
+  icon: string;
+  maxLevel: number;
+  baseCost: number;
+  costStep: number;
+  description: string;
+}
+
+export interface DailyChallengeDef {
+  id: string;
+  title: string;
+  icon: string;
+  kind: 'kills' | 'bosses' | 'gold' | 'elapsed' | 'level' | 'survive_sec';
+  target: number;
+  rewardGold: number;
+}
+
+export interface MapDef {
+  id: MapId;
+  name: string;
+  icon: string;
+  subtitle: string;
+  bgBase: string;
+  bgAlt: string;
+  gridColor: string;
+  accentColor: string;
+  goldMult: number;
+  xpMult: number;
+  enemyDmgMult: number;
+  enemySpeedMult: number;
+}
+
+export interface AchievementDef {
+  id: string;
+  title: string;
+  icon: string;
+  kind:
+    | 'totalKills'
+    | 'totalBosses'
+    | 'totalEvos'
+    | 'maxElapsed'
+    | 'totalGold'
+    | 'maxCombo'
+    | 'unlockedWeapons'
+    | 'maxLevel'
+    | 'curseSurvived';
+  target: number;
+  rewardGold: number;
+}
+
+export interface AuraSkinDef {
+  id: 'default' | 'crimson' | 'gold' | 'spectral' | 'void';
+  name: string;
+  color: string;
+  cost: number;
+}
+
+export interface CurseDef {
+  id: CurseId;
+  name: string;
+  icon: string;
+  description: string;
+}

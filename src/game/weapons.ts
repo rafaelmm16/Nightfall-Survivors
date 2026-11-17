@@ -28,7 +28,10 @@ export function updateWeapons(
 ): void {
   const p = eng.player;
   if (!p) return;
-  const cdMult = p.cooldownMult;
+  const rageLvl = p.passives.rage_charm || 0;
+  const comboBonus = rageLvl > 0 ? Math.min(0.45, (eng.comboCount ?? 0) * 0.002 * rageLvl) : 0;
+  const hyperCd = eng.mode === 'hyper' ? 0.8 : 1;
+  const cdMult = (p.cooldownMult * hyperCd) / (1 + comboBonus);
 
   for (const [id, wState] of Object.entries(p.weapons) as Array<
     [WeaponId, NonNullable<(typeof p.weapons)[WeaponId]>]
@@ -565,6 +568,164 @@ export function updateWeapons(
           const dist = Math.hypot(dx, dy) || 1;
           damageEnemy(e, stats.damage, 'totem', dx / dist, dy / dist, 240);
         }
+      }
+    } else if (id === 'thermo_orb') {
+      if (eng.enemies.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 4;
+      const speed = stats.speed ?? 470;
+      const aoeRadius = (stats.aoeRadius ?? 105) * p.areaMult;
+      for (let i = 0; i < count; i++) {
+        const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x);
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 14,
+            damage: stats.damage,
+            pierce: stats.pierce ?? 4,
+            life: 1.7,
+            color: i % 2 === 0 ? '#f97316' : '#38bdf8',
+            weaponId: 'thermo_orb',
+            aoeRadius,
+          })
+        );
+      }
+    } else if (id === 'crimson_reap') {
+      gameAudio.playShoot('whip');
+      const count = stats.count ?? 4;
+      const speed = stats.speed ?? 490;
+      const pierce = stats.pierce ?? 8;
+      const baseAngle = Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < count; i++) {
+        const angle = baseAngle + (Math.PI * 2 * i) / count;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 17,
+            damage: stats.damage,
+            pierce,
+            life: 1.4,
+            spin: 16,
+            color: '#fb7185',
+            weaponId: 'scythe',
+          })
+        );
+      }
+    } else if (id === 'soul_chain') {
+      const alive = eng.enemies.filter((e) => e.hp > 0);
+      if (alive.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const maxJumps = stats.count ?? 3;
+      const jumpRange = (stats.range ?? 155) * p.areaMult;
+      let current: Enemy | null = null;
+      let bestDist = Infinity;
+      for (const e of alive) {
+        const d = Math.hypot(e.x - p.x, e.y - p.y);
+        if (d < bestDist && d < 520) {
+          bestDist = d;
+          current = e;
+        }
+      }
+      if (!current) continue;
+      const hit = new Set<Enemy>();
+      for (let j = 0; j < maxJumps && current; j++) {
+        hit.add(current);
+        damageEnemy(current, stats.damage, 'soul_chain', 0, 0, 40);
+        spawnParticles(current.x, current.y, wState.evolved ? '#e0f2fe' : '#38bdf8', 5, 110);
+        eng.visualEffects.push({
+          kind: 'lightning',
+          x: current.x,
+          y: current.y,
+          evolved: wState.evolved,
+          life: 0.16,
+          maxLife: 0.16,
+        });
+        let nextTarget: Enemy | null = null;
+        let nextDist = jumpRange;
+        for (const cand of alive) {
+          if (hit.has(cand) || cand.hp <= 0) continue;
+          const d = Math.hypot(cand.x - current.x, cand.y - current.y);
+          if (d <= nextDist) {
+            nextDist = d;
+            nextTarget = cand;
+          }
+        }
+        current = nextTarget;
+      }
+    } else if (id === 'mirror_blade') {
+      const alive = eng.enemies.filter((e) => e.hp > 0);
+      if (alive.length === 0) continue;
+      gameAudio.playShoot('wand');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 450;
+      const pierce = stats.pierce ?? 1;
+      for (let i = 0; i < count; i++) {
+        const target = alive[i % alive.length];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x) + (Math.random() - 0.5) * 0.25;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 11 : 8,
+            damage: stats.damage,
+            pierce,
+            life: 2.0,
+            color: wState.evolved ? '#fde047' : '#c084fc',
+            weaponId: 'mirror_blade',
+            homing: true,
+          })
+        );
+      }
+    } else if (id === 'eclipse_nova') {
+      gameAudio.playShoot('lightning');
+      const aoeRadius = (stats.aoeRadius ?? 145) * p.areaMult;
+      const count = stats.count ?? 3;
+      eng.visualEffects.push({
+        kind: 'explosion',
+        x: p.x,
+        y: p.y,
+        radius: aoeRadius,
+        evolved: true,
+        life: 0.35,
+        maxLife: 0.35,
+      });
+      spawnParticles(p.x, p.y, '#fde047', 12, 180);
+      for (const e of eng.enemies) {
+        if (e.hp <= 0) continue;
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= aoeRadius + e.radius) {
+          const len = d || 1;
+          damageEnemy(e, stats.damage, 'eclipse_nova', -dx / len, -dy / len, 90);
+        }
+      }
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + eng.elapsed;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(a) * 320,
+            vy: Math.sin(a) * 320,
+            radius: 14,
+            damage: Math.round(stats.damage * 0.7),
+            pierce: 6,
+            life: 1.1,
+            color: '#a855f7',
+            weaponId: 'eclipse_nova',
+            aoeRadius: 70 * p.areaMult,
+          })
+        );
       }
     }
   }

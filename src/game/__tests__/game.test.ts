@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ACHIEVEMENTS,
   CHARACTERS,
+  CURSES,
   DEFAULT_UNLOCKED_WEAPONS,
   getDailyChallengesForDate,
   getWeaponStats,
   WEAPONS,
 } from '../data';
-import { buildUpgradePool, createInitialEngineState } from '../engine';
+import { buildChestReward, buildUpgradePool, createInitialEngineState } from '../engine';
 import { applyPlayerHazardDamage } from '../engineHelpers';
 import { Player } from '../entities';
-import { importSaveData } from '../storage';
+import { getDefaultMeta, importSaveData } from '../storage';
+import { getAchievementValue } from '../types';
 
 describe('Survivor Game Core Logic', () => {
   it('scales weapon stats beyond max level in infinite mode', () => {
@@ -94,5 +97,69 @@ describe('Survivor Game Core Logic', () => {
     expect(player.revivalsUsed).toBe(1);
     expect(player.hp).toBe(Math.round(player.maxHp * 0.5));
     expect(player.invulnTimer).toBeGreaterThan(0);
+  });
+
+  it('offers secret fusion thermo_orb when fireball and frost are both evolved', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.weapons.fireball = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.frost = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    eng.player = player;
+
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    const fusion = pool.find((c) => c.id === 'thermo_orb');
+    expect(fusion).toBeDefined();
+    expect(fusion?.fusionConsume).toEqual(['fireball', 'frost']);
+  });
+
+  it('offers secret fusions crimson_reap and eclipse_nova when prerequisites are evolved', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.weapons.whip = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.scythe = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.totem = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.lightning = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    eng.player = player;
+
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    const crimson = pool.find((c) => c.id === 'crimson_reap');
+    const eclipse = pool.find((c) => c.id === 'eclipse_nova');
+    expect(crimson?.fusionConsume).toEqual(['whip', 'scythe']);
+    expect(eclipse?.fusionConsume).toEqual(['totem', 'lightning']);
+  });
+
+  it('builds a chest reward with gold, heal, and valid items', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.player = new Player(CHARACTERS[0], {});
+    const reward = buildChestReward(eng, DEFAULT_UNLOCKED_WEAPONS, 1);
+    expect(reward.gold).toBeGreaterThanOrEqual(50);
+    expect(reward.heal).toBe(40);
+    expect(reward.items.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('computes achievement progress via getAchievementValue', () => {
+    const meta = getDefaultMeta();
+    meta.totalGold = 500;
+    meta.achievements = {
+      claimed: [],
+      stats: { totalKills: 300, totalBosses: 2, totalEvos: 1, maxElapsed: 120, maxCombo: 210 },
+    };
+    const comboAch = ACHIEVEMENTS.find((a) => a.id === 'ach_combo_200')!;
+    const goldAch = ACHIEVEMENTS.find((a) => a.id === 'ach_gold_1000')!;
+    expect(getAchievementValue(comboAch, meta)).toBe(210);
+    expect(getAchievementValue(goldAch, meta)).toBe(500);
+  });
+
+  it('scales xpToNext steeply on level up and stores selected curses', () => {
+    const player = new Player(CHARACTERS[0], {});
+    const initialXpReq = player.xpToNext;
+    player.gainXp(initialXpReq);
+    expect(player.level).toBe(2);
+    expect(player.xpToNext).toBeGreaterThan(initialXpReq);
+
+    const eng = createInitialEngineState('normal', 'hyper', 'swamp', [CURSES[0].id, CURSES[2].id]);
+    expect(eng.curses).toEqual(['frenzy', 'no_heal']);
+    expect(eng.mode).toBe('hyper');
+    expect(eng.mapId).toBe('swamp');
   });
 });

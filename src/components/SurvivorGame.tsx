@@ -2,8 +2,8 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { gameAudio } from '@/game/audio';
-import { CHARACTERS, DifficultyId, MapId, MAPS, PASSIVES, PassiveId, WEAPONS, WeaponId } from '@/game/data';
-import { Enemy, Pickup, Player } from '@/game/entities';
+import { CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
+import { Enemy, Player } from '@/game/entities';
 import {
   buildUpgradePool,
   createInitialEngineState,
@@ -16,6 +16,7 @@ import { renderGame } from '@/game/renderer';
 import { getTodayKey } from '@/game/storage';
 import {
   ChestReward,
+  DEFAULT_SETTINGS,
   EngineState,
   GameMode,
   GameState,
@@ -23,6 +24,7 @@ import {
   UpgradeChoice,
 } from '@/game/types';
 import { useMetaProgress } from '@/hooks/useMetaProgress';
+import { DevHudPanel } from './DevHudPanel';
 import { Hud } from './Hud';
 import { MainMenu } from './MainMenu';
 import { ChestModal, GameOverModal, LevelUpModal, PauseModal } from './Modals';
@@ -34,6 +36,7 @@ export default function SurvivorGame() {
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyId>('normal');
   const [selectedMode, setSelectedMode] = useState<GameMode>('timed');
   const [selectedMapId, setSelectedMapId] = useState<MapId>('graveyard');
+  const [selectedCurses, setSelectedCurses] = useState<CurseId[]>([]);
   const [rerollsLeft, setRerollsLeft] = useState(3);
   const [banishesLeft, setBanishesLeft] = useState(2);
   const {
@@ -48,6 +51,8 @@ export default function SurvivorGame() {
     refundAllPermUpgrades,
     buyCharacter,
     buyWeapon,
+    buyAuraSkin,
+    updateSettings,
     claimDailyChallenge,
     handleDailyProgress,
     claimAchievement,
@@ -139,7 +144,15 @@ export default function SurvivorGame() {
       dashCooldown: p.dashCooldown,
       furyTimer: p.furyBuffTimer,
       revivalsLeft: Math.max(0, (p.passives.revival || 0) - p.revivalsUsed),
+      combo: eng.comboCount ?? 0,
+      nightEvent: eng.nightEvent ? { ...eng.nightEvent } : null,
     });
+  }, []);
+
+  const toggleCurse = useCallback((id: CurseId) => {
+    setSelectedCurses((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
+    );
   }, []);
 
   const startGame = useCallback(
@@ -147,10 +160,17 @@ export default function SurvivorGame() {
       gameAudio.init();
       gameAudio.startMusic();
       const charDef = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
-      const fresh = createInitialEngineState(diffId, modeId, mapId);
+      const fresh = createInitialEngineState(diffId, modeId, mapId, selectedCurses);
       fresh.state = 'playing';
       fresh.godMode = godMode;
+      fresh.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings };
       fresh.player = new Player(charDef, metaRef.current.permUpgrades);
+      if (selectedCurses.includes('glass')) {
+        fresh.player.baseMaxHp = Math.max(1, Math.round(fresh.player.baseMaxHp * 0.65));
+        fresh.player.maxHp = fresh.player.baseMaxHp;
+        fresh.player.hp = fresh.player.maxHp;
+        fresh.player.baseDamageMult *= 1.45;
+      }
       engRef.current = fresh;
       setRerollsLeft(fresh.rerollsLeft ?? 3);
       setBanishesLeft(fresh.banishesLeft ?? 2);
@@ -167,7 +187,7 @@ export default function SurvivorGame() {
       setGameState('playing');
       syncHud(null);
     },
-    [clearInputs, godMode, selectedMapId, syncHud]
+    [clearInputs, godMode, selectedCurses, selectedMapId, syncHud]
   );
 
   const togglePause = useCallback(() => {
@@ -201,7 +221,15 @@ export default function SurvivorGame() {
 
       if (choice.kind === 'weapon') {
         const wId = choice.id as WeaponId;
-        if (choice.isEvolution) {
+        if (choice.fusionConsume) {
+          for (const oldId of choice.fusionConsume) {
+            delete p.weapons[oldId];
+          }
+          p.addWeapon(wId, true);
+          p.evolveWeapon(wId);
+          gameAudio.playChest();
+          incrementTotalEvos();
+        } else if (choice.isEvolution) {
           p.evolveWeapon(wId);
           gameAudio.playChest();
           incrementTotalEvos();
@@ -211,6 +239,25 @@ export default function SurvivorGame() {
       } else {
         p.addPassive(choice.id as HudSnapshot['passives'][number]['id'], eng.mode === 'infinite');
       }
+
+      for (const e of eng.enemies) {
+        if (e.hp <= 0) continue;
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0 && d < 160) {
+          e.knockX += (dx / d) * 360;
+          e.knockY += (dy / d) * 360;
+        }
+      }
+      eng.visualEffects.push({
+        kind: 'explosion',
+        x: p.x,
+        y: p.y,
+        radius: 150,
+        life: 0.3,
+        maxLife: 0.3,
+      });
 
       eng.state = 'playing';
       clearInputs();
@@ -263,58 +310,6 @@ export default function SurvivorGame() {
     triggerDash(engRef.current);
   }, []);
 
-  const devLevelUp = useCallback(() => {
-    const eng = engRef.current;
-    const p = eng.player;
-    if (!p || eng.state !== 'playing') return;
-    const pool = buildUpgradePool(eng, metaRef.current.unlockedWeapons);
-    if (pool.length === 0) return;
-    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
-    eng.upgradeChoices = shuffled;
-    eng.state = 'levelup';
-    clearInputs();
-    setUpgradeChoices(shuffled);
-    setGameState('levelup');
-  }, [clearInputs]);
-
-  const devEvolveAll = useCallback(() => {
-    const eng = engRef.current;
-    const p = eng.player;
-    if (!p) return;
-    for (const id of Object.keys(p.weapons) as WeaponId[]) {
-      p.evolveWeapon(id);
-    }
-    gameAudio.playChest();
-    syncHud(null);
-  }, [syncHud]);
-
-  const devGrantAllWeapons = useCallback(() => {
-    const eng = engRef.current;
-    const p = eng.player;
-    if (!p) return;
-    for (const id of Object.keys(WEAPONS) as WeaponId[]) {
-      if (!p.weapons[id]) {
-        p.addWeapon(id, true);
-      }
-      p.evolveWeapon(id);
-    }
-    gameAudio.playChest();
-    syncHud(null);
-  }, [syncHud]);
-
-  const devGrantAllPassives = useCallback(() => {
-    const eng = engRef.current;
-    const p = eng.player;
-    if (!p) return;
-    for (const [id, def] of Object.entries(PASSIVES) as Array<[PassiveId, (typeof PASSIVES)[PassiveId]]>) {
-      p.passives[id] = Math.max(p.passives[id] || 0, def.maxLevel);
-    }
-    p.recalcMaxHp(true);
-    p.hp = p.maxHp;
-    gameAudio.playLevelUp();
-    syncHud(null);
-  }, [syncHud]);
-
   const collectChestModal = useCallback(() => {
     const eng = engRef.current;
     const p = eng.player;
@@ -349,105 +344,6 @@ export default function SurvivorGame() {
     setGameState('playing');
     syncHud(null);
   }, [clearInputs, syncHud]);
-
-  const devSpawnBoss = useCallback(() => {
-    const eng = engRef.current;
-    if (!eng.player) return;
-    eng.bossCount++;
-    const bossOrder = [
-      'boss_vampire',
-      'boss_necromancer',
-      'boss_golem',
-      'boss_dragon',
-      'boss_reaper',
-      'boss_hydra',
-    ] as const;
-    const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
-    const boss = spawnEnemy(eng, window.innerWidth, window.innerHeight, bossType);
-    eng.bannerText = `🛠️ DEV: ${boss.type.name}`;
-    eng.bannerTimer = 2.0;
-    syncHud(boss);
-  }, [syncHud]);
-
-  const devSpawnMiniBoss = useCallback(() => {
-    const eng = engRef.current;
-    if (!eng.player) return;
-    const mb = spawnEnemy(eng, window.innerWidth, window.innerHeight, 'werewolf');
-    mb.isMiniBoss = true;
-    mb.maxHp = Math.round(mb.maxHp * 4.5);
-    mb.hp = mb.maxHp;
-    mb.damage = Math.round(mb.damage * 1.35);
-    mb.radius = Math.round(mb.radius * 1.32);
-    mb.xp *= 4;
-    eng.bannerText = `🛠️ DEV MINICHEFE: ${mb.type.name}`;
-    eng.bannerTimer = 2.0;
-    syncHud(null);
-  }, [syncHud]);
-
-  const devTriggerChallenge = useCallback(() => {
-    const eng = engRef.current;
-    eng.activeChallenge = null;
-    eng.challengeCooldown = 0;
-  }, []);
-
-  const devSpawnShrine = useCallback(() => {
-    const eng = engRef.current;
-    const p = eng.player;
-    if (!p) return;
-    const kinds: Array<'fury' | 'heal' | 'gold'> = ['fury', 'heal', 'gold'];
-    const kind = kinds[Math.floor(Math.random() * kinds.length)];
-    eng.shrines = eng.shrines || [];
-    eng.shrines.push({
-      id: `dev_shrine_${Date.now()}`,
-      kind,
-      x: p.x - 85,
-      y: p.y,
-      radius: 52,
-      progress: 0,
-      duration: 2.5,
-    });
-  }, []);
-
-  const devKillAllEnemies = useCallback(() => {
-    const eng = engRef.current;
-    for (const e of eng.enemies) {
-      e.hp = 0;
-    }
-    eng.enemies = [];
-    syncHud(null);
-  }, [syncHud]);
-
-  const devCycleSpeed = useCallback(() => {
-    setTimeScale((prev) => (prev === 1 ? 2 : prev === 2 ? 3 : 1));
-  }, []);
-
-  const devSpawnChest = useCallback(() => {
-    const eng = engRef.current;
-    const p = eng.player;
-    if (!p) return;
-    eng.pickups.push(new Pickup(p.x + 70, p.y, 'chest', 1));
-  }, []);
-
-  const devAdvanceWave = useCallback(() => {
-    const eng = engRef.current;
-    eng.elapsed += 30;
-    syncHud(null);
-  }, [syncHud]);
-
-  const devHealFull = useCallback(() => {
-    const eng = engRef.current;
-    if (!eng.player) return;
-    eng.player.hp = eng.player.maxHp;
-    syncHud(null);
-  }, [syncHud]);
-
-  const devToggleGodMode = useCallback(() => {
-    setGodMode((prev) => {
-      const next = !prev;
-      engRef.current.godMode = next;
-      return next;
-    });
-  }, []);
 
   useEffect(() => {
     setIsTouch(
@@ -586,15 +482,21 @@ export default function SurvivorGame() {
             const engNow = engRef.current;
             const charName = engNow.player?.charDef.name || 'Caçador';
             const mapName = MAPS.find((m) => m.id === engNow.mapId)?.name || 'Cemitério';
-            recordRunEnd({
-              date: getTodayKey(),
-              charName,
-              mapName,
-              elapsed,
-              kills,
-              level,
-              gold,
-            });
+            recordRunEnd(
+              {
+                date: getTodayKey(),
+                charName,
+                mapName,
+                elapsed,
+                kills,
+                level,
+                gold,
+              },
+              {
+                maxCombo: engNow.maxCombo,
+                hasCurse: (engNow.curses?.length ?? 0) > 0,
+              },
+            );
             syncHud(null);
             setGameState('gameover');
           },
@@ -659,11 +561,19 @@ export default function SurvivorGame() {
           onSelectMap={setSelectedMapId}
           meta={meta}
           highScore={highScore}
+          runHistory={runHistory}
+          selectedCurses={selectedCurses}
+          onToggleCurse={toggleCurse}
           onStartGame={() => startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId)}
           onBuyUpgrade={buyPermUpgrade}
           onRefundAll={refundAllPermUpgrades}
           onBuyCharacter={buyCharacter}
           onBuyWeapon={buyWeapon}
+          onBuyAuraSkin={buyAuraSkin}
+          onUpdateSettings={(patch) => {
+            updateSettings(patch);
+            engRef.current.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings, ...patch };
+          }}
           onClaimDaily={claimDailyChallenge}
           onClaimAchievement={claimAchievement}
           onExportSave={handleExportSave}
@@ -677,56 +587,21 @@ export default function SurvivorGame() {
       )}
 
       {devMode && gameState === 'playing' && (
-        <div className="dev-hud-panel">
-          <span className="dev-tag">
-            🛠️ DEV • E:{engRef.current.enemies.length} P:{engRef.current.projectiles.length}
-          </span>
-          <button type="button" className="dev-btn" onClick={devLevelUp}>
-            ⬆️ +1 Nível
-          </button>
-          <button type="button" className="dev-btn" onClick={devEvolveAll}>
-            ⚡ Evoluir
-          </button>
-          <button type="button" className="dev-btn" onClick={devGrantAllWeapons}>
-            🗡️ Armas
-          </button>
-          <button type="button" className="dev-btn" onClick={devGrantAllPassives}>
-            🔮 Passivos
-          </button>
-          <button type="button" className="dev-btn" onClick={devSpawnBoss}>
-            👹 Chefe
-          </button>
-          <button type="button" className="dev-btn" onClick={devSpawnMiniBoss}>
-            ⚔️ Minichefe
-          </button>
-          <button type="button" className="dev-btn" onClick={devSpawnChest}>
-            📦 Baú
-          </button>
-          <button type="button" className="dev-btn" onClick={devTriggerChallenge}>
-            🎯 Missão
-          </button>
-          <button type="button" className="dev-btn" onClick={devSpawnShrine}>
-            🔥 Altar
-          </button>
-          <button type="button" className="dev-btn" onClick={devAdvanceWave}>
-            ⏩ +30s
-          </button>
-          <button type="button" className="dev-btn" onClick={devHealFull}>
-            ❤️ Curar
-          </button>
-          <button type="button" className="dev-btn" onClick={devKillAllEnemies}>
-            💀 Limpar
-          </button>
-          <button type="button" className={`dev-btn ${timeScale > 1 ? 'active' : ''}`} onClick={devCycleSpeed}>
-            ⏱️ {timeScale}x
-          </button>
-          <button type="button" className={`dev-btn ${godMode ? 'active' : ''}`} onClick={devToggleGodMode}>
-            🛡️ God: {godMode ? 'ON' : 'OFF'}
-          </button>
-          <button type="button" className="dev-btn danger" onClick={toggleDevMode}>
-            ✖
-          </button>
-        </div>
+        <DevHudPanel
+          engRef={engRef}
+          unlockedWeapons={metaRef.current.unlockedWeapons}
+          timeScale={timeScale}
+          godMode={godMode}
+          onSetTimeScale={setTimeScale}
+          onSetGodMode={setGodMode}
+          onOpenLevelUp={(choices) => {
+            setUpgradeChoices(choices);
+            setGameState('levelup');
+          }}
+          onSyncHud={syncHud}
+          onClearInputs={clearInputs}
+          onClose={toggleDevMode}
+        />
       )}
 
       {gameState === 'levelup' && (
@@ -745,7 +620,18 @@ export default function SurvivorGame() {
         <ChestModal reward={chestReward} onCollect={collectChestModal} onSkip={skipChestModal} />
       )}
 
-      {gameState === 'paused' && <PauseModal hud={hud} onResume={togglePause} onQuit={backToMenu} />}
+      {gameState === 'paused' && (
+        <PauseModal
+          hud={hud}
+          settings={{ ...DEFAULT_SETTINGS, ...meta.settings }}
+          onUpdateSettings={(patch) => {
+            updateSettings(patch);
+            engRef.current.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings, ...patch };
+          }}
+          onResume={togglePause}
+          onQuit={backToMenu}
+        />
+      )}
 
       {gameState === 'gameover' && (
         <GameOverModal

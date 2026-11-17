@@ -1,4 +1,4 @@
-import { WEAPONS } from './data';
+import { AURA_SKINS, WEAPONS } from './data';
 import { drawPixelSpriteToCanvas, PixelSpriteDef } from './gameIconsData';
 import { getPickupSprite } from './sprites';
 import { EngineState } from './types';
@@ -538,6 +538,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.fillRect(0, 0, viewW, viewH);
   }
 
+  if (eng.nightEvent?.kind === 'blood_moon') {
+    ctx.fillStyle = 'rgba(153, 27, 27, 0.16)';
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+
   if (p.weapons.aura) {
     const aState = p.weapons.aura;
     const aStats = WEAPONS.aura.getStats(aState.level, aState.evolved);
@@ -606,6 +611,39 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       ctx.fillText(label, sx, sy - sh.radius - 8);
       ctx.restore();
     }
+  }
+
+  for (const d of eng.destructibles || []) {
+    if (d.x < minX - 24 || d.x > maxX + 24 || d.y < minY - 24 || d.y > maxY + 24) continue;
+    const dx = d.x - camX;
+    const dy = d.y - camY;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(dx, dy + 12, 12, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (d.kind === 'urn') {
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(dx - 5, dy - 13, 10, 4);
+    } else {
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(dx - 11, dy - 11, 22, 22);
+      ctx.strokeRect(dx - 11, dy - 11, 22, 22);
+      ctx.beginPath();
+      ctx.moveTo(dx - 11, dy - 11);
+      ctx.lineTo(dx + 11, dy + 11);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   for (const pk of eng.pickups) {
@@ -738,7 +776,29 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
 
   for (const e of eng.enemies) {
     if (e.x >= minX && e.x <= maxX && e.y >= minY && e.y <= maxY) {
+      if (e.isMiniBoss && e.affix) {
+        const affixColor =
+          e.affix === 'swift' ? '#38bdf8' : e.affix === 'vampiric' ? '#f43f5e' : '#f97316';
+        ctx.save();
+        ctx.strokeStyle = affixColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(e.x - camX, e.y - camY, e.radius + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       e.draw(ctx, camX, camY, eng.elapsed);
+      if ((eng.freezeTimer ?? 0) > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(e.x - camX, e.y - camY, e.radius + 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
   for (const proj of eng.projectiles) {
@@ -816,6 +876,20 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     }
   }
 
+  const auraId = eng.settings?.auraSkin;
+  if (auraId && auraId !== 'default') {
+    const skin = AURA_SKINS.find((s) => s.id === auraId);
+    if (skin) {
+      ctx.save();
+      ctx.strokeStyle = skin.color;
+      ctx.globalAlpha = 0.65 + Math.sin(eng.elapsed * 5) * 0.2;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(p.x - camX, p.y - camY + 3, 24 + Math.sin(eng.elapsed * 4) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
   p.draw(ctx, camX, camY, eng.elapsed);
 
   if (p.weapons.orbs) {

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { ACHIEVEMENTS, DailyChallengeDef } from '@/game/data';
-import { DailyProgress, MetaProgress } from '@/game/types';
+import { DailyProgress, getAchievementValue, MetaProgress } from '@/game/types';
 
 interface DailyTabProps {
   todayKey: string;
@@ -79,17 +79,7 @@ export function DailyTab({
       </div>
       <div className="nf-daily-list">
         {ACHIEVEMENTS.map((ach) => {
-          const stats = meta.achievements?.stats ?? { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 };
-          const rawVal =
-            ach.kind === 'totalKills'
-              ? stats.totalKills
-              : ach.kind === 'totalBosses'
-                ? stats.totalBosses
-                : ach.kind === 'totalEvos'
-                  ? stats.totalEvos
-                  : ach.kind === 'maxElapsed'
-                    ? stats.maxElapsed
-                    : meta.totalGold;
+          const rawVal = getAchievementValue(ach, meta);
           const prog = Math.min(ach.target, Math.floor(rawVal));
           const done = prog >= ach.target;
           const claimed = (meta.achievements?.claimed ?? []).includes(ach.id);

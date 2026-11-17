@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CHARACTERS, PERM_UPGRADES, PermUpgradeId, WEAPONS, WeaponId } from '@/game/data';
-import { getUpgradeCost, MetaProgress } from '@/game/types';
+import { AURA_SKINS, CHARACTERS, PERM_UPGRADES, PermUpgradeId, WEAPONS, WeaponId } from '@/game/data';
+import { AuraSkinId, getUpgradeCost, MetaProgress } from '@/game/types';
 import { GameIcon } from '../GameIcon';
 
 interface ShopTabProps {
@@ -11,6 +11,7 @@ interface ShopTabProps {
   onRefundAll: () => void;
   onBuyCharacter: (id: string) => void;
   onBuyWeapon: (id: WeaponId) => void;
+  onBuyAuraSkin?: (id: AuraSkinId) => void;
 }
 
 export function ShopTab({
@@ -19,6 +20,7 @@ export function ShopTab({
   onRefundAll,
   onBuyCharacter,
   onBuyWeapon,
+  onBuyAuraSkin,
 }: ShopTabProps) {
   const [shopSection, setShopSection] = useState<'blessings' | 'unlocks'>('blessings');
 
@@ -156,6 +158,42 @@ export function ShopTab({
                 );
               })}
           </div>
+
+          {onBuyAuraSkin && (
+            <>
+              <div className="nf-shop-section-title">Auras & Personalização</div>
+              <div className="shop-grid">
+                {AURA_SKINS.map((skin) => {
+                  const unlocked = (meta.unlockedAuras ?? ['default']).includes(skin.id);
+                  const equipped = (meta.settings?.auraSkin ?? 'default') === skin.id;
+                  const canBuy = !unlocked && meta.totalGold >= skin.cost;
+                  return (
+                    <div key={skin.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
+                      <div className="shop-card-top">
+                        <div
+                          className="mm-shop-icon-box"
+                          style={{ borderColor: skin.color, boxShadow: `0 0 12px ${skin.color}44` }}
+                        >
+                          <span style={{ color: skin.color, fontSize: 20 }}>✦</span>
+                        </div>
+                        <span className="mm-role-tag">{equipped ? 'Equipada' : unlocked ? 'Desbloqueada' : 'Visual'}</span>
+                      </div>
+                      <div className="shop-name">{skin.name}</div>
+                      <div className="shop-desc">Aura luminosa ao redor do seu caçador durante a partida.</div>
+                      <button
+                        type="button"
+                        className={`shop-buy-btn ${canBuy || (unlocked && !equipped) ? 'can-buy' : ''}`}
+                        disabled={equipped || (!unlocked && !canBuy)}
+                        onClick={() => onBuyAuraSkin(skin.id)}
+                      >
+                        {equipped ? '✓ EQUIPADA' : unlocked ? 'EQUIPAR' : `DESBLOQUEAR • 🪙 ${skin.cost}`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </>
       )}
     </div>

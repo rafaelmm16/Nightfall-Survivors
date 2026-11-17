@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { gameAudio } from '@/game/audio';
 import { DIFFICULTIES, PASSIVES, PassiveId, WEAPONS, WeaponId } from '@/game/data';
-import { ChestReward, formatTime, HudSnapshot, RunHistoryEntry, UpgradeChoice } from '@/game/types';
+import { ChestReward, DEFAULT_SETTINGS, formatTime, GameSettings, HudSnapshot, RunHistoryEntry, UpgradeChoice } from '@/game/types';
 import { GameIcon } from './GameIcon';
 
 export function LevelUpModal({
@@ -234,16 +234,20 @@ export function LevelUpModal({
 
 export function PauseModal({
   hud,
+  settings = DEFAULT_SETTINGS,
+  onUpdateSettings,
   onResume,
   onQuit,
 }: {
   hud: HudSnapshot;
+  settings?: GameSettings;
+  onUpdateSettings?: (patch: Partial<GameSettings>) => void;
   onResume: () => void;
   onQuit: () => void;
 }) {
   const diff = DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1];
-  const [sfxVol, setSfxVol] = useState(Math.round(gameAudio.sfxVolume * 100));
-  const [musicVol, setMusicVol] = useState(Math.round(gameAudio.musicVolume * 100));
+  const [sfxVol, setSfxVol] = useState(Math.round(settings.sfxVol * 100));
+  const [musicVol, setMusicVol] = useState(Math.round(settings.musicVol * 100));
   return (
     <div className="overlay">
       <div className="panel pause-panel">
@@ -297,6 +301,7 @@ export function PauseModal({
                 const v = Number(e.target.value);
                 setSfxVol(v);
                 gameAudio.setSfxVolume(v / 100);
+                onUpdateSettings?.({ sfxVol: v / 100 });
               }}
             />
           </label>
@@ -311,10 +316,39 @@ export function PauseModal({
                 const v = Number(e.target.value);
                 setMusicVol(v);
                 gameAudio.setMusicVolume(v / 100);
+                onUpdateSettings?.({ musicVol: v / 100 });
               }}
             />
           </label>
         </div>
+        {onUpdateSettings && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center', marginBottom: 14, fontSize: 12, color: '#cbd5e1' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={settings.showDamageNumbers}
+                onChange={(e) => onUpdateSettings({ showDamageNumbers: e.target.checked })}
+              />
+              <span>Números de Dano</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={settings.screenShake}
+                onChange={(e) => onUpdateSettings({ screenShake: e.target.checked })}
+              />
+              <span>Tremor de Tela</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={settings.reducedParticles}
+                onChange={(e) => onUpdateSettings({ reducedParticles: e.target.checked })}
+              />
+              <span>Partículas Reduzidas</span>
+            </label>
+          </div>
+        )}
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={onResume}>
             CONTINUAR

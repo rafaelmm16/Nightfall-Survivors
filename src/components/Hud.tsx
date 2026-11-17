@@ -253,6 +253,16 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
         </div>
 
         <div id="stats-panel">
+          {(hud.combo ?? 0) >= 10 && (
+            <div className="stat-pill" style={{ borderColor: '#f59e0b', color: '#fde047' }} title="Combo de Abates">
+              🔥 {hud.combo}x
+            </div>
+          )}
+          {hud.nightEvent && (
+            <div className="stat-pill" style={{ borderColor: '#ef4444', color: '#fca5a5' }} title={hud.nightEvent.title}>
+              {hud.nightEvent.icon} {Math.ceil(hud.nightEvent.timeLeft)}s
+            </div>
+          )}
           {(hud.revivalsLeft ?? 0) > 0 && (
             <div className="stat-pill" style={{ borderColor: '#f43f5e', color: '#fda4af' }} title="Ressurreições restantes">
               🔥 x{hud.revivalsLeft}

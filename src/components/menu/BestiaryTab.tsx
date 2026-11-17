@@ -1,10 +1,19 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { DifficultyDef, ENEMY_TYPES } from '@/game/data';
 import { GameIcon } from '../GameIcon';
 
 export function BestiaryTab({ activeDiff }: { activeDiff: DifficultyDef }) {
+  const [filter, setFilter] = useState<'all' | 'common' | 'boss'>('all');
+
+  const enemies = Object.values(ENEMY_TYPES);
+  const filteredEnemies = enemies.filter((e) => {
+    if (filter === 'common') return !e.isBoss;
+    if (filter === 'boss') return Boolean(e.isBoss);
+    return true;
+  });
+
   return (
     <div className="mm-panel-scroll">
       <div className="mm-panel-header">
@@ -16,9 +25,32 @@ export function BestiaryTab({ activeDiff }: { activeDiff: DifficultyDef }) {
             <strong>{activeDiff.name}</strong>).
           </p>
         </div>
+        <div className="mm-filter-bar">
+          <button
+            type="button"
+            className={`mm-filter-pill ${filter === 'all' ? 'active' : ''}`}
+            onClick={() => setFilter('all')}
+          >
+            Todos ({enemies.length})
+          </button>
+          <button
+            type="button"
+            className={`mm-filter-pill ${filter === 'common' ? 'active' : ''}`}
+            onClick={() => setFilter('common')}
+          >
+            Comuns
+          </button>
+          <button
+            type="button"
+            className={`mm-filter-pill ${filter === 'boss' ? 'active' : ''}`}
+            onClick={() => setFilter('boss')}
+          >
+            Chefes
+          </button>
+        </div>
       </div>
       <div className="bestiary-grid">
-        {Object.values(ENEMY_TYPES).map((e) => {
+        {filteredEnemies.map((e) => {
           const effEnemyHp = Math.round(e.hp * activeDiff.enemyHpMult);
           const effEnemyDmg = Math.round(e.damage * activeDiff.enemyDmgMult);
           const effEnemySpd = Math.round(e.speed * activeDiff.enemySpeedMult);

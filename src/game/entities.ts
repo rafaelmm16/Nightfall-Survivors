@@ -174,7 +174,7 @@ export class Player {
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level++;
-      this.xpToNext = Math.floor(8 + this.level * 5 + Math.pow(this.level, 1.35) * 1.6);
+      this.xpToNext = Math.floor(10 + this.level * 9 + Math.pow(this.level, 1.55) * 3.4);
       leveled = true;
     }
     return leveled;
@@ -246,6 +246,7 @@ export class Enemy {
   public xp: number;
   public isBoss: boolean;
   public isMiniBoss = false;
+  public affix?: 'swift' | 'vampiric' | 'explosive';
   public attackCooldown = 3.5;
 
   public hitFlash = 0;
@@ -368,6 +369,7 @@ export class Projectile {
   public spin: number;
   public aoeRadius: number;
   public angle = 0;
+  public homing = false;
   public hitSet = new Set<Enemy>();
 
   constructor(opts: {
@@ -387,6 +389,7 @@ export class Projectile {
     spin?: number;
     aoeRadius?: number;
     angle?: number;
+    homing?: boolean;
   }) {
     this.x = opts.x;
     this.y = opts.y;
@@ -404,6 +407,7 @@ export class Projectile {
     this.spin = opts.spin ?? 0;
     this.aoeRadius = opts.aoeRadius ?? 0;
     this.angle = opts.angle ?? 0;
+    this.homing = opts.homing ?? false;
   }
 
   update(dt: number): void {
@@ -428,6 +432,32 @@ export class Projectile {
     ctx.beginPath();
     ctx.arc(0, 0, this.radius * 1.35, 0, Math.PI * 2);
     ctx.fill();
+
+    if (this.weaponId === 'wand') {
+      ctx.rotate(flightAngle);
+      // Outer arcane glow
+      ctx.fillStyle = `${this.color}44`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      // Energy tail
+      ctx.fillStyle = `${this.color}88`;
+      ctx.beginPath();
+      ctx.ellipse(-this.radius * 0.9, 0, this.radius * 1.1, this.radius * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Main power orb
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.05, 0, Math.PI * 2);
+      ctx.fill();
+      // Bright core
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(this.radius * 0.15, 0, this.radius * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
 
     if (
       this.weaponId === 'axe' ||
@@ -462,7 +492,9 @@ export type PickupKind =
   | 'magnet'
   | 'chest'
   | 'gold'
-  | 'nuke';
+  | 'nuke'
+  | 'freeze_all'
+  | 'frenzy_orb';
 
 export class Pickup {
   public x: number;
