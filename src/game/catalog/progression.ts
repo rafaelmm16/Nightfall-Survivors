@@ -101,6 +101,30 @@ export const CHARACTERS: CharacterDef[] = [
     unlockHint: 'Disponível na Loja por 340 Ouro',
     stats: { maxHp: 105, speed: 215, damageMult: 1.18, cooldownMult: 0.94, pickupRadius: 90 },
   },
+  {
+    id: 'kaelen',
+    name: 'Kaelen',
+    title: 'Carcereiro de Almas',
+    icon: '⛓️',
+    color: '#0ea5e9',
+    startWeapon: 'soul_chain',
+    bonusText: '+20% Dano & +15% Raio de Coleta',
+    unlockCost: 300,
+    unlockHint: 'Disponível na Loja por 300 Ouro',
+    stats: { maxHp: 120, speed: 190, damageMult: 1.2, cooldownMult: 0.96, pickupRadius: 95 },
+  },
+  {
+    id: 'seraphina',
+    name: 'Seraphina',
+    title: 'Espadachim Astral',
+    icon: '🪞',
+    color: '#e879f9',
+    startWeapon: 'mirror_blade',
+    bonusText: '-18% Recarga & +10% Velocidade',
+    unlockCost: 320,
+    unlockHint: 'Disponível na Loja por 320 Ouro',
+    stats: { maxHp: 100, speed: 208, damageMult: 1.08, cooldownMult: 0.82, pickupRadius: 85 },
+  },
 ];
 
 export const PASSIVES: Record<PassiveId, PassiveDef> = {

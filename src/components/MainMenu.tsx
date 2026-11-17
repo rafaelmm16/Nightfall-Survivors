@@ -601,7 +601,13 @@ export function MainMenu({
                 <span className="mm-launch-title">⚔️ INICIAR CAÇADA</span>
                 <small className="mm-launch-sub">
                   {selectedChar.name} • {activeDiff.name} •{' '}
-                  {selectedMode === 'timed' ? '10 Minutos' : 'Modo Infinito'}
+                  {selectedMode === 'timed'
+                    ? '10 Minutos'
+                    : selectedMode === 'hyper'
+                      ? 'Hiper (5 Min)'
+                      : selectedMode === 'boss_rush'
+                        ? 'Boss Rush'
+                        : 'Modo Infinito'}
                 </small>
               </button>
             </aside>
