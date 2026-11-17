@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { CHARACTERS, DIFFICULTIES, MAPS, PASSIVES, WEAPONS } from '@/game/data';
-import { formatTime, HudSnapshot, TIMED_MODE_DURATION } from '@/game/types';
+import { CHARACTERS, CURSES, DIFFICULTIES, MAPS, PASSIVES, WEAPONS } from '@/game/data';
+import { formatTime, HudSnapshot, HYPER_MODE_DURATION, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
 
 interface HudProps {
@@ -244,7 +244,11 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
           <div id="timer-display">
             {hud.mode === 'timed'
               ? `⏳ ${formatTime(Math.max(0, TIMED_MODE_DURATION - hud.elapsed))}`
-              : `♾️ ${formatTime(hud.elapsed)}`}
+              : hud.mode === 'hyper'
+                ? `⚡ ${formatTime(Math.max(0, HYPER_MODE_DURATION - hud.elapsed))}`
+                : hud.mode === 'boss_rush'
+                  ? `👑 ${formatTime(hud.elapsed)}`
+                  : `♾️ ${formatTime(hud.elapsed)}`}
           </div>
           <div id="wave-display">
             {(MAPS.find((m) => m.id === hud.mapId) || MAPS[0]).icon} Horda {Math.floor(hud.elapsed / 30) + 1} •{' '}
@@ -271,6 +275,16 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
           {(hud.furyTimer ?? 0) > 0 && (
             <div className="stat-pill" style={{ borderColor: '#f97316', color: '#fdba74' }}>
               🔥 {Math.ceil(hud.furyTimer ?? 0)}s
+            </div>
+          )}
+          {(hud.freezeTimer ?? 0) > 0 && (
+            <div className="stat-pill" style={{ borderColor: '#38bdf8', color: '#bae6fd' }}>
+              ⏳ {Math.ceil(hud.freezeTimer ?? 0)}s
+            </div>
+          )}
+          {hud.curses && hud.curses.length > 0 && (
+            <div className="stat-pill" style={{ borderColor: '#e11d48', color: '#fda4af' }} title="Maldições Ativas">
+              {hud.curses.map((cId) => CURSES.find((c) => c.id === cId)?.icon).join(' ')}
             </div>
           )}
           <button

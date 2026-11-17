@@ -83,6 +83,7 @@ export interface HudSnapshot {
   activeChallenge?: InGameChallenge | null;
   dashCooldown?: number;
   furyTimer?: number;
+  freezeTimer?: number;
   revivalsLeft?: number;
   combo?: number;
   nightEvent?: NightEvent | null;

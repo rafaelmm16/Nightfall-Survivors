@@ -98,20 +98,27 @@ src/
     │   ├── progression.ts        # Caçadores, passivos, biomas, conquistas, auras e maldições
     │   ├── types.ts              # Tipos do catálogo de dados
     │   └── weapons.ts            # Definições e escalonamento das armas e fusões
+    ├── icons/
+    │   ├── characterSprites.ts   # Sprites 16x16 dos 10 caçadores
+    │   ├── core.ts               # Helpers de conversão SVG/Canvas e paleta base
+    │   ├── enemySprites.ts       # Sprites 16x16 dos inimigos e chefes
+    │   ├── itemSprites.ts        # Sprites 16x16 de passivos, bênçãos e pickups
+    │   └── weaponSprites.ts      # Sprites 16x16 das armas e fusões
     ├── audio.ts                  # Efeitos sonoros e trilha procedural (Web Audio API)
     ├── combatLoop.ts             # Atualização de projéteis e comportamento/colisão de inimigos
     ├── data.ts                   # Barrel de re-exportação do catálogo (src/game/catalog/*)
     ├── engine.ts                 # Orquestração da simulação, pickups e estado inicial
     ├── engineHelpers.ts          # Sistemas de dano, altares, destrutíveis, eventos e missões
     ├── entities.ts               # Player, Enemy, Projectile, Pickup, Particle, FloatingText
-    ├── gameIconsData.ts          # Sprites 16x16 em pixel art (personagens, armas, inimigos e pickups)
-    ├── renderer.ts               # Renderização do mundo, auras, efeitos, minimapa e setas de baú
+    ├── gameIconsData.ts          # Barrel de re-exportação dos sprites (src/game/icons/*)
+    ├── renderer.ts               # Renderização de entidades, auras, efeitos, minimapa e setas
     ├── spawner.ts                # Spawn de inimigos, partículas e itens espalhados
     ├── sprites.ts                # Cache offscreen de sprites em Canvas
     ├── storage.ts                # Persistência em localStorage e export/import JSON
     ├── types.ts                  # Tipos compartilhados e helpers
     ├── upgradePool.ts            # Pool de Level-Up, fusões secretas e recompensas de baú
-    └── weapons.ts                # Lógica de disparo das armas
+    ├── weapons.ts                # Lógica de disparo das armas
+    └── worldBackground.ts        # Geração e renderização procedural de tiles e props do mapa
 ```
 
 ---

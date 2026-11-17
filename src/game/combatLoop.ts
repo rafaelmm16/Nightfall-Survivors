@@ -219,6 +219,9 @@ export function updateEnemies(
     }
 
     if (dist <= p.radius + e.radius - 3) {
+      if (e.affix === "vampiric" && e.hp < e.maxHp) {
+        e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * 0.08));
+      }
       if (applyPlayerHazardDamage(eng, p, e.damage, 8, spawnParticles, cb, true)) {
         return { activeBoss, gameOver: true };
       }
