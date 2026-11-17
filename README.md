@@ -2,7 +2,7 @@
 
 Jogo web de sobrevivência gótica e ação roguelite estilo *Vampire Survivors*, construído com **Next.js 16**, **React 19**, **TypeScript** e **HTML5 Canvas 2D**.
 
-🔗 **Jogar online:** [GitHub Pages](https://rafaelmm16.github.io/Survivor-Game/)
+🔗 **Jogar online:** [GitHub Pages](https://rafaelmm16.github.io/Nightfall-Survivors/)
 
 ---
 
