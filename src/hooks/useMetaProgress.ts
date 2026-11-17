@@ -46,9 +46,25 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
   const unlockToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setHighScore(loadHighScore());
+    const hs = loadHighScore();
+    setHighScore(hs);
     setRunHistory(loadRunHistory());
-    const loaded = loadMeta();
+    let loaded = loadMeta();
+    const hsElapsed = Math.floor(hs?.time ?? 0);
+    if (hsElapsed > (loaded.achievements?.stats.maxElapsed ?? 0)) {
+      const prevAch = loaded.achievements ?? {
+        claimed: [],
+        stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+      };
+      loaded = {
+        ...loaded,
+        achievements: {
+          ...prevAch,
+          stats: { ...prevAch.stats, maxElapsed: hsElapsed },
+        },
+      };
+      saveMeta(loaded);
+    }
     metaRef.current = loaded;
     setMeta(loaded);
     if (loaded.settings?.musicVol !== undefined) gameAudio.setMusicVolume(loaded.settings.musicVol);
@@ -339,6 +355,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       };
       const nextStats = {
         ...prevAch.stats,
+        maxElapsed: Math.max(prevAch.stats.maxElapsed ?? 0, Math.floor(entry.elapsed)),
         maxCombo: Math.max(prevAch.stats.maxCombo ?? 0, extra?.maxCombo ?? 0),
         maxLevel: Math.max(prevAch.stats.maxLevel ?? 0, entry.level),
         curseSurvived: extra?.hasCurse

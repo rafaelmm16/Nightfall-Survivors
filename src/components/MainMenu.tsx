@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import {
   ACHIEVEMENTS,
+  AURA_SKINS,
   CHARACTERS,
   CURSES,
   CurseId,
@@ -18,7 +19,18 @@ import {
   WeaponId,
 } from '@/game/data';
 import { getTodayKey } from '@/game/storage';
-import { AuraSkinId, DEFAULT_SETTINGS, formatTime, GameMode, GameSettings, getUpgradeCost, HighScore, MetaProgress, RunHistoryEntry } from '@/game/types';
+import {
+  AuraSkinId,
+  DEFAULT_SETTINGS,
+  formatTime,
+  GameMode,
+  GameSettings,
+  getAchievementValue,
+  getUpgradeCost,
+  HighScore,
+  MetaProgress,
+  RunHistoryEntry,
+} from '@/game/types';
 import { GameIcon } from './GameIcon';
 import { BestiaryTab } from './menu/BestiaryTab';
 import { CodexTab } from './menu/CodexTab';
@@ -105,22 +117,10 @@ export function MainMenu({
   const claimableDaily = dailyChallenges.filter(
     (c) => (dailyState.progress[c.id] || 0) >= c.target && !dailyState.claimed.includes(c.id)
   ).length;
-  const achStats = meta.achievements?.stats ?? { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 };
   const achClaimed = meta.achievements?.claimed ?? [];
-  const claimableAch = ACHIEVEMENTS.filter((ach) => {
-    if (achClaimed.includes(ach.id)) return false;
-    const raw =
-      ach.kind === 'totalKills'
-        ? achStats.totalKills
-        : ach.kind === 'totalBosses'
-          ? achStats.totalBosses
-          : ach.kind === 'totalEvos'
-            ? achStats.totalEvos
-            : ach.kind === 'maxElapsed'
-              ? achStats.maxElapsed
-              : meta.totalGold;
-    return raw >= ach.target;
-  }).length;
+  const claimableAch = ACHIEVEMENTS.filter(
+    (ach) => !achClaimed.includes(ach.id) && getAchievementValue(ach, meta) >= ach.target
+  ).length;
   const claimableCount = claimableDaily + claimableAch;
 
   const hasAffordableShop =
@@ -136,6 +136,7 @@ export function MainMenu({
   const selectedChar = CHARACTERS.find((c) => c.id === selectedCharId) || CHARACTERS[0];
   const startWeapon = WEAPONS[selectedChar.startWeapon];
   const evoPassive = PASSIVES[startWeapon.evolution.passive];
+  const equippedAura = AURA_SKINS.find((a) => a.id === (settings.auraSkin || 'default')) || AURA_SKINS[0];
 
   const effHp = selectedChar.stats.maxHp + (meta.permUpgrades.vitality || 0) * 15;
   const effDmg = Math.round(
@@ -153,12 +154,21 @@ export function MainMenu({
   const spdPct = Math.min(100, Math.round((effSpd / 260) * 100));
   const cdPct = Math.min(100, Math.round(((130 - effCd) / 65) * 100));
 
+  const modeLabel =
+    selectedMode === 'timed'
+      ? '10 Minutos'
+      : selectedMode === 'hyper'
+        ? 'Hiper (5 Min)'
+        : selectedMode === 'boss_rush'
+          ? 'Boss Rush'
+          : 'Modo Infinito';
+
   return (
     <div className="mm-root">
       <div
         className="mm-vignette"
         style={{
-          background: `radial-gradient(circle at 75% 25%, ${activeMap.accentColor}24, transparent 58%)`,
+          background: `radial-gradient(circle at 50% 35%, ${selectedChar.color}22, ${activeMap.accentColor}16 45%, transparent 72%)`,
         }}
       />
 
@@ -315,210 +325,93 @@ export function MainMenu({
       {/* Main Content Stage */}
       <main className="mm-stage">
         {menuTab === 'play' && (
-          <div className="mm-play-grid">
-            {/* Left Column: Roster Selection & Expedition Settings */}
-            <div className="mm-play-left">
-              <section className="mm-card-box mm-roster-box">
-                <div className="mm-box-header">
-                  <div>
-                    <span className="mm-section-tag">ORDEM DOS CAÇADORES</span>
-                    <h2>Escolha seu Campeão</h2>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="mm-command-deck">
+            {/* Column 1: Hunter Roster */}
+            <section className="mm-card-box mm-deck-roster">
+              <div className="mm-box-header">
+                <div>
+                  <span className="mm-section-tag">ORDEM DOS CAÇADORES</span>
+                  <h2>Escolha seu Campeão</h2>
+                </div>
+                <div className="mm-roster-actions">
+                  <button
+                    type="button"
+                    className="mm-dice-btn"
+                    onClick={() => {
+                      const unlocked = CHARACTERS.filter((c) => meta.unlockedChars.includes(c.id));
+                      if (unlocked.length > 0) {
+                        const pick = unlocked[Math.floor(Math.random() * unlocked.length)];
+                        onSelectChar(pick.id);
+                      }
+                      const mapPick = MAPS[Math.floor(Math.random() * MAPS.length)];
+                      onSelectMap(mapPick.id);
+                    }}
+                    title="Sortear Caçador e Bioma"
+                  >
+                    🎲 Sortear
+                  </button>
+                  <span className="mm-counter-pill">
+                    {meta.unlockedChars.length}/{CHARACTERS.length}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mm-deck-roster-grid">
+                {CHARACTERS.map((c) => {
+                  const w = WEAPONS[c.startWeapon];
+                  const isUnlocked = meta.unlockedChars.includes(c.id);
+                  const isSelected = c.id === selectedChar.id && isUnlocked;
+                  const buyCost = c.unlockCost ?? 0;
+                  const canBuyChar = !isUnlocked && buyCost > 0 && meta.totalGold >= buyCost;
+
+                  return (
                     <button
+                      key={c.id}
                       type="button"
-                      className="mm-counter-pill"
-                      style={{ cursor: 'pointer', border: '1px solid rgba(217,170,99,0.45)', color: '#fef3c7' }}
+                      className={`mm-char-tile ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''} ${canBuyChar ? 'can-buy' : ''}`}
+                      style={{ '--hero-color': c.color } as React.CSSProperties}
                       onClick={() => {
-                        const unlocked = CHARACTERS.filter((c) => meta.unlockedChars.includes(c.id));
-                        if (unlocked.length > 0) {
-                          const pick = unlocked[Math.floor(Math.random() * unlocked.length)];
-                          onSelectChar(pick.id);
-                        }
-                        const mapPick = MAPS[Math.floor(Math.random() * MAPS.length)];
-                        onSelectMap(mapPick.id);
+                        if (isUnlocked) onSelectChar(c.id);
+                        else if (canBuyChar) onBuyCharacter(c.id);
                       }}
-                      title="Sortear Caçador e Bioma"
+                      disabled={!isUnlocked && !canBuyChar}
                     >
-                      🎲 Aleatório
-                    </button>
-                    <span className="mm-counter-pill">
-                      {meta.unlockedChars.length} / {CHARACTERS.length} Desbloqueados
-                    </span>
-                  </div>
-                </div>
+                      <div className="mm-char-pedestal">
+                        <div className="mm-char-aura" />
+                        <div className="mm-char-sprite">
+                          <GameIcon kind="char" id={c.id} size={38} />
+                        </div>
+                        {isSelected && <span className="mm-active-pip">✓</span>}
+                        {!isUnlocked && <span className="mm-lock-pip">🔒</span>}
+                      </div>
 
-                <div className="mm-roster-grid">
-                  {CHARACTERS.map((c) => {
-                    const w = WEAPONS[c.startWeapon];
-                    const isUnlocked = meta.unlockedChars.includes(c.id);
-                    const isSelected = c.id === selectedChar.id && isUnlocked;
-                    const buyCost = c.unlockCost ?? 0;
-                    const canBuyChar = !isUnlocked && buyCost > 0 && meta.totalGold >= buyCost;
+                      <div className="mm-char-meta">
+                        <div className="mm-char-name">{c.name}</div>
+                        <div className="mm-char-role">{c.title}</div>
 
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        className={`mm-char-tile ${isSelected ? 'selected' : ''} ${!isUnlocked ? 'locked' : ''} ${canBuyChar ? 'can-buy' : ''}`}
-                        style={{ '--hero-color': c.color } as React.CSSProperties}
-                        onClick={() => {
-                          if (isUnlocked) onSelectChar(c.id);
-                          else if (canBuyChar) onBuyCharacter(c.id);
-                        }}
-                        disabled={!isUnlocked && !canBuyChar}
-                      >
-                        <div className="mm-char-pedestal">
-                          <div className="mm-char-aura" />
-                          <div className="mm-char-sprite">
-                            <GameIcon kind="char" id={c.id} size={40} />
+                        {isUnlocked ? (
+                          <div className="mm-char-weapon-pill">
+                            <GameIcon kind="weapon" id={w.id} size={13} />
+                            <span>{w.name}</span>
                           </div>
-                          {isSelected && <span className="mm-active-pip">✓</span>}
-                          {!isUnlocked && <span className="mm-lock-pip">🔒</span>}
-                        </div>
+                        ) : buyCost > 0 ? (
+                          <div className="mm-char-unlock-pill gold">
+                            <GameIcon kind="pickup" id="gold" size={12} />
+                            <span>{buyCost} • Comprar</span>
+                          </div>
+                        ) : (
+                          <div className="mm-char-unlock-pill">{c.unlockHint}</div>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-                        <div className="mm-char-meta">
-                          <div className="mm-char-name">{c.name}</div>
-                          <div className="mm-char-role">{c.title}</div>
-
-                          {isUnlocked ? (
-                            <div className="mm-char-weapon-pill">
-                              <GameIcon kind="weapon" id={w.id} size={13} />
-                              <span>{w.name}</span>
-                            </div>
-                          ) : buyCost > 0 ? (
-                            <div className="mm-char-unlock-pill gold">
-                              <GameIcon kind="pickup" id="gold" size={12} />
-                              <span>{buyCost} • Comprar</span>
-                            </div>
-                          ) : (
-                            <div className="mm-char-unlock-pill">{c.unlockHint}</div>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* Mode & Difficulty Config */}
-              <section className="mm-card-box mm-config-box">
-                <div className="mm-config-row">
-                  <div className="mm-mode-block">
-                    <span className="mm-section-tag">MODO DE PARTIDA</span>
-                    <div className="mm-mode-pills">
-                      <button
-                        type="button"
-                        onClick={() => onSelectMode('timed')}
-                        className={`mm-mode-pill ${selectedMode === 'timed' ? 'active' : ''}`}
-                      >
-                        <strong>⏳ Caçada (10 min)</strong>
-                        <small>Sobreviva até o colapso</small>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onSelectMode('infinite')}
-                        className={`mm-mode-pill ${selectedMode === 'infinite' ? 'active' : ''}`}
-                      >
-                        <strong>♾️ Sem Fim</strong>
-                        <small>Escala infinita de poder</small>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onSelectMode('boss_rush')}
-                        className={`mm-mode-pill ${selectedMode === 'boss_rush' ? 'active' : ''}`}
-                      >
-                        <strong>👑 Boss Rush</strong>
-                        <small>Chefe a cada 25s</small>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onSelectMode('hyper')}
-                        className={`mm-mode-pill ${selectedMode === 'hyper' ? 'active' : ''}`}
-                      >
-                        <strong>⚡ Modo Hiper</strong>
-                        <small>5 min • +35% Vel • -20% CD</small>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mm-diff-block">
-                    <div className="mm-diff-head">
-                      <span className="mm-section-tag">DIFICULDADE DA NOITE</span>
-                      <small>{activeDiff.description}</small>
-                    </div>
-                    <div className="mm-diff-pills">
-                      {DIFFICULTIES.map((diff) => {
-                        const active = diff.id === selectedDifficulty;
-                        const goldBonus = Math.round((diff.goldMult - 1) * 100);
-                        return (
-                          <button
-                            key={diff.id}
-                            type="button"
-                            onClick={() => onSelectDifficulty(diff.id)}
-                            className={`mm-diff-pill ${active ? 'active' : ''}`}
-                            style={{ '--diff-color': diff.color } as React.CSSProperties}
-                          >
-                            <span className="mm-diff-icon">{diff.icon}</span>
-                            <div className="mm-diff-text">
-                              <strong>{diff.name}</strong>
-                              <small>
-                                {goldBonus > 0
-                                  ? `+${goldBonus}% Ouro`
-                                  : goldBonus < 0
-                                    ? `${goldBonus}% Ouro`
-                                    : 'Ouro Padrão'}
-                              </small>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <div className="mm-mode-block mm-biome-block">
-                    <span className="mm-section-tag">CENÁRIO / BIOMA</span>
-                    <div className="mm-mode-pills mm-biome-pills">
-                      {MAPS.map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => onSelectMap(m.id)}
-                          className={`mm-mode-pill ${selectedMapId === m.id ? 'active' : ''}`}
-                          style={{ padding: '6px 8px' }}
-                        >
-                          <strong style={{ fontSize: 12 }}>{m.icon} {m.name.split(' ')[0]}</strong>
-                          <small style={{ fontSize: 10 }}>{m.subtitle}</small>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="mm-mode-block mm-biome-block">
-                    <span className="mm-section-tag">MALDIÇÕES DE RISCO (OPCIONAL)</span>
-                    <div className="mm-mode-pills mm-curse-pills">
-                      {CURSES.map((c) => {
-                        const active = selectedCurses.includes(c.id);
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => onToggleCurse(c.id)}
-                            className={`mm-mode-pill mm-curse-pill ${active ? 'active' : ''}`}
-                            style={{ padding: '6px 8px' }}
-                          >
-                            <strong style={{ fontSize: 11 }}>{c.icon} {c.name}</strong>
-                            <small style={{ fontSize: 10 }}>{c.description}</small>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </section>
-            </div>
-
-            {/* Right Column: Hero Altar Showcase & Launch Button */}
+            {/* Column 2: Center Hero Altar Spotlight */}
             <aside
-              className="mm-hero-showcase"
+              className="mm-hero-showcase mm-deck-hero"
               style={{ '--hero-color': selectedChar.color } as React.CSSProperties}
             >
               <div className="mm-showcase-bg-glow" />
@@ -530,9 +423,16 @@ export function MainMenu({
               </div>
 
               <div className="mm-pedestal-stage">
-                <div className="mm-rune-ring" />
+                <div
+                  className="mm-rune-ring"
+                  style={
+                    equippedAura.id !== 'default'
+                      ? { borderColor: equippedAura.color, boxShadow: `0 0 24px ${equippedAura.color}44` }
+                      : undefined
+                  }
+                />
                 <div className="mm-hero-figure">
-                  <GameIcon kind="char" id={selectedChar.id} size={84} />
+                  <GameIcon kind="char" id={selectedChar.id} size={92} />
                 </div>
               </div>
 
@@ -549,26 +449,26 @@ export function MainMenu({
                   <div className="mm-weapon-evo-hint">
                     <GameIcon kind="passive" id={startWeapon.evolution.passive} size={13} />
                     <span>
-                      Evolui c/ <strong>{evoPassive.name}</strong> → {startWeapon.evolution.name}
+                      Nv 8 + <strong>{evoPassive.name}</strong> → ★ {startWeapon.evolution.name}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mm-stats-bars">
-                <div className="mm-stat-row">
+              <div className="mm-stats-grid-2x2">
+                <div className="mm-stat-card">
                   <div className="mm-stat-label">
                     <span>❤️ Vitalidade</span>
-                    <strong>{effHp} HP</strong>
+                    <strong>{effHp}</strong>
                   </div>
                   <div className="mm-stat-track">
                     <div className="mm-stat-fill hp" style={{ width: `${hpPct}%` }} />
                   </div>
                 </div>
 
-                <div className="mm-stat-row">
+                <div className="mm-stat-card">
                   <div className="mm-stat-label">
-                    <span>⚔️ Poder de Ataque</span>
+                    <span>⚔️ Dano</span>
                     <strong>{effDmg}%</strong>
                   </div>
                   <div className="mm-stat-track">
@@ -576,7 +476,7 @@ export function MainMenu({
                   </div>
                 </div>
 
-                <div className="mm-stat-row">
+                <div className="mm-stat-card">
                   <div className="mm-stat-label">
                     <span>💨 Velocidade</span>
                     <strong>{effSpd}</strong>
@@ -586,13 +486,150 @@ export function MainMenu({
                   </div>
                 </div>
 
-                <div className="mm-stat-row">
+                <div className="mm-stat-card">
                   <div className="mm-stat-label">
-                    <span>⏳ Cadência Arcana</span>
-                    <strong>{effCd}% recarga</strong>
+                    <span>⏳ Recarga</span>
+                    <strong>{effCd}%</strong>
                   </div>
                   <div className="mm-stat-track">
                     <div className="mm-stat-fill cd" style={{ width: `${cdPct}%` }} />
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            {/* Column 3: Expedition Setup & Launch Dock */}
+            <section className="mm-card-box mm-deck-expedition">
+              <div className="mm-exp-scroll">
+                <div className="mm-exp-group">
+                  <div className="mm-exp-head">
+                    <span className="mm-section-tag">1. CENÁRIO / BIOMA</span>
+                    <small style={{ color: activeMap.accentColor }}>{activeMap.name}</small>
+                  </div>
+                  <div className="mm-biome-grid">
+                    {MAPS.map((m) => {
+                      const active = selectedMapId === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => onSelectMap(m.id)}
+                          className={`mm-exp-card ${active ? 'active' : ''}`}
+                          style={{ '--accent-color': m.accentColor } as React.CSSProperties}
+                        >
+                          <div className="mm-exp-card-title">
+                            <span>{m.icon}</span>
+                            <strong>{m.name.split(' ')[0]}</strong>
+                          </div>
+                          <small>{m.subtitle}</small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mm-exp-group">
+                  <div className="mm-exp-head">
+                    <span className="mm-section-tag">2. MODO DE PARTIDA</span>
+                    <small>{modeLabel}</small>
+                  </div>
+                  <div className="mm-biome-grid">
+                    <button
+                      type="button"
+                      onClick={() => onSelectMode('timed')}
+                      className={`mm-exp-card ${selectedMode === 'timed' ? 'active' : ''}`}
+                    >
+                      <div className="mm-exp-card-title">
+                        <span>⏳</span>
+                        <strong>Caçada (10m)</strong>
+                      </div>
+                      <small>Sobreviva até o colapso</small>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectMode('infinite')}
+                      className={`mm-exp-card ${selectedMode === 'infinite' ? 'active' : ''}`}
+                    >
+                      <div className="mm-exp-card-title">
+                        <span>♾️</span>
+                        <strong>Sem Fim</strong>
+                      </div>
+                      <small>Escala infinita de poder</small>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectMode('boss_rush')}
+                      className={`mm-exp-card ${selectedMode === 'boss_rush' ? 'active' : ''}`}
+                    >
+                      <div className="mm-exp-card-title">
+                        <span>👑</span>
+                        <strong>Boss Rush</strong>
+                      </div>
+                      <small>Chefe a cada 25s</small>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSelectMode('hyper')}
+                      className={`mm-exp-card ${selectedMode === 'hyper' ? 'active' : ''}`}
+                    >
+                      <div className="mm-exp-card-title">
+                        <span>⚡</span>
+                        <strong>Modo Hiper</strong>
+                      </div>
+                      <small>5m • +35% Vel • -20% CD</small>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mm-exp-group">
+                  <div className="mm-exp-head">
+                    <span className="mm-section-tag">3. DIFICULDADE DA NOITE</span>
+                    <small>{activeDiff.description}</small>
+                  </div>
+                  <div className="mm-diff-strip">
+                    {DIFFICULTIES.map((diff) => {
+                      const active = diff.id === selectedDifficulty;
+                      const goldBonus = Math.round((diff.goldMult - 1) * 100);
+                      return (
+                        <button
+                          key={diff.id}
+                          type="button"
+                          onClick={() => onSelectDifficulty(diff.id)}
+                          className={`mm-diff-chip ${active ? 'active' : ''}`}
+                          style={{ '--diff-color': diff.color } as React.CSSProperties}
+                        >
+                          <span>{diff.icon} {diff.name}</span>
+                          <small>
+                            {goldBonus > 0 ? `+${goldBonus}% 🪙` : goldBonus < 0 ? `${goldBonus}% 🪙` : 'Padrão'}
+                          </small>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mm-exp-group">
+                  <div className="mm-exp-head">
+                    <span className="mm-section-tag">4. MALDIÇÕES DE RISCO</span>
+                    <small>
+                      {selectedCurses.length > 0 ? `${selectedCurses.length} ativa(s)` : 'Opcional'}
+                    </small>
+                  </div>
+                  <div className="mm-curse-strip">
+                    {CURSES.map((c) => {
+                      const active = selectedCurses.includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => onToggleCurse(c.id)}
+                          className={`mm-curse-chip ${active ? 'active' : ''}`}
+                        >
+                          <strong>{c.icon} {c.name}</strong>
+                          <small>{c.description}</small>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -600,17 +637,10 @@ export function MainMenu({
               <button type="button" className="mm-launch-btn" onClick={onStartGame}>
                 <span className="mm-launch-title">⚔️ INICIAR CAÇADA</span>
                 <small className="mm-launch-sub">
-                  {selectedChar.name} • {activeDiff.name} •{' '}
-                  {selectedMode === 'timed'
-                    ? '10 Minutos'
-                    : selectedMode === 'hyper'
-                      ? 'Hiper (5 Min)'
-                      : selectedMode === 'boss_rush'
-                        ? 'Boss Rush'
-                        : 'Modo Infinito'}
+                  {selectedChar.name} • {activeMap.icon} {activeMap.name.split(' ')[0]} • {activeDiff.name} • {modeLabel}
                 </small>
               </button>
-            </aside>
+            </section>
           </div>
         )}
 
@@ -652,14 +682,7 @@ export function MainMenu({
           <div>
             <strong>{selectedChar.name}</strong>
             <small>
-              {activeDiff.icon} {activeDiff.name} •{' '}
-              {selectedMode === 'timed'
-                ? '10 min'
-                : selectedMode === 'hyper'
-                  ? 'Hiper 5m'
-                  : selectedMode === 'boss_rush'
-                    ? 'Boss Rush'
-                    : 'Infinito'}
+              {activeMap.icon} {activeDiff.name} • {modeLabel}
             </small>
           </div>
         </div>

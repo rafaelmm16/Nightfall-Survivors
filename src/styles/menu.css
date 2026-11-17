@@ -2862,3 +2862,319 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   REDESIGNED 3-COLUMN GOTHIC COMMAND DECK (.mm-command-deck)
+========================================================= */
+.mm-topbar,
+.mm-stage,
+.mm-dev-bar,
+.mm-bottom-bar {
+  width: min(1380px, 100%);
+}
+
+.mm-command-deck {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr 1.15fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* Column 1: Roster */
+.mm-deck-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 13px 14px;
+}
+
+.mm-roster-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mm-dice-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 170, 99, 0.5);
+  background: linear-gradient(135deg, rgba(217, 170, 99, 0.2), rgba(120, 53, 15, 0.25));
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mm-dice-btn:hover {
+  border-color: #fbbf24;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+}
+
+.mm-deck-roster-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+
+/* Column 2: Center Hero Spotlight */
+.mm-deck-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.mm-stats-grid-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mm-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(9, 7, 15, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+/* Column 3: Expedition Setup & Launch Dock */
+.mm-deck-expedition {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mm-exp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mm-exp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mm-exp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mm-exp-head small {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.mm-biome-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mm-exp-card {
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(12, 10, 20, 0.85);
+  color: #cbd5e1;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mm-exp-card:hover {
+  border-color: rgba(217, 170, 99, 0.55);
+  color: #ffffff;
+}
+
+.mm-exp-card.active {
+  border-color: var(--accent-color, #fbbf24);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--accent-color, #fbbf24) 22%, rgba(20, 16, 32, 0.95)), rgba(12, 10, 20, 0.98));
+  color: #ffffff;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-color, #fbbf24) 20%, transparent);
+}
+
+.mm-exp-card-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.mm-exp-card small {
+  font-size: 10px;
+  color: #94a3b8;
+  line-height: 1.25;
+}
+
+.mm-exp-card.active small {
+  color: #fde68a;
+}
+
+.mm-diff-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.mm-diff-chip {
+  padding: 6px 5px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(12, 10, 20, 0.85);
+  color: #cbd5e1;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.mm-diff-chip span {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.mm-diff-chip small {
+  font-size: 9.5px;
+  color: #94a3b8;
+}
+
+.mm-diff-chip.active {
+  border-color: var(--diff-color, #38bdf8);
+  background: color-mix(in srgb, var(--diff-color, #38bdf8) 20%, rgba(16, 13, 26, 0.96));
+  color: #ffffff;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--diff-color, #38bdf8) 28%, transparent);
+}
+
+.mm-diff-chip.active small {
+  color: #fde68a;
+}
+
+.mm-curse-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.mm-curse-chip {
+  padding: 6px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(12, 10, 20, 0.85);
+  color: #cbd5e1;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+}
+
+.mm-curse-chip strong {
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.mm-curse-chip small {
+  font-size: 9.5px;
+  color: #94a3b8;
+  line-height: 1.2;
+}
+
+.mm-curse-chip.active {
+  border-color: #f43f5e;
+  background: linear-gradient(145deg, rgba(190, 18, 60, 0.34), rgba(76, 5, 25, 0.45));
+  color: #ffe4e6;
+  box-shadow: 0 0 12px rgba(244, 63, 94, 0.28);
+}
+
+.mm-curse-chip.active small {
+  color: #fecdd3;
+}
+
+/* Responsive Breakpoints for 3-Column Command Deck */
+@media (max-width: 1160px) {
+  .mm-stage {
+    overflow-y: auto;
+    padding-bottom: 10px;
+  }
+
+  .mm-command-deck {
+    grid-template-columns: 1.15fr 1fr;
+    flex: none;
+    overflow: visible;
+  }
+
+  .mm-deck-roster,
+  .mm-deck-hero,
+  .mm-deck-expedition,
+  .mm-deck-roster-grid,
+  .mm-exp-scroll {
+    overflow: visible;
+    max-height: none;
+  }
+
+  .mm-deck-expedition {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 780px) {
+  .mm-command-deck {
+    grid-template-columns: 1fr;
+  }
+
+  .mm-diff-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mm-curse-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .mm-biome-grid,
+  .mm-stats-grid-2x2 {
+    grid-template-columns: 1fr;
+  }
+}

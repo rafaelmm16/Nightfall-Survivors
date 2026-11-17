@@ -172,6 +172,7 @@ export function updateEngine(
       if (eng.settings?.screenShake !== false) eng.screenShake = 20;
       spawnParticles(eng, p.x, p.y, "#ef4444", 36, 320);
       gameAudio.playChest();
+      cb.onDailyProgress?.({ elapsed: Math.floor(eng.elapsed), level: p.level });
       cb.onClearInputs();
       cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
       return;
