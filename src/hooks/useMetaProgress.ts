@@ -1,14 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { gameAudio } from '@/game/audio';
 import {
   ACHIEVEMENTS,
   AURA_SKINS,
   CHARACTERS,
+  DAMAGE_STYLES,
   getDailyChallengesForDate,
   PERM_UPGRADES,
   PermUpgradeId,
+  TRAIL_SKINS,
   WEAPONS,
   WeaponId,
 } from '@/game/data';
@@ -20,19 +23,24 @@ import {
   loadHighScore,
   loadMeta,
   loadRunHistory,
+  loadRunHistoryAsync,
   saveHighScoreIfBetter,
   saveMeta,
-  saveRunHistory,
+  saveRunHistoryAsync,
 } from '@/game/storage';
 import {
   AuraSkinId,
+  DamageStyleId,
   DEFAULT_SETTINGS,
+  EXPEDITION_BUFFS,
+  ExpeditionBuffId,
   GameSettings,
   getAchievementValue,
   getUpgradeCost,
   HighScore,
   MetaProgress,
   RunHistoryEntry,
+  TrailSkinId,
 } from '@/game/types';
 
 export function useMetaProgress(onSelectChar: (id: string) => void) {
@@ -49,6 +57,9 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     const hs = loadHighScore();
     setHighScore(hs);
     setRunHistory(loadRunHistory());
+    loadRunHistoryAsync().then((fullHist) => {
+      if (fullHist.length > 0) setRunHistory(fullHist);
+    });
     let loaded = loadMeta();
     const hsElapsed = Math.floor(hs?.time ?? 0);
     if (hsElapsed > (loaded.achievements?.stats.maxElapsed ?? 0)) {
@@ -344,10 +355,58 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     [commitMeta, updateSettings]
   );
 
+  const buyTrailSkin = useCallback(
+    (id: TrailSkinId) => {
+      gameAudio.init();
+      const trail = TRAIL_SKINS.find((t) => t.id === id);
+      if (!trail) return;
+      const current = metaRef.current;
+      const unlocked = current.unlockedTrails ?? ['none'];
+      if (unlocked.includes(id)) {
+        updateSettings({ trailSkin: id });
+        return;
+      }
+      if (current.totalGold < trail.cost) return;
+      const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...current.settings, trailSkin: id };
+      commitMeta({
+        ...current,
+        totalGold: current.totalGold - trail.cost,
+        unlockedTrails: [...unlocked, id],
+        settings: mergedSettings,
+      });
+      gameAudio.playChest();
+    },
+    [commitMeta, updateSettings]
+  );
+
+  const buyDamageStyle = useCallback(
+    (id: DamageStyleId) => {
+      gameAudio.init();
+      const style = DAMAGE_STYLES.find((d) => d.id === id);
+      if (!style) return;
+      const current = metaRef.current;
+      const unlocked = current.unlockedDamageStyles ?? ['classic'];
+      if (unlocked.includes(id)) {
+        updateSettings({ damageStyle: id });
+        return;
+      }
+      if (current.totalGold < style.cost) return;
+      const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...current.settings, damageStyle: id };
+      commitMeta({
+        ...current,
+        totalGold: current.totalGold - style.cost,
+        unlockedDamageStyles: [...unlocked, id],
+        settings: mergedSettings,
+      });
+      gameAudio.playChest();
+    },
+    [commitMeta, updateSettings]
+  );
+
   const recordRunEnd = useCallback(
     (entry: RunHistoryEntry, extra?: { maxCombo?: number; hasCurse?: boolean }) => {
       setHighScore(saveHighScoreIfBetter(entry.elapsed, entry.kills, entry.level));
-      setRunHistory(saveRunHistory(entry));
+      saveRunHistoryAsync(entry).then(setRunHistory);
       const cur = metaRef.current;
       const prevAch = cur.achievements ?? {
         claimed: [],
@@ -374,7 +433,10 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
   const handleExportSave = useCallback(() => {
     const data = exportSaveData();
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(data).catch(() => {});
+      navigator.clipboard
+        .writeText(data)
+        .then(() => toast.success('Backup do save copiado para a área de transferência!'))
+        .catch(() => {});
     }
     window.prompt('Copie o código do seu save:', data);
   }, []);
@@ -384,7 +446,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     if (!raw) return;
     const imported = importSaveData(raw);
     if (!imported) {
-      window.alert('Código de save inválido.');
+      toast.error('Código de save inválido ou corrompido.');
       return;
     }
     metaRef.current = imported;
@@ -392,6 +454,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     setHighScore(loadHighScore());
     setRunHistory(loadRunHistory());
     gameAudio.playChest();
+    toast.success('Progresso restaurado com sucesso!');
   }, []);
 
   const devUnlockAll = useCallback(() => {
@@ -418,6 +481,34 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     onSelectChar('alaric');
   }, [commitMeta, onSelectChar]);
 
+  const buyExpeditionBuff = useCallback(
+    (id: ExpeditionBuffId) => {
+      gameAudio.init();
+      const def = EXPEDITION_BUFFS.find((b) => b.id === id);
+      if (!def) return;
+      const cur = metaRef.current;
+      const active = cur.expeditionBuffs ?? [];
+      if (active.includes(id) || cur.totalGold < def.cost) return;
+      commitMeta({
+        ...cur,
+        totalGold: cur.totalGold - def.cost,
+        expeditionBuffs: [...active, id],
+      });
+      gameAudio.playChest();
+      toast.success(`${def.icon} ${def.name} forjado para a próxima caçada!`);
+    },
+    [commitMeta]
+  );
+
+  const consumeExpeditionBuffs = useCallback((): ExpeditionBuffId[] => {
+    const cur = metaRef.current;
+    const active = cur.expeditionBuffs ?? [];
+    if (active.length > 0) {
+      commitMeta({ ...cur, expeditionBuffs: [] });
+    }
+    return active;
+  }, [commitMeta]);
+
   return {
     meta,
     metaRef,
@@ -431,6 +522,10 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     buyCharacter,
     buyWeapon,
     buyAuraSkin,
+    buyTrailSkin,
+    buyDamageStyle,
+    buyExpeditionBuff,
+    consumeExpeditionBuffs,
     updateSettings,
     claimDailyChallenge,
     handleDailyProgress,

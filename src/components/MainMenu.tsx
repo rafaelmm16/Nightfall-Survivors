@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { BarChart3, HelpCircle, Settings } from 'lucide-react';
 import {
   ACHIEVEMENTS,
   ARCANAS,
@@ -23,7 +24,10 @@ import {
 import { getTodayKey } from '@/game/storage';
 import {
   AuraSkinId,
+  DamageStyleId,
   DEFAULT_SETTINGS,
+  EXPEDITION_BUFFS,
+  ExpeditionBuffId,
   formatTime,
   GameMode,
   GameSettings,
@@ -32,6 +36,7 @@ import {
   HighScore,
   MetaProgress,
   RunHistoryEntry,
+  TrailSkinId,
 } from '@/game/types';
 import { GameIcon } from './GameIcon';
 import { BestiaryTab } from './menu/BestiaryTab';
@@ -62,6 +67,9 @@ interface MainMenuProps {
   onBuyCharacter: (id: string) => void;
   onBuyWeapon: (id: WeaponId) => void;
   onBuyAuraSkin?: (id: AuraSkinId) => void;
+  onBuyTrailSkin?: (id: TrailSkinId) => void;
+  onBuyDamageStyle?: (id: DamageStyleId) => void;
+  onBuyExpeditionBuff?: (id: ExpeditionBuffId) => void;
   onUpdateSettings?: (patch: Partial<GameSettings>) => void;
   onClaimDaily: (id: string) => void;
   onClaimAchievement: (id: string) => void;
@@ -96,6 +104,9 @@ export function MainMenu({
   onBuyCharacter,
   onBuyWeapon,
   onBuyAuraSkin,
+  onBuyTrailSkin,
+  onBuyDamageStyle,
+  onBuyExpeditionBuff,
   onUpdateSettings,
   onClaimDaily,
   onClaimAchievement,
@@ -248,7 +259,7 @@ export function MainMenu({
             className={`mm-nav-tab ${menuTab === 'stats' ? 'active' : ''}`}
             onClick={() => setMenuTab('stats')}
           >
-            <span>📊</span>
+            <BarChart3 size={15} />
             <span>Histórico</span>
             {highScore && highScore.time > 0 && (
               <small style={{ fontSize: 10, color: '#fbbf24', fontWeight: 800 }}>
@@ -261,7 +272,7 @@ export function MainMenu({
             className={`mm-nav-tab ${menuTab === 'controls' ? 'active' : ''}`}
             onClick={() => setMenuTab('controls')}
           >
-            <span>❓</span>
+            <HelpCircle size={15} />
             <span>Teclas</span>
           </button>
           <button
@@ -269,7 +280,7 @@ export function MainMenu({
             className={`mm-nav-tab ${menuTab === 'settings' ? 'active' : ''}`}
             onClick={() => setMenuTab('settings')}
           >
-            <span>⚙️</span>
+            <Settings size={15} />
             <span>Config</span>
           </button>
         </nav>
@@ -647,6 +658,32 @@ export function MainMenu({
                 )}
               </div>
 
+              {(meta.expeditionBuffs?.length ?? 0) > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
+                  {meta.expeditionBuffs!.map((bId) => {
+                    const b = EXPEDITION_BUFFS.find((x) => x.id === bId);
+                    if (!b) return null;
+                    return (
+                      <span
+                        key={bId}
+                        title={b.description}
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          padding: '2px 7px',
+                          borderRadius: 999,
+                          background: 'rgba(245, 158, 11, 0.18)',
+                          border: '1px solid rgba(251, 191, 36, 0.45)',
+                          color: '#fde68a',
+                        }}
+                      >
+                        {b.icon} {b.name}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
               <button type="button" className="mm-launch-btn" onClick={onStartGame}>
                 <span className="mm-launch-title">⚔️ INICIAR CAÇADA</span>
                 <small className="mm-launch-sub">
@@ -665,6 +702,9 @@ export function MainMenu({
             onBuyCharacter={onBuyCharacter}
             onBuyWeapon={onBuyWeapon}
             onBuyAuraSkin={onBuyAuraSkin}
+            onBuyTrailSkin={onBuyTrailSkin}
+            onBuyDamageStyle={onBuyDamageStyle}
+            onBuyExpeditionBuff={onBuyExpeditionBuff}
           />
         )}
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect } from 'react';
+import { Pause, Volume2, VolumeX } from 'lucide-react';
 import { CHARACTERS, CURSES, DIFFICULTIES, MAPS, PASSIVES, WEAPONS } from '@/game/data';
 import { formatTime, HudSnapshot, HYPER_MODE_DURATION, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
@@ -196,11 +197,11 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
                     className={`inv-slot ${w ? 'filled' : ''} ${w?.evolved ? 'evolved' : ''} ${canEvolve ? 'evo-ready' : ''}`}
                     title={
                       w && wDef
-                        ? w.evolved
-                          ? `${wDef.evolution.name} (EVOLUÍDA)`
-                          : canEvolve
-                            ? `${wDef.name} (Nv ${w.level}) • Pronta para evoluir!`
-                            : `${wDef.name} (Nv ${w.level})`
+                        ? `${w.evolved ? `${wDef.evolution.name} (★ EVOLUÍDA)` : `${wDef.name} (Nv.${w.level}/${wDef.maxLevel})`}${
+                            canEvolve ? ' • ⚡ Pronta para evoluir no próximo Baú/Level-Up!' : ''
+                          }\n💥 Dano acumulado: ${w.damageDealt.toLocaleString('pt-BR')} (${Math.round(
+                            w.damageDealt / Math.max(1, hud.elapsed)
+                          )} DPS)\n🔗 Passivo de Evolução: ${PASSIVES[wDef.evolution.passive]?.name || ''}`
                         : 'Slot de Arma vazio'
                     }
                   >
@@ -226,7 +227,11 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
                   <div
                     key={`p-${i}`}
                     className={`inv-slot ${ps ? 'filled' : ''}`}
-                    title={ps ? `${PASSIVES[ps.id].name} (Nv ${ps.level})` : 'Slot Passivo vazio'}
+                    title={
+                      ps
+                        ? `${PASSIVES[ps.id].name} (Nv.${ps.level}/${PASSIVES[ps.id].maxLevel})\n${PASSIVES[ps.id].description}`
+                        : 'Slot Passivo vazio'
+                    }
                   >
                     {ps && (
                       <>
@@ -258,11 +263,6 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
         </div>
 
         <div id="stats-panel">
-          {(hud.combo ?? 0) >= 10 && (
-            <div className="stat-pill" style={{ borderColor: '#f59e0b', color: '#fde047' }} title="Combo de Abates">
-              🔥 {hud.combo}x
-            </div>
-          )}
           {hud.nightEvent && (
             <div className="stat-pill" style={{ borderColor: '#ef4444', color: '#fca5a5' }} title={hud.nightEvent.title}>
               {hud.nightEvent.icon} {Math.ceil(hud.nightEvent.timeLeft)}s
@@ -271,6 +271,15 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
           {(hud.revivalsLeft ?? 0) > 0 && (
             <div className="stat-pill" style={{ borderColor: '#f43f5e', color: '#fda4af' }} title="Ressurreições restantes">
               🔥 x{hud.revivalsLeft}
+            </div>
+          )}
+          {(hud.parryChance ?? 0) > 0 && (
+            <div
+              className="stat-pill"
+              style={{ borderColor: '#38bdf8', color: '#bae6fd' }}
+              title="Chance de Aparar (Parry) golpes e contra-atacar com onda de choque (350% ATQ)"
+            >
+              ⚔️ Parry {hud.parryChance}%
             </div>
           )}
           {(hud.furyTimer ?? 0) > 0 && (
@@ -317,11 +326,11 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
           </button>
           <div className="stat-pill">💀 {hud.kills}</div>
           <div className="stat-pill">🪙 {hud.gold}</div>
-          <button className="icon-btn" onClick={onToggleMute} title="Som (M)">
-            {muted ? '🔇' : '🔊'}
+          <button className="icon-btn" onClick={onToggleMute} title="Som (M)" aria-label="Alternar som">
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
-          <button className="icon-btn" onClick={onTogglePause} title="Pausar (ESC)">
-            ⏸
+          <button className="icon-btn" onClick={onTogglePause} title="Pausar (ESC)" aria-label="Pausar jogo">
+            <Pause size={16} />
           </button>
         </div>
       </div>
@@ -365,6 +374,52 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
           </div>
         </div>
       )}
+
+      {(hud.combo ?? 0) >= 5 && (() => {
+        const combo = hud.combo ?? 0;
+        const mult = combo >= 200 ? 1.5 : combo >= 80 ? 1.25 : combo >= 25 ? 1.1 : 1;
+        const tierColor =
+          combo >= 200 ? '#f43f5e' : combo >= 80 ? '#f59e0b' : combo >= 25 ? '#fbbf24' : '#cbd5e1';
+        return (
+          <div
+            style={{
+              position: 'fixed',
+              bottom: 18,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              pointerEvents: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '6px 14px',
+              borderRadius: 999,
+              background: 'rgba(12, 10, 20, 0.86)',
+              border: `1.5px solid ${tierColor}`,
+              boxShadow: `0 0 16px ${tierColor}44`,
+              backdropFilter: 'blur(6px)',
+              zIndex: 20,
+            }}
+          >
+            <span style={{ fontSize: 15, fontWeight: 900, color: tierColor, letterSpacing: '0.03em' }}>
+              🔥 {combo}x ABATES
+            </span>
+            {mult > 1 && (
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  padding: '2px 7px',
+                  borderRadius: 999,
+                  background: `${tierColor}28`,
+                  color: '#fef3c7',
+                }}
+              >
+                ×{mult.toFixed(2)} XP & OURO
+              </span>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

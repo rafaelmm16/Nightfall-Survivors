@@ -23,11 +23,19 @@
   "homepage": "https://github.com/rafaelmm16/Survivor-Game#readme",
   "dependencies": {
     "@iconify-json/game-icons": "^1.2.4",
+    "canvas-confetti": "^1.9.4",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.75.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "simplex-noise": "^4.0.3",
+    "sonner": "^2.0.8",
+    "zod": "^4.6.7",
+    "zzfx": "^1.4.0"
   },
   "devDependencies": {
+    "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

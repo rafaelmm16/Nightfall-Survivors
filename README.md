@@ -83,6 +83,7 @@ src/
 │   ├── menu.css                  # Estilos e responsividade do Menu Principal
 │   └── modals.css                # Modais de Level-Up, Baú, Pausa e Game Over
 ├── hooks/
+│   ├── useGameInput.ts           # Gerenciamento de teclado, atalhos e eventos de foco/visibilidade
 │   └── useMetaProgress.ts        # Estado de loja, diárias, conquistas, auras, configurações e save
 ├── components/
 │   ├── menu/
@@ -91,12 +92,17 @@ src/
 │   │   ├── DailyTab.tsx          # Aba Missões Diárias, Conquistas & Backup Save
 │   │   ├── MenuPopovers.tsx      # Abas e painéis de Histórico/Recorde, Teclas e Configurações
 │   │   └── ShopTab.tsx           # Aba Mercador (Bênçãos, Caçadores, Armas e Personalização)
+│   ├── modals/
+│   │   ├── ChestModal.tsx        # Modal de abertura de Baús (Comum, Raro, Mítico e Evolução)
+│   │   ├── GameOverModal.tsx     # Relatório Pós-Partida, Dano/DPS por Arma (MVP) e Medalhas
+│   │   ├── LevelUpModal.tsx      # Cartas de Level-Up com dicas de Evolução e Fusão Secreta
+│   │   └── PauseModal.tsx        # Resumo de atributos, DPS em tempo real e ajustes de áudio/vídeo
 │   ├── DevHudPanel.tsx           # Painel de ferramentas do Modo Desenvolvedor
 │   ├── GameIcon.tsx              # Renderizador SVG de ícones RPG
-│   ├── Hud.tsx                   # Barra de XP, HP, Ultimate, inventário, dash, missões e joystick
+│   ├── Hud.tsx                   # Barra de XP, HP, Ultimate, Parry, inventário com tooltips e joystick
 │   ├── MainMenu.tsx              # Menu Command Deck (3 colunas) e navegação unificada
-│   ├── Modals.tsx                # Modais de Level-Up, Baú, Pausa e Fim de Jogo
-│   └── SurvivorGame.tsx          # Coordenador do loop principal e entradas
+│   ├── Modals.tsx                # Barrel de re-exportação dos modais (src/components/modals/*)
+│   └── SurvivorGame.tsx          # Coordenador do loop principal e estado da partida
 └── game/
     ├── __tests__/
     │   └── game.test.ts          # Testes unitários (Vitest)
@@ -110,7 +116,12 @@ src/
     │   ├── core.ts               # Helpers de conversão SVG/Canvas e paleta base
     │   ├── enemySprites.ts       # Sprites 16x16 dos inimigos e chefes
     │   ├── itemSprites.ts        # Sprites 16x16 de passivos, bênçãos e pickups
+    │   ├── propSprites.ts        # Sprites 16x16 dos objetos e estruturas dos 4 biomas
     │   └── weaponSprites.ts      # Sprites 16x16 das armas e fusões
+    ├── render/
+    │   ├── renderEffects.ts      # Renderização de ataques especiais, correntes, partículas e textos
+    │   ├── renderMinimap.ts      # Minimapa adaptativo por bioma e setas indicadoras off-screen
+    │   └── renderWorldEntities.ts # Renderização de zonas de bioma, altares, destrutíveis e pickups
     ├── audio.ts                  # Efeitos sonoros e trilha procedural (Web Audio API)
     ├── combatLoop.ts             # Atualização de projéteis e comportamento/colisão de inimigos
     ├── data.ts                   # Barrel de re-exportação do catálogo (src/game/catalog/*)

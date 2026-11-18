@@ -18,6 +18,7 @@ export function spawnParticles(
   count = 6,
   speed = 130,
 ): void {
+  if (eng.particles.length >= 220) return;
   const actualCount = eng.settings?.reducedParticles
     ? Math.max(1, Math.ceil(count / 3))
     : count;

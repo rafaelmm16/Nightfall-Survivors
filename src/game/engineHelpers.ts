@@ -37,7 +37,7 @@ export function applyPlayerHazardDamage(
   if (p.parryChance > 0 && Math.random() < p.parryChance) {
     p.invulnTimer = 0.45;
     eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 8);
-    gameAudio.playShoot("axe");
+    gameAudio.playParry();
     spawnParticles(eng, p.x, p.y, "#38bdf8", 16, 200);
     eng.visualEffects.push({
       kind: "explosion",

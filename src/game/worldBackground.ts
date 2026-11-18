@@ -1,5 +1,9 @@
+import { createNoise2D } from 'simplex-noise';
 import { MapId } from './data';
-import { drawPixelSpriteToCanvas, PixelSpriteDef } from './gameIconsData';
+import { drawPixelSpriteToCanvas } from './gameIconsData';
+import { MAP_PROP_SPRITES } from './icons/propSprites';
+
+const noise2D = createNoise2D(() => 0.4219);
 
 export function tileHash(c: number, r: number, salt = 0): number {
   const x = Math.sin(c * 12.9898 + r * 78.233 + salt * 37.719) * 43758.5453;
@@ -7,8 +11,10 @@ export function tileHash(c: number, r: number, salt = 0): number {
 }
 
 function biomeValue(c: number, r: number): number {
-  const nx = Math.sin(c * 0.085 + r * 0.045) * 0.5 + Math.cos(c * 0.04 - r * 0.09) * 0.5;
-  return (nx + 1) * 0.5; // 0..1
+  // Multi-octave 2D Simplex noise for organic, connected terrain features
+  const n1 = noise2D(c * 0.065, r * 0.065);
+  const n2 = noise2D(c * 0.14 + 31.7, r * 0.14 - 19.3) * 0.4;
+  return Math.max(0, Math.min(1, ((n1 + n2) / 1.4 + 1) * 0.5));
 }
 
 export function isRoadCol(c: number, mapId: MapId = 'graveyard'): boolean {
@@ -25,336 +31,40 @@ function isSanctuaryTile(c: number, r: number): boolean {
   return Math.abs(c) <= 2 && Math.abs(r) <= 2;
 }
 
-// 16x16 Pixel Art World Props
-const MAP_PROP_SPRITES: Record<string, PixelSpriteDef> = {
-  pillar: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      S: '#94a3b8',
-      s: '#64748b',
-      d: '#475569',
-      M: '#22c55e',
-      m: '#15803d',
-    },
-    rows: [
-      '....########....',
-      '...#SSSSSSSS#...',
-      '...#sddddddS#...',
-      '....#SSssSS#....',
-      '....#SMMssS#....',
-      '....#SmMssd#....',
-      '....#SSsssd#....',
-      '....#sSsssd#....',
-      '....#sSSssd#....',
-      '....#ssMMsd#....',
-      '....#ssmMsd#....',
-      '...#SSSSSSSS#...',
-      '..#SSssssssSS#..',
-      '..#dddddddddd#..',
-      '..############..',
-      '................',
-    ],
-  },
-  tombstone: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      G: '#94a3b8',
-      g: '#64748b',
-      d: '#334155',
-      W: '#cbd5e1',
-      M: '#4ade80',
-    },
-    rows: [
-      '.....######.....',
-      '....#GGGGGG#....',
-      '...#GGWWWWGG#...',
-      '...#GGGGGGGG#...',
-      '..#GGGg##gGGG#..',
-      '..#GG######GG#..',
-      '..#GGGg##gGGG#..',
-      '..#GGGg##gGGG#..',
-      '..#gggg##gggg#..',
-      '..#ggddddddgg#..',
-      '..#gddddddddg#..',
-      '.##MMddddddMM##.',
-      '.#MMMddddddMMM#.',
-      '.##############.',
-      '................',
-      '................',
-    ],
-  },
-  brazier: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      Y: '#fef08a',
-      O: '#f97316',
-      R: '#dc2626',
-      M: '#64748b',
-      d: '#334155',
-      G: '#fbbf24',
-    },
-    rows: [
-      '.......##.......',
-      '......#YY#......',
-      '.....#OYYO#.....',
-      '....#ROYYOR#....',
-      '....#RYYYYR#....',
-      '..############..',
-      '.#GGGGGGGGGGGG#.',
-      '.#dMMMMMMMMMMd#.',
-      '..##dMMMMMMd##..',
-      '....#dMMMMd#....',
-      '....#ddMMdd#....',
-      '...#MMMMMMMM#...',
-      '..#dddddddddd#..',
-      '..############..',
-      '................',
-      '................',
-    ],
-  },
-  tree: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      B: '#78350f',
-      b: '#451a03',
-      R: '#e11d48',
-      E: '#fbbf24',
-    },
-    rows: [
-      '.##..........##.',
-      '#BB#...##...#BB#',
-      '.#BB#.#BB#.#BB#.',
-      '..#BB##BB##BB#..',
-      '...##BBBBBB##...',
-      '....#BbBBbB#....',
-      '...#BB#EE#BB#...',
-      '....#B####B#....',
-      '....#BbbbbB#....',
-      '....#BBbbBB#....',
-      '...#BBBbbBBB#...',
-      '..#BBb#bb#bBB#..',
-      '.#bb#..##..#bb#.',
-      '.###........###.',
-      '................',
-      '................',
-    ],
-  },
-  obelisk: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      P: '#3b0764',
-      p: '#581c87',
-      C: '#38bdf8',
-      W: '#e0f2fe',
-      d: '#1e1b4b',
-    },
-    rows: [
-      '.......##.......',
-      '......#pp#......',
-      '.....#pCWp#.....',
-      '....#ppCCpp#....',
-      '....#pPWWPp#....',
-      '....#pPCCPp#....',
-      '....#ppWWpp#....',
-      '....#pPCCPp#....',
-      '....#dPPPPd#....',
-      '...#ddPPPPdd#...',
-      '..#dddPPPPddd#..',
-      '..############..',
-      '................',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-  mushrooms: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      C: '#38bdf8',
-      W: '#e0f2fe',
-      P: '#c084fc',
-      S: '#cbd5e1',
-    },
-    rows: [
-      '................',
-      '................',
-      '.....######.....',
-      '...##CCCCCC##...',
-      '..#CCWWCCCCWC#..',
-      '..#CCCCCCCCCC#..',
-      '..############..',
-      '.....#SSSS#.##..',
-      '..##.#SSSS#PWP#.',
-      '.#CW#.#SS##PPP#.',
-      '.####.#SS#.###..',
-      '..##..####..#S#.',
-      '............###.',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-  bones: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      W: '#f1f5f9',
-      G: '#94a3b8',
-    },
-    rows: [
-      '................',
-      '................',
-      '................',
-      '....######......',
-      '...#WWWWWW#.....',
-      '...#W#WW#W#.##..',
-      '...#WWWWWW#GWW#.',
-      '....#G##G##WW#..',
-      '..###WWWWWW##...',
-      '.#WWWGGGGWWW#...',
-      '..###....###....',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-  lava_vent: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      R: '#291518',
-      r: '#451a23',
-      O: '#f97316',
-      Y: '#fde047',
-      W: '#fef9c3',
-    },
-    rows: [
-      '................',
-      '......##..##....',
-      '.....#YY##OO#...',
-      '....#OOWWWOO#...',
-      '...##OOOOOOOO##.',
-      '..#rrOOOOOOOOrr#',
-      '.#rrrOOYYYYOOrrr',
-      '.#rrROOYYYYOORrr',
-      '.#RRRR######RRRR',
-      '..#RRRRRRRRRRRR#',
-      '..#rrrrrrrrrrrr#',
-      '...############.',
-      '................',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-  ice_crystal: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      C: '#38bdf8',
-      c: '#0284c7',
-      W: '#e0f2fe',
-      B: '#bae6fd',
-    },
-    rows: [
-      '.......##.......',
-      '......#WW#......',
-      '.....#WCCW#.....',
-      '.....#WBBW#.##..',
-      '..##.#WCCW##WW#.',
-      '.#WW##WBBW#WCC#.',
-      '.#CCW#WCCW#WBB#.',
-      '.#BBC#WBBW#CCc#.',
-      '..#cC#CCCC#cc#..',
-      '..#ccCCCCCCcc#..',
-      '...#cccccccc#...',
-      '...##########...',
-      '................',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-  pine_snow: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      W: '#f0f9ff',
-      C: '#bae6fd',
-      G: '#0f766e',
-      g: '#134e4a',
-      B: '#451a03',
-    },
-    rows: [
-      '.......##.......',
-      '......#WW#......',
-      '.....#WCCW#.....',
-      '....#GGGGGG#....',
-      '.....#WWWW#.....',
-      '...##WCCCCW##...',
-      '..#GGGGGGGGGG#..',
-      '...#WWWWWWWW#...',
-      '.##WCCCCCCCCW##.',
-      '#GGGGGGGGGGGGGG#',
-      '.#####gggg#####.',
-      '......#BB#......',
-      '......#BB#......',
-      '.....######.....',
-      '................',
-      '................',
-    ],
-  },
-  cauldron_mire: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      G: '#84cc16',
-      Y: '#bef264',
-      S: '#334155',
-      s: '#1e293b',
-    },
-    rows: [
-      '.....##..##.....',
-      '....#YY..GG#....',
-      '...##########...',
-      '..#GGGGGGGGGG#..',
-      '.#GGYYGGGGYYGG#.',
-      '.##############.',
-      '.#SSSSSSSSSSSS#.',
-      '#SSssssssssssSS#',
-      '#SSssssssssssSS#',
-      '.#SSssssssssSS#.',
-      '..#SSSSSSSSSS#..',
-      '...##ssssss##...',
-      '...#.#....#.#...',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-};
-
 const propCanvasCache = new Map<string, HTMLCanvasElement>();
 const groundTileCache = new Map<string, HTMLCanvasElement>();
+const glowCanvasCache = new Map<string, HTMLCanvasElement>();
+
+function getGlowCanvas(kind: 'fire' | 'frost' | 'mire'): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cached = glowCanvasCache.get(kind);
+  if (cached) return cached;
+
+  const r = kind === 'fire' ? 62 : kind === 'frost' ? 52 : 44;
+  const size = r * 2;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const gctx = c.getContext('2d');
+  if (!gctx) return null;
+
+  const grad = gctx.createRadialGradient(r, r, 2, r, r, r);
+  if (kind === 'fire') {
+    grad.addColorStop(0, 'rgba(251, 146, 60, 0.32)');
+    grad.addColorStop(0.5, 'rgba(234, 88, 12, 0.12)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else if (kind === 'frost') {
+    grad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else {
+    grad.addColorStop(0, 'rgba(132, 204, 22, 0.24)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  }
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, size, size);
+  glowCanvasCache.set(kind, c);
+  return c;
+}
 
 function getPropCanvas(id: string, size = 44): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
@@ -756,33 +466,22 @@ export function drawBackground(
         ctx.fill();
 
         if (propId === 'brazier' || propId === 'lava_vent') {
-          const flicker = Math.sin(time * 9 + c * 3.1 + r * 5.7) * 3;
-          const grad = ctx.createRadialGradient(cx, cy - 4, 4, cx, cy - 4, 58 + flicker);
-          grad.addColorStop(0, 'rgba(251, 146, 60, 0.32)');
-          grad.addColorStop(0.5, 'rgba(234, 88, 12, 0.12)');
-          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(cx, cy - 4, 58 + flicker, 0, Math.PI * 2);
-          ctx.fill();
+          const glow = getGlowCanvas('fire');
+          if (glow) {
+            const flicker = Math.sin(time * 9 + c * 3.1 + r * 5.7) * 4;
+            const drawSz = glow.width + flicker;
+            ctx.drawImage(glow, cx - drawSz / 2, cy - 4 - drawSz / 2, drawSz, drawSz);
+          }
         } else if (propId === 'obelisk' || propId === 'ice_crystal') {
-          const glowR = 52;
-          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowR);
-          grad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
-          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
-          ctx.fill();
+          const glow = getGlowCanvas('frost');
+          if (glow) {
+            ctx.drawImage(glow, cx - glow.width / 2, cy - glow.height / 2);
+          }
         } else if (propId === 'cauldron_mire' || propId === 'mushrooms') {
-          const glowR = 44;
-          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowR);
-          grad.addColorStop(0, 'rgba(132, 204, 22, 0.24)');
-          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
-          ctx.fill();
+          const glow = getGlowCanvas('mire');
+          if (glow) {
+            ctx.drawImage(glow, cx - glow.width / 2, cy - glow.height / 2);
+          }
         }
 
         const sp = getPropCanvas(propId, propSize);

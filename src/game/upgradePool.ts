@@ -1,7 +1,7 @@
 import { PASSIVES, PassiveId, WEAPONS, WeaponId } from "./data";
 import { ChestReward, ChestRewardItem, EngineState, UpgradeChoice } from "./types";
 
-const SECRET_FUSION_RECIPES: Array<{
+export const SECRET_FUSION_RECIPES: Array<{
   id: WeaponId;
   ingredients: [WeaponId, WeaponId];
   desc: string;

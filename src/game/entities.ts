@@ -1,5 +1,6 @@
 import { ArcanaId, CharacterDef, EnemyTypeDef, PASSIVES, PassiveId, PermUpgradeId, WEAPONS, WeaponId } from './data';
 import { getEnemySprite, getPickupSprite, getPlayerSprite, getWeaponSprite } from './sprites';
+import { ExpeditionBuffId } from './types';
 
 export interface WeaponState {
   level: number;
@@ -50,6 +51,7 @@ export class Player {
   public weapons: Partial<Record<WeaponId, WeaponState>> = {};
   public passives: Partial<Record<PassiveId, number>> = {};
   public arcanas: ArcanaId[] = [];
+  public expeditionBuffs: ExpeditionBuffId[] = [];
 
   constructor(charDef: CharacterDef, permUpgrades: Partial<Record<PermUpgradeId, number>> = {}) {
     this.charDef = charDef;
@@ -94,7 +96,9 @@ export class Player {
     const gauntlet = this.passives.gauntlet || 0;
     const fury = this.furyBuffTimer > 0 ? 1.4 : 1;
     const windArcana = this.arcanas.includes('wind_fury') ? 1.25 : 1;
-    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana;
+    const expFury = this.expeditionBuffs.includes('fury_elixir') ? 1.2 : 1;
+    const midasBonus = 1 + Math.min(0.3, Math.floor(this.gold / 100) * 0.03);
+    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana * expFury * midasBonus;
   }
 
   get cooldownMult(): number {
@@ -114,7 +118,8 @@ export class Player {
 
   get armor(): number {
     const armorLvl = this.passives.armor || 0;
-    return this.baseArmor + armorLvl * 3;
+    const expArmor = this.expeditionBuffs.includes('iron_aegis') ? 2 : 0;
+    return this.baseArmor + armorLvl * 3 + expArmor;
   }
 
   get critChance(): number {
@@ -124,12 +129,14 @@ export class Player {
 
   get xpMult(): number {
     const crownLvl = this.passives.crown || 0;
-    return this.baseXpMult * (1 + crownLvl * 0.12);
+    const expFortune = this.expeditionBuffs.includes('fortune_charm') ? 1.35 : 1;
+    return this.baseXpMult * (1 + crownLvl * 0.12) * expFortune;
   }
 
   get goldBonusMult(): number {
     const cloverLvl = this.passives.clover || 0;
-    return this.baseGoldMult * (1 + cloverLvl * 0.1);
+    const expFortune = this.expeditionBuffs.includes('fortune_charm') ? 1.35 : 1;
+    return this.baseGoldMult * (1 + cloverLvl * 0.1) * expFortune;
   }
 
   get areaMult(): number {

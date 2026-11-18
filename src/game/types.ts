@@ -4,6 +4,48 @@ import { AchievementDef, ArcanaId, CurseId, DifficultyId, MapId, PassiveId, Perm
 export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'paused' | 'gameover';
 export type GameMode = 'timed' | 'infinite' | 'boss_rush' | 'hyper';
 export type AuraSkinId = 'default' | 'crimson' | 'gold' | 'spectral' | 'void' | 'emerald' | 'celestial';
+export type TrailSkinId = 'none' | 'embers' | 'frost' | 'void_mist' | 'golden_sparks' | 'blood_steps';
+export type DamageStyleId = 'classic' | 'neon' | 'gold_royal' | 'crimson_crit';
+export type ExpeditionBuffId = 'fury_elixir' | 'arcane_seed' | 'fortune_charm' | 'iron_aegis';
+
+export interface ExpeditionBuffDef {
+  id: ExpeditionBuffId;
+  name: string;
+  icon: string;
+  cost: number;
+  description: string;
+}
+
+export const EXPEDITION_BUFFS: ExpeditionBuffDef[] = [
+  {
+    id: 'fury_elixir',
+    name: 'Elixir de Fúria',
+    icon: '🔥',
+    cost: 150,
+    description: '+20% Dano Global durante toda a próxima expedição.',
+  },
+  {
+    id: 'arcane_seed',
+    name: 'Semente Suprema',
+    icon: '⚡',
+    cost: 200,
+    description: 'Comece com +50% de carga na Supernova Astral e +1 Reroll extra.',
+  },
+  {
+    id: 'fortune_charm',
+    name: 'Amuleto da Fortuna',
+    icon: '💎',
+    cost: 180,
+    description: '+35% XP e +35% Ouro ganhos durante toda a próxima expedição.',
+  },
+  {
+    id: 'iron_aegis',
+    name: 'Égide de Ferro',
+    icon: '🛡️',
+    cost: 160,
+    description: '+40 HP Máximo e +2 de Armadura na próxima expedição.',
+  },
+];
 
 export interface GameSettings {
   musicVol: number;
@@ -12,6 +54,8 @@ export interface GameSettings {
   screenShake: boolean;
   reducedParticles: boolean;
   auraSkin: AuraSkinId;
+  trailSkin?: TrailSkinId;
+  damageStyle?: DamageStyleId;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -21,6 +65,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   screenShake: true,
   reducedParticles: false,
   auraSkin: 'default',
+  trailSkin: 'none',
+  damageStyle: 'classic',
 };
 
 export const TIMED_MODE_DURATION = 600; // 10 minutos em segundos
@@ -90,6 +136,13 @@ export interface HudSnapshot {
   combo?: number;
   ultCharge?: number;
   nightEvent?: NightEvent | null;
+  armor?: number;
+  regen?: number;
+  critChance?: number;
+  parryChance?: number;
+  areaMult?: number;
+  xpMult?: number;
+  goldMult?: number;
 }
 
 export interface NightEvent {
@@ -217,6 +270,9 @@ export interface MetaProgress {
   unlockedChars: string[];
   unlockedWeapons: WeaponId[];
   unlockedAuras?: AuraSkinId[];
+  unlockedTrails?: TrailSkinId[];
+  unlockedDamageStyles?: DamageStyleId[];
+  expeditionBuffs?: ExpeditionBuffId[];
   settings?: Partial<GameSettings>;
   daily?: DailyProgress;
   achievements?: AchievementProgress;
@@ -259,6 +315,7 @@ export interface EngineState {
   challengeCooldown?: number;
   nextMiniBossTime?: number;
   rerollsLeft?: number;
+  paidRerollsUsed?: number;
   banishesLeft?: number;
   banishedIds?: string[];
   shrines?: MapShrine[];

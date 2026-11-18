@@ -2,9 +2,11 @@ import { gameAudio } from "./audio";
 import {
   ArcanaId,
   CurseId,
+  DAMAGE_STYLES,
   DifficultyId,
   ENEMY_TYPES,
   MapId,
+  TRAIL_SKINS,
   WeaponId,
 } from "./data";
 import { Enemy, FloatingText, Pickup, Projectile } from "./entities";
@@ -302,6 +304,13 @@ export function updateEngine(
     p.x += mx * p.speed * hyperSpd * dt;
     p.y += my * p.speed * hyperSpd * dt;
     p.walkAnim += dt;
+    const trailId = eng.settings?.trailSkin;
+    if (trailId && trailId !== "none" && eng.particles.length < 180 && Math.random() < dt * 18) {
+      const trailDef = TRAIL_SKINS.find((t) => t.id === trailId);
+      if (trailDef) {
+        spawnParticles(eng, p.x, p.y + 12, trailDef.color, 1, 35);
+      }
+    }
   }
 
   // Interactive shrines
@@ -443,12 +452,13 @@ export function updateEngine(
       p.weapons[weaponId]!.damageDealt += dmg;
     }
     if (eng.settings?.showDamageNumbers !== false && eng.floatingTexts.length < 40) {
+      const dmgStyle = DAMAGE_STYLES.find((d) => d.id === eng.settings?.damageStyle) || DAMAGE_STYLES[0];
       eng.floatingTexts.push(
         new FloatingText(
           enemy.x + (Math.random() - 0.5) * 14,
           enemy.y - enemy.radius - 4,
           isCrit ? `${dmg}!` : String(dmg),
-          isCrit ? "#fde047" : dmg >= 45 ? "#fbbf24" : "#ffffff",
+          isCrit ? dmgStyle.critColor : dmg >= 45 ? dmgStyle.heavyColor : dmgStyle.normalColor,
           isCrit ? 17 : dmg >= 45 ? 16 : 13,
         ),
       );
@@ -685,7 +695,35 @@ export function updateEngine(
     }
   }
 
+  // Consolidate distant low-value XP gems if pickup count grows too large
+  if (eng.pickups.length > 160) {
+    let pooledXp = 0;
+    let poolX = 0;
+    let poolY = 0;
+    let pooledCount = 0;
+    for (let i = eng.pickups.length - 1; i >= 0 && eng.pickups.length > 130; i--) {
+      const pk = eng.pickups[i];
+      if (pk.kind === "xp_blue" && !pk.magnetized) {
+        const dx = pk.x - p.x;
+        const dy = pk.y - p.y;
+        if (dx * dx + dy * dy > 380 * 380) {
+          pooledXp += pk.value;
+          poolX = pk.x;
+          poolY = pk.y;
+          pooledCount++;
+          eng.pickups[i] = eng.pickups[eng.pickups.length - 1];
+          eng.pickups.pop();
+        }
+      }
+    }
+    if (pooledCount > 0 && pooledXp > 0) {
+      eng.pickups.push(new Pickup(poolX, poolY, "xp_purple", pooledXp));
+    }
+  }
+
   const pRadius = p.pickupRadius;
+  const pRadiusSq = pRadius * pRadius;
+  const collectRadiusSq = (p.radius + 14) * (p.radius + 14);
   const comboCnt = eng.comboCount ?? 0;
   const comboMult = comboCnt >= 200 ? 1.5 : comboCnt >= 80 ? 1.25 : comboCnt >= 25 ? 1.1 : 1;
   const eventRewardMult = eng.nightEvent?.kind === "blood_moon" ? 2 : 1;
@@ -694,16 +732,18 @@ export function updateEngine(
     const pk = eng.pickups[i];
     const dx = p.x - pk.x;
     const dy = p.y - pk.y;
-    const dist = Math.hypot(dx, dy);
+    const distSq = dx * dx + dy * dy;
 
-    if (pk.kind !== "chest" && dist <= pRadius) pk.magnetized = true;
-    if (pk.magnetized && dist > 1) {
+    if (pk.kind !== "chest" && distSq <= pRadiusSq) pk.magnetized = true;
+    if (pk.magnetized && distSq > 1) {
+      const dist = Math.sqrt(distSq);
       pk.x += (dx / dist) * 480 * dt;
       pk.y += (dy / dist) * 480 * dt;
     }
 
-    if (dist <= p.radius + 14) {
-      eng.pickups.splice(i, 1);
+    if (distSq <= collectRadiusSq) {
+      eng.pickups[i] = eng.pickups[eng.pickups.length - 1];
+      eng.pickups.pop();
       const mapDef = getMapDef(eng.mapId);
       const curseXpMult = curses.includes("no_heal") ? 1.25 : 1;
       const curseGoldMult = curses.includes("frenzy") ? 1.3 : 1;
@@ -787,15 +827,24 @@ export function updateEngine(
 
   for (let i = eng.particles.length - 1; i >= 0; i--) {
     eng.particles[i].update(dt);
-    if (eng.particles[i].life <= 0) eng.particles.splice(i, 1);
+    if (eng.particles[i].life <= 0) {
+      eng.particles[i] = eng.particles[eng.particles.length - 1];
+      eng.particles.pop();
+    }
   }
   for (let i = eng.floatingTexts.length - 1; i >= 0; i--) {
     eng.floatingTexts[i].update(dt);
-    if (eng.floatingTexts[i].life <= 0) eng.floatingTexts.splice(i, 1);
+    if (eng.floatingTexts[i].life <= 0) {
+      eng.floatingTexts[i] = eng.floatingTexts[eng.floatingTexts.length - 1];
+      eng.floatingTexts.pop();
+    }
   }
   for (let i = eng.visualEffects.length - 1; i >= 0; i--) {
     eng.visualEffects[i].life -= dt;
-    if (eng.visualEffects[i].life <= 0) eng.visualEffects.splice(i, 1);
+    if (eng.visualEffects[i].life <= 0) {
+      eng.visualEffects[i] = eng.visualEffects[eng.visualEffects.length - 1];
+      eng.visualEffects.pop();
+    }
   }
 
   if (updateInGameChallenge(eng, p, dt, spawnParticles, cb)) {

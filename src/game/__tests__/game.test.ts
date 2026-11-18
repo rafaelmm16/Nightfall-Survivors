@@ -166,4 +166,24 @@ describe('Survivor Game Core Logic', () => {
     expect(eng.mode).toBe('hyper');
     expect(eng.mapId).toBe('swamp');
   });
+
+  it('validates and sanitizes save backups with zod in importSaveData', () => {
+    expect(importSaveData('invalid json')).toBeNull();
+    expect(importSaveData(JSON.stringify({ wrong: true }))).toBeNull();
+
+    const valid = importSaveData(
+      JSON.stringify({
+        meta: {
+          totalGold: 999,
+          permUpgrades: { might: 3 },
+          unlockedChars: ['alaric', 'aurelia'],
+          unlockedWeapons: ['whip', 'chakram'],
+        },
+      })
+    );
+    expect(valid).not.toBeNull();
+    expect(valid?.totalGold).toBe(999);
+    expect(valid?.unlockedChars).toContain('aurelia');
+    expect(valid?.unlockedWeapons).toContain('chakram');
+  });
 });

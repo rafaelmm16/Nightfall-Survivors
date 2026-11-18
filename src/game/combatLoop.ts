@@ -1,22 +1,33 @@
 import { Enemy, FloatingText, Player } from "./entities";
 import { applyPlayerHazardDamage, HazardCallbacks } from "./engineHelpers";
+import { enemyGrid } from "./spatialGrid";
 import { spawnParticles } from "./spawner";
 import { EngineState } from "./types";
 import { DamageEnemyFn } from "./weapons";
+
+const queryScratch: Enemy[] = [];
+const aoeScratch: Enemy[] = [];
 
 export function updateProjectiles(
   eng: EngineState,
   dt: number,
   damageEnemy: DamageEnemyFn,
 ): void {
+  enemyGrid.build(eng.enemies);
+
   for (let i = eng.projectiles.length - 1; i >= 0; i--) {
     const proj = eng.projectiles[i];
     if (proj.homing && eng.enemies.length > 0) {
       let nearest: Enemy | null = null;
       let bestD = Infinity;
-      for (const e of eng.enemies) {
+      const nearby = enemyGrid.queryRadius(proj.x, proj.y, 340, queryScratch);
+      const searchList = nearby.length > 0 ? nearby : eng.enemies;
+      for (let k = 0; k < searchList.length; k++) {
+        const e = searchList[k];
         if (e.hp <= 0 || proj.hitSet.has(e)) continue;
-        const d2 = (e.x - proj.x) ** 2 + (e.y - proj.y) ** 2;
+        const dx = e.x - proj.x;
+        const dy = e.y - proj.y;
+        const d2 = dx * dx + dy * dy;
         if (d2 < bestD) {
           bestD = d2;
           nearest = e;
@@ -36,15 +47,19 @@ export function updateProjectiles(
     }
     proj.update(dt);
     if (proj.life <= 0) {
-      eng.projectiles.splice(i, 1);
+      eng.projectiles[i] = eng.projectiles[eng.projectiles.length - 1];
+      eng.projectiles.pop();
       continue;
     }
     if (eng.enemyProjectiles && eng.enemyProjectiles.length > 0) {
       for (let epIdx = eng.enemyProjectiles.length - 1; epIdx >= 0; epIdx--) {
         const ep = eng.enemyProjectiles[epIdx];
         const r = proj.radius + ep.radius + 4;
-        if ((proj.x - ep.x) ** 2 + (proj.y - ep.y) ** 2 <= r * r) {
-          eng.enemyProjectiles.splice(epIdx, 1);
+        const dx = proj.x - ep.x;
+        const dy = proj.y - ep.y;
+        if (dx * dx + dy * dy <= r * r) {
+          eng.enemyProjectiles[epIdx] = eng.enemyProjectiles[eng.enemyProjectiles.length - 1];
+          eng.enemyProjectiles.pop();
           eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 3);
           spawnParticles(eng, ep.x, ep.y, "#38bdf8", 8, 150);
           if (eng.floatingTexts.length < 40) {
@@ -56,7 +71,9 @@ export function updateProjectiles(
         }
       }
     }
-    for (const e of eng.enemies) {
+    const hitCandidates = enemyGrid.queryRadius(proj.x, proj.y, proj.radius + 46, queryScratch);
+    for (let cIdx = 0; cIdx < hitCandidates.length; cIdx++) {
+      const e = hitCandidates[cIdx];
       if (e.hp <= 0 || proj.hitSet.has(e)) continue;
       const dx = e.x - proj.x;
       const dy = e.y - proj.y;
@@ -77,7 +94,9 @@ export function updateProjectiles(
           if (eng.particles.length < 120) {
             spawnParticles(eng, proj.x, proj.y, "#fb923c", 10, 190);
           }
-          for (const other of eng.enemies) {
+          const aoeTargets = enemyGrid.queryRadius(proj.x, proj.y, proj.aoeRadius + 40, aoeScratch);
+          for (let aIdx = 0; aIdx < aoeTargets.length; aIdx++) {
+            const other = aoeTargets[aIdx];
             if (other.hp <= 0) continue;
             const odx = other.x - proj.x;
             const ody = other.y - proj.y;
@@ -115,15 +134,20 @@ export function updateProjectiles(
         }
         proj.pierce--;
         if (proj.pierce <= 0) {
-          eng.projectiles.splice(i, 1);
+          eng.projectiles[i] = eng.projectiles[eng.projectiles.length - 1];
+          eng.projectiles.pop();
           break;
         }
         if (proj.bounce) {
           let nextTarget: Enemy | null = null;
           let bestDist = 280 * 280;
-          for (const cand of eng.enemies) {
+          const bounceList = enemyGrid.queryRadius(proj.x, proj.y, 280, aoeScratch);
+          for (let bIdx = 0; bIdx < bounceList.length; bIdx++) {
+            const cand = bounceList[bIdx];
             if (cand.hp <= 0 || proj.hitSet.has(cand)) continue;
-            const d2 = (cand.x - proj.x) ** 2 + (cand.y - proj.y) ** 2;
+            const bdx = cand.x - proj.x;
+            const bdy = cand.y - proj.y;
+            const d2 = bdx * bdx + bdy * bdy;
             if (d2 < bestDist) {
               bestDist = d2;
               nextTarget = cand;
@@ -207,16 +231,15 @@ export function updateEnemies(
       }
     }
 
-    for (let j = i + 1; j < Math.min(eng.enemies.length, i + 14); j++) {
-      const o = eng.enemies[j];
-      if (o.hp <= 0) continue;
+    enemyGrid.forEachNeighbor(e.x, e.y, (o) => {
+      if (o === e || o.hp <= 0) return;
       const sdx = e.x - o.x;
       const sdy = e.y - o.y;
       const minDist = e.radius + o.radius;
       const d2 = sdx * sdx + sdy * sdy;
       if (d2 > 0 && d2 < minDist * minDist) {
         const d = Math.sqrt(d2);
-        const push = (minDist - d) * 0.45;
+        const push = (minDist - d) * 0.3;
         const nx = sdx / d;
         const ny = sdy / d;
         e.x += nx * push;
@@ -224,7 +247,7 @@ export function updateEnemies(
         o.x -= nx * push;
         o.y -= ny * push;
       }
-    }
+    });
 
     if (e.isBoss || e.isMiniBoss) {
       e.attackCooldown -= dt;

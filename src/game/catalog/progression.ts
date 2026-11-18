@@ -508,7 +508,37 @@ export const AURA_SKINS: AuraSkinDef[] = [
   { id: 'spectral', name: 'Aura Espectral', color: '#22d3ee', cost: 220, description: 'Chama ectoplásmica azul-ciano das almas.' },
   { id: 'emerald', name: 'Aura Esmeralda', color: '#10b981', cost: 260, description: 'Energia ancestral viva das profundezas.' },
   { id: 'void', name: 'Aura do Vazio', color: '#c084fc', cost: 300, description: 'Vórtice púrpura dimensional do abismo.' },
-  { id: 'celestial', name: 'Aura Celestial', color: '#e0f2fe', cost: 380, description: 'Halo astral radiante dos campeões supremos.' },
+  { id: 'celestial', name: 'Aura Celestial', color: '#e0f2fe', cost: 380, description: 'Halo astral radiante com estrelas orbitais.' },
+];
+
+export const TRAIL_SKINS: Array<{
+  id: 'none' | 'embers' | 'frost' | 'void_mist' | 'golden_sparks' | 'blood_steps';
+  name: string;
+  color: string;
+  cost: number;
+  description: string;
+}> = [
+  { id: 'none', name: 'Sem Rastro', color: '#94a3b8', cost: 0, description: 'Passos discretos sem partículas extras.' },
+  { id: 'embers', name: 'Brasas Infernais', color: '#f97316', cost: 140, description: 'Fagulhas incandescentes a cada passo do caçador.' },
+  { id: 'frost', name: 'Geada Cristalina', color: '#38bdf8', cost: 160, description: 'Cristais de gelo cintilantes pelo caminho.' },
+  { id: 'void_mist', name: 'Névoa do Vazio', color: '#a855f7', cost: 200, description: 'Fumaça arcana púrpura que se dissipa no ar.' },
+  { id: 'golden_sparks', name: 'Poeira Dourada', color: '#fbbf24', cost: 240, description: 'Centelhas reais de ouro puro sob seus pés.' },
+  { id: 'blood_steps', name: 'Passos Carmesim', color: '#f43f5e', cost: 220, description: 'Rastro rubi sombrio dos senhores da noite.' },
+];
+
+export const DAMAGE_STYLES: Array<{
+  id: 'classic' | 'neon' | 'gold_royal' | 'crimson_crit';
+  name: string;
+  normalColor: string;
+  heavyColor: string;
+  critColor: string;
+  cost: number;
+  description: string;
+}> = [
+  { id: 'classic', name: 'Clássico da Noite', normalColor: '#ffffff', heavyColor: '#fbbf24', critColor: '#fde047', cost: 0, description: 'Números brancos com críticos dourados tradicionais.' },
+  { id: 'neon', name: 'Neon Arcano', normalColor: '#67e8f9', heavyColor: '#c084fc', critColor: '#f0abfc', cost: 150, description: 'Brilho ciano elétrico e críticos magenta.' },
+  { id: 'gold_royal', name: 'Ouro Real', normalColor: '#fef08a', heavyColor: '#f59e0b', critColor: '#ffffff', cost: 180, description: 'Tipografia dourada reluzente com críticos brancos.' },
+  { id: 'crimson_crit', name: 'Fúria Sanguínea', normalColor: '#fda4af', heavyColor: '#fb7185', critColor: '#ef4444', cost: 180, description: 'Tons rubi agressivos com críticos escarlates.' },
 ];
 
 export const CURSES: CurseDef[] = [

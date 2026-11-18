@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
+import { Toaster } from 'sonner';
 import { gameAudio } from '@/game/audio';
 import { ArcanaId, CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
 import { Enemy, Player } from '@/game/entities';
@@ -24,6 +26,7 @@ import {
   HudSnapshot,
   UpgradeChoice,
 } from '@/game/types';
+import { useGameInput } from '@/hooks/useGameInput';
 import { useMetaProgress } from '@/hooks/useMetaProgress';
 import { DevHudPanel } from './DevHudPanel';
 import { Hud } from './Hud';
@@ -54,6 +57,10 @@ export default function SurvivorGame() {
     buyCharacter,
     buyWeapon,
     buyAuraSkin,
+    buyTrailSkin,
+    buyDamageStyle,
+    buyExpeditionBuff,
+    consumeExpeditionBuffs,
     updateSettings,
     claimDailyChallenge,
     handleDailyProgress,
@@ -151,6 +158,13 @@ export default function SurvivorGame() {
       combo: eng.comboCount ?? 0,
       ultCharge: eng.ultCharge ?? 0,
       nightEvent: eng.nightEvent ? { ...eng.nightEvent } : null,
+      armor: p.armor,
+      regen: Number(p.regenPerSec.toFixed(1)),
+      critChance: Math.round(p.critChance * 100),
+      parryChance: Math.round(p.parryChance * 100),
+      areaMult: p.areaMult,
+      xpMult: p.xpMult,
+      goldMult: p.goldBonusMult,
     });
   }, []);
 
@@ -163,15 +177,30 @@ export default function SurvivorGame() {
   const startGame = useCallback(
     (charId: string, diffId: DifficultyId, modeId: GameMode, mapId: MapId = selectedMapId) => {
       gameAudio.init();
-      gameAudio.startMusic();
+      gameAudio.setBiomeMusic(mapId);
+      gameAudio.startMusic(mapId);
       const charDef = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
+      const activeExpBuffs = consumeExpeditionBuffs();
       const fresh = createInitialEngineState(diffId, modeId, mapId, selectedCurses, [selectedArcana]);
       fresh.state = 'playing';
       fresh.godMode = godMode;
       fresh.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings };
       fresh.player = new Player(charDef, metaRef.current.permUpgrades);
       fresh.player.arcanas = [selectedArcana];
-      fresh.ultCharge = fresh.player.initialUltCharge;
+      fresh.player.expeditionBuffs = activeExpBuffs;
+      if (activeExpBuffs.includes('iron_aegis')) {
+        fresh.player.baseMaxHp += 40;
+        fresh.player.maxHp += 40;
+        fresh.player.hp += 40;
+      }
+      if (activeExpBuffs.includes('arcane_seed')) {
+        fresh.rerollsLeft = (fresh.rerollsLeft ?? 3) + 1;
+      }
+      fresh.ultCharge = Math.min(
+        100,
+        fresh.player.initialUltCharge + (activeExpBuffs.includes('arcane_seed') ? 50 : 0)
+      );
+      fresh.paidRerollsUsed = 0;
       if (selectedCurses.includes('glass')) {
         fresh.player.baseMaxHp = Math.max(1, Math.round(fresh.player.baseMaxHp * 0.65));
         fresh.player.maxHp = fresh.player.baseMaxHp;
@@ -194,7 +223,7 @@ export default function SurvivorGame() {
       setGameState('playing');
       syncHud(null);
     },
-    [clearInputs, godMode, selectedArcana, selectedCurses, selectedMapId, syncHud]
+    [clearInputs, consumeExpeditionBuffs, godMode, selectedArcana, selectedCurses, selectedMapId, syncHud]
   );
 
   const togglePause = useCallback(() => {
@@ -236,10 +265,22 @@ export default function SurvivorGame() {
           p.evolveWeapon(wId);
           gameAudio.playChest();
           incrementTotalEvos();
+          confetti({
+            particleCount: 75,
+            spread: 85,
+            origin: { y: 0.6 },
+            colors: ['#f0abfc', '#fde047', '#38bdf8', '#e879f9'],
+          });
         } else if (choice.isEvolution) {
           p.evolveWeapon(wId);
           gameAudio.playChest();
           incrementTotalEvos();
+          confetti({
+            particleCount: 55,
+            spread: 70,
+            origin: { y: 0.65 },
+            colors: ['#fde047', '#f59e0b', '#fef3c7'],
+          });
         } else {
           p.addWeapon(wId, eng.mode === 'infinite');
         }
@@ -288,16 +329,47 @@ export default function SurvivorGame() {
 
   const rerollUpgradeChoices = useCallback(() => {
     const eng = engRef.current;
-    if (eng.state !== 'levelup' || (eng.rerollsLeft ?? 0) <= 0) return;
+    const p = eng.player;
+    if (eng.state !== 'levelup' || !p) return;
+    const freeLeft = eng.rerollsLeft ?? 0;
+    const paidCost = 30 + (eng.paidRerollsUsed ?? 0) * 15;
+    if (freeLeft <= 0 && p.gold < paidCost) return;
+
     const pool = buildUpgradePool(eng, metaRef.current.unlockedWeapons);
     if (pool.length === 0) return;
-    eng.rerollsLeft = (eng.rerollsLeft ?? 0) - 1;
-    setRerollsLeft(eng.rerollsLeft);
+
+    if (freeLeft > 0) {
+      eng.rerollsLeft = freeLeft - 1;
+      setRerollsLeft(eng.rerollsLeft);
+    } else {
+      p.gold -= paidCost;
+      eng.paidRerollsUsed = (eng.paidRerollsUsed ?? 0) + 1;
+      syncHud(null);
+    }
     const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
     eng.upgradeChoices = shuffled;
     setUpgradeChoices(shuffled);
     gameAudio.playGem();
-  }, []);
+  }, [syncHud]);
+
+  const buyLevelUpPotion = useCallback(() => {
+    const eng = engRef.current;
+    const p = eng.player;
+    const cost = 25;
+    if (
+      eng.state !== 'levelup' ||
+      !p ||
+      p.gold < cost ||
+      p.hp >= p.maxHp ||
+      (eng.curses ?? []).includes('no_heal')
+    ) {
+      return;
+    }
+    p.gold -= cost;
+    p.hp = Math.min(p.maxHp, p.hp + 35);
+    gameAudio.playGem();
+    syncHud(null);
+  }, [syncHud]);
 
   const banishUpgradeChoice = useCallback((index: number) => {
     const eng = engRef.current;
@@ -378,6 +450,14 @@ export default function SurvivorGame() {
     syncHud(null);
   }, [clearInputs, syncHud]);
 
+  useGameInput({
+    engRef,
+    clearInputs,
+    toggleDevMode,
+    togglePause,
+    applyUpgradeChoice,
+  });
+
   useEffect(() => {
     setIsTouch(
       'ontouchstart' in window ||
@@ -406,85 +486,6 @@ export default function SurvivorGame() {
     window.addEventListener('resize', handleResize);
     window.visualViewport?.addEventListener('resize', handleResize);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'F9') {
-        e.preventDefault();
-        toggleDevMode();
-        return;
-      }
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-        e.preventDefault();
-      }
-      if (e.ctrlKey || e.metaKey || e.altKey) {
-        clearInputs();
-        return;
-      }
-      const eng = engRef.current;
-      if (eng.state === 'levelup') {
-        if (e.code === 'Digit1' || e.code === 'Numpad1') {
-          e.preventDefault();
-          applyUpgradeChoice(0);
-          return;
-        }
-        if (e.code === 'Digit2' || e.code === 'Numpad2') {
-          e.preventDefault();
-          applyUpgradeChoice(1);
-          return;
-        }
-        if (e.code === 'Digit3' || e.code === 'Numpad3') {
-          e.preventDefault();
-          applyUpgradeChoice(2);
-          return;
-        }
-      }
-      if (eng.state === 'playing') {
-        eng.keys[e.code] = true;
-      }
-      if (e.code === 'Escape' || e.code === 'KeyP') {
-        if (eng.state === 'playing' || eng.state === 'paused') {
-          togglePause();
-        }
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      const keys = engRef.current.keys;
-      delete keys[e.code];
-      const k = e.key.toLowerCase();
-      if (k === 'w' || e.key === 'ArrowUp') {
-        delete keys['KeyW'];
-        delete keys['ArrowUp'];
-      } else if (k === 's' || e.key === 'ArrowDown') {
-        delete keys['KeyS'];
-        delete keys['ArrowDown'];
-      } else if (k === 'a' || e.key === 'ArrowLeft') {
-        delete keys['KeyA'];
-        delete keys['ArrowLeft'];
-      } else if (k === 'd' || e.key === 'ArrowRight') {
-        delete keys['KeyD'];
-        delete keys['ArrowRight'];
-      }
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.hidden) clearInputs();
-    };
-
-    const handleContextMenu = (e: MouseEvent) => {
-      if (engRef.current.state === 'playing') {
-        e.preventDefault();
-      }
-      engRef.current.keys = {};
-    };
-
-    window.addEventListener('keydown', handleKeyDown, { capture: true });
-    window.addEventListener('keyup', handleKeyUp, { capture: true });
-    window.addEventListener('blur', clearInputs);
-    window.addEventListener('focus', clearInputs);
-    window.addEventListener('contextmenu', handleContextMenu);
-    window.addEventListener('pagehide', clearInputs);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
     let lastTime = performance.now();
     let rafId = 0;
 
@@ -509,10 +510,26 @@ export default function SurvivorGame() {
           onChestOpen: (reward) => {
             setChestReward(reward);
             setGameState('chest');
+            if (reward.isEvolution || reward.tier >= 3) {
+              confetti({
+                particleCount: reward.tier === 5 ? 90 : 55,
+                spread: 85,
+                origin: { y: 0.55 },
+                colors: ['#fde047', '#f59e0b', '#c084fc', '#38bdf8'],
+              });
+            }
           },
           onGameOver: (elapsed, kills, level, gold) => {
             gameAudio.stopMusic();
             const engNow = engRef.current;
+            if (engNow.worldDestroyed) {
+              confetti({
+                particleCount: 110,
+                spread: 110,
+                origin: { y: 0.5 },
+                colors: ['#fde047', '#4ade80', '#38bdf8', '#f472b6'],
+              });
+            }
             const charName = engNow.player?.charDef.name || 'Caçador';
             const mapName = MAPS.find((m) => m.id === engNow.mapId)?.name || 'Cemitério';
             recordRunEnd(
@@ -547,15 +564,8 @@ export default function SurvivorGame() {
       window.removeEventListener('touchstart', markTouch);
       window.removeEventListener('resize', handleResize);
       window.visualViewport?.removeEventListener('resize', handleResize);
-      window.removeEventListener('keydown', handleKeyDown, { capture: true });
-      window.removeEventListener('keyup', handleKeyUp, { capture: true });
-      window.removeEventListener('blur', clearInputs);
-      window.removeEventListener('focus', clearInputs);
-      window.removeEventListener('contextmenu', handleContextMenu);
-      window.removeEventListener('pagehide', clearInputs);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [applyUpgradeChoice, clearInputs, grantUnlock, handleDailyProgress, recordRunEnd, syncHud, toggleDevMode, togglePause]);
+  }, [clearInputs, grantUnlock, handleDailyProgress, recordRunEnd, syncHud]);
 
   return (
     <div
@@ -563,6 +573,7 @@ export default function SurvivorGame() {
       onContextMenu={(e) => e.preventDefault()}
     >
       <canvas ref={canvasRef} className="block w-full h-full" />
+      <Toaster theme="dark" position="top-center" richColors />
 
       {unlockToast && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-5 py-2.5 rounded-xl bg-amber-500/95 text-slate-950 font-black text-sm shadow-2xl border border-amber-200/70 animate-bounce">
@@ -597,6 +608,7 @@ export default function SurvivorGame() {
           onSelectMap={(mId) => {
             setSelectedMapId(mId);
             engRef.current.mapId = mId;
+            gameAudio.setBiomeMusic(mId);
           }}
           meta={meta}
           highScore={highScore}
@@ -611,6 +623,9 @@ export default function SurvivorGame() {
           onBuyCharacter={buyCharacter}
           onBuyWeapon={buyWeapon}
           onBuyAuraSkin={buyAuraSkin}
+          onBuyTrailSkin={buyTrailSkin}
+          onBuyDamageStyle={buyDamageStyle}
+          onBuyExpeditionBuff={buyExpeditionBuff}
           onUpdateSettings={(patch) => {
             updateSettings(patch);
             engRef.current.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings, ...patch };
@@ -650,10 +665,12 @@ export default function SurvivorGame() {
           choices={upgradeChoices}
           hud={hud}
           rerollsLeft={rerollsLeft}
+          paidRerollCost={30 + (engRef.current.paidRerollsUsed ?? 0) * 15}
           banishesLeft={banishesLeft}
           onSelect={applyUpgradeChoice}
           onReroll={rerollUpgradeChoices}
           onBanish={banishUpgradeChoice}
+          onBuyPotion={buyLevelUpPotion}
         />
       )}
 

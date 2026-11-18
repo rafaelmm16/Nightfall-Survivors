@@ -498,8 +498,54 @@
 
 .pause-panel,
 .gameover-panel {
-  width: min(480px, 94vw);
+  width: min(560px, 95vw);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   text-align: center;
+}
+
+.pause-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 600px) {
+  .overlay {
+    padding: 10px;
+  }
+
+  .pause-panel,
+  .gameover-panel {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
+  .pause-panel h2,
+  .gameover-title {
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+
+  .pause-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .pause-summary-grid .summary-box {
+    padding: 6px 8px;
+    border-radius: 9px;
+  }
+
+  .pause-summary-grid .summary-box span {
+    font-size: 10px;
+  }
+
+  .pause-summary-grid .summary-box strong {
+    font-size: 13px;
+  }
 }
 
 .pause-panel h2,
