@@ -80,8 +80,22 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       if (sh.x < minX - 60 || sh.x > maxX + 60 || sh.y < minY - 60 || sh.y > maxY + 60) continue;
       const sx = sh.x - camX;
       const sy = sh.y - camY;
-      const color = sh.kind === 'fury' ? '#f97316' : sh.kind === 'heal' ? '#4ade80' : '#fbbf24';
-      const label = sh.kind === 'fury' ? '🔥 FÚRIA' : sh.kind === 'heal' ? '💚 CURA' : '🪙 OURO';
+      const color =
+        sh.kind === 'fury'
+          ? '#f97316'
+          : sh.kind === 'heal'
+            ? '#4ade80'
+            : sh.kind === 'chaos'
+              ? '#c084fc'
+              : '#fbbf24';
+      const label =
+        sh.kind === 'fury'
+          ? '🔥 FÚRIA'
+          : sh.kind === 'heal'
+            ? '💚 CURA'
+            : sh.kind === 'chaos'
+              ? '🎲 CAOS'
+              : '🪙 OURO';
       const pct = Math.min(1, sh.progress / sh.duration);
 
       ctx.save();

@@ -101,6 +101,27 @@ export function updateProjectiles(
           eng.projectiles.splice(i, 1);
           break;
         }
+        if (proj.bounce) {
+          let nextTarget: Enemy | null = null;
+          let bestDist = 280 * 280;
+          for (const cand of eng.enemies) {
+            if (cand.hp <= 0 || proj.hitSet.has(cand)) continue;
+            const d2 = (cand.x - proj.x) ** 2 + (cand.y - proj.y) ** 2;
+            if (d2 < bestDist) {
+              bestDist = d2;
+              nextTarget = cand;
+            }
+          }
+          const spd = Math.hypot(proj.vx, proj.vy) || 440;
+          if (nextTarget) {
+            const ang = Math.atan2(nextTarget.y - proj.y, nextTarget.x - proj.x);
+            proj.vx = Math.cos(ang) * spd;
+            proj.vy = Math.sin(ang) * spd;
+          } else {
+            proj.vx = -proj.vx;
+            proj.vy = -proj.vy;
+          }
+        }
       }
     }
   }

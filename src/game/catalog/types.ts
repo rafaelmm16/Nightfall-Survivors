@@ -20,7 +20,8 @@ export type WeaponId =
   | 'crimson_reap'
   | 'soul_chain'
   | 'mirror_blade'
-  | 'eclipse_nova';
+  | 'eclipse_nova'
+  | 'chakram';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
 
@@ -37,7 +38,8 @@ export type PassiveId =
   | 'revival'
   | 'dash'
   | 'vampirism'
-  | 'rage_charm';
+  | 'rage_charm'
+  | 'thorns';
 
 export type EnemyId =
   | 'bat'
@@ -56,6 +58,7 @@ export type EnemyId =
   | 'banshee'
   | 'knight'
   | 'leech'
+  | 'treasure_goblin'
   | 'boss_vampire'
   | 'boss_necromancer'
   | 'boss_golem'

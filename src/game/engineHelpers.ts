@@ -45,6 +45,32 @@ export function applyPlayerHazardDamage(
   eng.floatingTexts.push(
     new FloatingText(p.x, p.y - 22, `-${amount}`, "#f43f5e", 16),
   );
+  const thornsLvl = p.passives.thorns || 0;
+  if (thornsLvl > 0) {
+    const thornDmg = Math.round(38 * thornsLvl * p.damageMult);
+    eng.visualEffects.push({
+      kind: "explosion",
+      x: p.x,
+      y: p.y,
+      radius: 130,
+      life: 0.25,
+      maxLife: 0.25,
+    });
+    spawnParticles(eng, p.x, p.y, "#e11d48", 12, 180);
+    for (const e of eng.enemies) {
+      if (e.hp <= 0) continue;
+      const dx = e.x - p.x;
+      const dy = e.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= 135) {
+        e.hp -= thornDmg;
+        e.hitFlash = 0.1;
+        const len = d || 1;
+        e.knockX += (dx / len) * 240;
+        e.knockY += (dy / len) * 240;
+      }
+    }
+  }
   if (eng.activeChallenge?.kind === "no_hit") {
     eng.activeChallenge = null;
     eng.challengeCooldown = 28;
@@ -94,7 +120,7 @@ export function updateShrines(
     if (!tooClose && Math.random() < dt * 0.14) {
       const ang = Math.random() * Math.PI * 2;
       const dist = 320 + Math.random() * 260;
-      const kinds: Array<"fury" | "heal" | "gold"> = ["fury", "heal", "gold"];
+      const kinds: Array<"fury" | "heal" | "gold" | "chaos"> = ["fury", "heal", "gold", "chaos"];
       const kind = kinds[Math.floor(Math.random() * kinds.length)];
       eng.shrines.push({
         id: `shrine_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -134,6 +160,17 @@ export function updateShrines(
           spawnParticles(eng, sh.x, sh.y, "#4ade80", 20, 210);
           eng.bannerText = `💚 FONTE SAGRADA: +${healAmt} HP!`;
           eng.bannerTimer = 2.4;
+        } else if (sh.kind === "chaos") {
+          const wIds = Object.keys(p.weapons) as WeaponId[];
+          if (wIds.length > 0) {
+            const pickW = wIds[Math.floor(Math.random() * wIds.length)];
+            p.addWeapon(pickW, eng.mode === "infinite");
+          }
+          p.gold += 25;
+          cb.onDailyProgress?.({ gold: 25 });
+          spawnParticles(eng, sh.x, sh.y, "#c084fc", 24, 230);
+          eng.bannerText = "🎲 ALTAR DO CAOS: Arma Aprimorada + 25 Ouro!";
+          eng.bannerTimer = 2.6;
         } else {
           p.gold += 50;
           cb.onDailyProgress?.({ gold: 50 });

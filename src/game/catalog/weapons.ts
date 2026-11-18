@@ -796,6 +796,44 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       return { damage: 175, cooldown: 0.78, count: 3, aoeRadius: 145 };
     },
   },
+  chakram: {
+    id: 'chakram',
+    name: 'Chakram Solar',
+    icon: '🛞',
+    maxLevel: 8,
+    description: 'Lança discos solares giratórios que ricocheteiam entre inimigos próximos.',
+    evolution: {
+      name: 'Disco de Hélio',
+      icon: '🌞',
+      passive: 'boots',
+      description: 'Discos incandescentes ultra-velozes que ricocheteiam até 7 vezes.',
+    },
+    levelDesc: [
+      'Dispara 1 Chakram com 3 ricochetes.',
+      '+25% dano.',
+      '+1 Chakram adicional.',
+      '+2 ricochetes.',
+      '-15% recarga.',
+      '+30% dano.',
+      '+1 Chakram adicional.',
+      'Dano máximo — pronto para evoluir.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 92, cooldown: 0.52, count: 4, speed: 540, pierce: 7 };
+      }
+      let count = 1;
+      if (lvl >= 3) count++;
+      if (lvl >= 7) count++;
+      return {
+        damage: 22 + lvl * 8,
+        cooldown: Math.max(0.65, 1.15 - (lvl >= 5 ? 0.18 : 0)),
+        count,
+        speed: 440 + lvl * 12,
+        pierce: 3 + (lvl >= 4 ? 2 : 0),
+      };
+    },
+  },
 };
 
 export function getWeaponStats(id: WeaponId, level: number, evolved = false): WeaponStats {

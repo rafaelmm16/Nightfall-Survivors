@@ -301,6 +301,29 @@ export const PASSIVE_SPRITES: Record<string, PixelSpriteDef> = {
       '................',
     ],
   },
+  thorns: {
+    w: 16,
+    h: 16,
+    palette: { ...COMMON, R: '#e11d48', r: '#881337', G: '#22c55e', W: '#ffe4e6' },
+    rows: [
+      '.......##.......',
+      '..##..#RR#..##..',
+      '.#RR#.#WW#.#RR#.',
+      '..#RR#RRRR#RR#..',
+      '...#RRRRRRRR#...',
+      '.###RRGGGGGRR###',
+      '#WWWRGWWWWGRWWW#',
+      '.###RRGGGGGRR###',
+      '...#RRRRRRRR#...',
+      '..#rr#rrrr#rr#..',
+      '.#rr#.#rr#.#rr#.',
+      '..##..#rr#..##..',
+      '.......##.......',
+      '................',
+      '................',
+      '................',
+    ],
+  },
 };
 
 export const UPGRADE_SPRITES: Record<string, PixelSpriteDef> = {

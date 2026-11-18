@@ -370,6 +370,7 @@ export class Projectile {
   public aoeRadius: number;
   public angle = 0;
   public homing = false;
+  public bounce = false;
   public hitSet = new Set<Enemy>();
 
   constructor(opts: {
@@ -390,6 +391,7 @@ export class Projectile {
     aoeRadius?: number;
     angle?: number;
     homing?: boolean;
+    bounce?: boolean;
   }) {
     this.x = opts.x;
     this.y = opts.y;
@@ -408,6 +410,7 @@ export class Projectile {
     this.aoeRadius = opts.aoeRadius ?? 0;
     this.angle = opts.angle ?? 0;
     this.homing = opts.homing ?? false;
+    this.bounce = opts.bounce ?? false;
   }
 
   update(dt: number): void {
@@ -464,7 +467,8 @@ export class Projectile {
       this.weaponId === 'scythe' ||
       this.weaponId === 'hammer' ||
       this.weaponId === 'boomerang' ||
-      this.weaponId === 'poison'
+      this.weaponId === 'poison' ||
+      this.weaponId === 'chakram'
     ) {
       ctx.rotate(this.angle);
     } else {

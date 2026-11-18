@@ -727,6 +727,33 @@ export function updateWeapons(
           })
         );
       }
+    } else if (id === 'chakram') {
+      const alive = eng.enemies.filter((e) => e.hp > 0);
+      if (alive.length === 0) continue;
+      gameAudio.playShoot('axe');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 440;
+      const pierce = stats.pierce ?? 3;
+      for (let i = 0; i < count; i++) {
+        const target = alive[i % alive.length];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x) + (i - (count - 1) / 2) * 0.25;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 14 : 11,
+            damage: stats.damage,
+            pierce,
+            life: 2.3,
+            spin: 22,
+            color: wState.evolved ? '#fde047' : '#f97316',
+            weaponId: 'chakram',
+            bounce: true,
+          })
+        );
+      }
     }
   }
 }

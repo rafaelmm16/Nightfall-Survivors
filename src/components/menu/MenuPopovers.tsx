@@ -122,7 +122,8 @@ export function ControlsPopover() {
     <div className="mm-popover-card mm-popover-controls">
       <strong style={{ color: '#fef3c7', marginBottom: 2 }}>Controles Rápidos</strong>
       <div><kbd>WASD</kbd> / <kbd>Setas</kbd> — Mover</div>
-      <div><kbd>Espaço</kbd> / <kbd>Shift</kbd> — Dash (4s)</div>
+      <div><kbd>Espaço</kbd> / <kbd>Shift</kbd> — Dash Ofensivo (4s)</div>
+      <div><kbd>Q</kbd> / <kbd>E</kbd> — Supernova Astral (100%)</div>
       <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — Escolher Level-Up</div>
       <div><kbd>M</kbd> — Som • <kbd>ESC</kbd> — Pausar</div>
     </div>

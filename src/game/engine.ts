@@ -92,7 +92,55 @@ export function createInitialEngineState(
     nextNightEventTime: 90,
     comboCount: 0,
     comboTimer: 0,
+    ultCharge: 0,
+    nextGoblinTime: 75,
   };
+}
+
+export function triggerUltimate(eng: EngineState): boolean {
+  const p = eng.player;
+  if (!p || eng.state !== "playing" || (eng.ultCharge ?? 0) < 100) return false;
+  eng.ultCharge = 0;
+  p.furyBuffTimer = Math.max(p.furyBuffTimer, 3.0);
+  p.invulnTimer = Math.max(p.invulnTimer, 0.8);
+  eng.enemyProjectiles = [];
+  if (eng.settings?.screenShake !== false) eng.screenShake = 14;
+  eng.visualEffects.push({
+    kind: "explosion",
+    x: p.x,
+    y: p.y,
+    radius: 340,
+    evolved: true,
+    life: 0.45,
+    maxLife: 0.45,
+  });
+  spawnParticles(eng, p.x, p.y, "#fde047", 28, 260);
+  gameAudio.playChest();
+  const ultDmg = Math.round(180 * p.damageMult);
+  for (const e of eng.enemies) {
+    if (e.hp <= 0) continue;
+    const dx = e.x - p.x;
+    const dy = e.y - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d <= 350) {
+      e.hp -= ultDmg;
+      e.hitFlash = 0.14;
+      const len = d || 1;
+      if (!e.isBoss) {
+        e.knockX += (dx / len) * 320;
+        e.knockY += (dy / len) * 320;
+      }
+    }
+  }
+  for (const pk of eng.pickups) {
+    if (pk.kind.startsWith("xp_") || pk.kind === "gold") {
+      pk.magnetized = true;
+    }
+  }
+  eng.floatingTexts.push(
+    new FloatingText(p.x, p.y - 34, "⚡ SUPERNOVA ASTRAL!", "#fde047", 19),
+  );
+  return true;
 }
 
 export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boolean {
@@ -114,6 +162,20 @@ export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boo
   p.dashCooldown = p.dashCooldownDuration;
   p.invulnTimer = Math.max(p.invulnTimer, 0.26 * p.dashPowerMult);
   spawnParticles(eng, p.x, p.y, "#38bdf8", 12, 180);
+  const dashDmg = Math.round(22 * p.damageMult);
+  for (const e of eng.enemies) {
+    if (e.hp <= 0) continue;
+    const ex = e.x - p.x;
+    const ey = e.y - p.y;
+    const d = Math.hypot(ex, ey);
+    if (d <= 85) {
+      e.hp -= dashDmg;
+      e.hitFlash = 0.08;
+      const len = d || 1;
+      e.knockX += (ex / len) * 210;
+      e.knockY += (ey / len) * 210;
+    }
+  }
   gameAudio.playShoot("axe");
   return true;
 }
@@ -215,6 +277,9 @@ export function updateEngine(
   if (eng.keys["Space"] || eng.keys["ShiftLeft"] || eng.keys["ShiftRight"]) {
     triggerDash(eng, mag > 0.01 ? mx : p.facingX, mag > 0.01 ? my : p.facingY);
   }
+  if (eng.keys["KeyQ"] || eng.keys["KeyE"]) {
+    triggerUltimate(eng);
+  }
 
   if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
   if (p.furyBuffTimer > 0) p.furyBuffTimer = Math.max(0, p.furyBuffTimer - dt);
@@ -302,6 +367,11 @@ export function updateEngine(
     const affixLabel = mb.affix === "swift" ? "Veloz" : mb.affix === "vampiric" ? "Vampírico" : "Explosivo";
     eng.bannerText = `⚔️ MINICHEFE (${affixLabel}): ${mb.type.name}`;
     eng.bannerTimer = 2.6;
+  } else if (eng.elapsed >= (eng.nextGoblinTime ?? 75)) {
+    eng.nextGoblinTime = eng.elapsed + 75;
+    spawnEnemy(eng, viewW, viewH, "treasure_goblin");
+    eng.bannerText = "💰 DUENDE DO TESOURO AVISTADO!";
+    eng.bannerTimer = 2.6;
   }
 
   const damageEnemy = (
@@ -317,6 +387,14 @@ export function updateEngine(
     const armorMult = enemy.type.id === "knight" ? 0.72 : 1;
     const dmg = Math.max(1, Math.round(rawDamage * p.damageMult * critMult * armorMult));
     enemy.hp -= dmg;
+    if (isCrit && !enemy.isBoss && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.18) {
+      enemy.hp = 0;
+      if (eng.floatingTexts.length < 40) {
+        eng.floatingTexts.push(
+          new FloatingText(enemy.x, enemy.y - enemy.radius - 14, "EXECUTADO!", "#f43f5e", 15),
+        );
+      }
+    }
     enemy.hitFlash = 0.09;
     if (!enemy.isBoss) {
       enemy.knockX += knockDirX * knockForce;
@@ -340,6 +418,10 @@ export function updateEngine(
 
     if (enemy.hp <= 0) {
       p.kills++;
+      eng.ultCharge = Math.min(
+        100,
+        (eng.ultCharge ?? 0) + (enemy.isBoss ? 25 : enemy.isMiniBoss ? 10 : 2),
+      );
       eng.comboCount = (eng.comboCount ?? 0) + 1;
       eng.maxCombo = Math.max(eng.maxCombo ?? 0, eng.comboCount);
       eng.comboTimer = 3.2;
@@ -406,6 +488,25 @@ export function updateEngine(
         }
         spawnParticles(eng, enemy.x, enemy.y, "#fbbf24", 14, 180);
       } else {
+        if (enemy.type.id === "treasure_goblin") {
+          for (let g = 0; g < 5; g++) {
+            eng.pickups.push(
+              new Pickup(
+                enemy.x + (Math.random() - 0.5) * 26,
+                enemy.y + (Math.random() - 0.5) * 26,
+                "gold",
+                12,
+              ),
+            );
+          }
+          eng.pickups.push(new Pickup(enemy.x, enemy.y, "xp_purple", 25));
+          eng.pickups.push(new Pickup(enemy.x, enemy.y - 10, "frenzy_orb", 1));
+          spawnParticles(eng, enemy.x, enemy.y, "#fde047", 20, 220);
+          eng.floatingTexts.push(
+            new FloatingText(enemy.x, enemy.y - 18, "💰 SAQUE DOURADO!", "#fde047", 17),
+          );
+          return;
+        }
         if (enemy.type.id === "bomber") {
           eng.visualEffects.push({
             kind: "explosion",

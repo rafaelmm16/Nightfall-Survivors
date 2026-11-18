@@ -10,6 +10,7 @@ import {
   spawnEnemy,
   spawnScatteredItems,
   triggerDash,
+  triggerUltimate,
   updateEngine,
 } from '@/game/engine';
 import { renderGame } from '@/game/renderer';
@@ -147,6 +148,7 @@ export default function SurvivorGame() {
       freezeTimer: eng.freezeTimer,
       revivalsLeft: Math.max(0, (p.passives.revival || 0) - p.revivalsUsed),
       combo: eng.comboCount ?? 0,
+      ultCharge: eng.ultCharge ?? 0,
       nightEvent: eng.nightEvent ? { ...eng.nightEvent } : null,
     });
   }, []);
@@ -547,6 +549,9 @@ export default function SurvivorGame() {
           onToggleMute={handleToggleMute}
           onTogglePause={togglePause}
           onTriggerDash={handleTriggerDash}
+          onTriggerUlt={() => {
+            if (triggerUltimate(engRef.current)) syncHud(null);
+          }}
           onJoystickMove={handleJoystickMove}
         />
       )}

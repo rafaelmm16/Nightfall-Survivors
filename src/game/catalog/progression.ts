@@ -10,6 +10,7 @@ export const DEFAULT_UNLOCKED_WEAPONS: WeaponId[] = [
   'lightning',
   'boomerang',
   'poison',
+  'chakram',
 ];
 
 export const CHARACTERS: CharacterDef[] = [
@@ -218,6 +219,13 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
     icon: '🔥',
     maxLevel: 5,
     description: 'Aumenta a velocidade de ataque conforme o combo de abates sobe.',
+  },
+  thorns: {
+    id: 'thorns',
+    name: 'Espinhos de Sangue',
+    icon: '🌵',
+    maxLevel: 5,
+    description: 'Ao sofrer dano, libera uma onda de espinhos em área que fere e repele atacantes.',
   },
 };
 

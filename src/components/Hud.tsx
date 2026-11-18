@@ -12,10 +12,11 @@ interface HudProps {
   onToggleMute: () => void;
   onTogglePause: () => void;
   onTriggerDash?: () => void;
+  onTriggerUlt?: () => void;
   onJoystickMove: (x: number, y: number, active: boolean) => void;
 }
 
-export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, onJoystickMove }: HudProps) {
+export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, onTriggerUlt, onJoystickMove }: HudProps) {
   useEffect(() => {
     let activeTouchId: number | null = null;
     let activePointerId: number | null = null;
@@ -287,6 +288,20 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
               {hud.curses.map((cId) => CURSES.find((c) => c.id === cId)?.icon).join(' ')}
             </div>
           )}
+          <button
+            type="button"
+            className="stat-pill"
+            onClick={onTriggerUlt}
+            title="Supernova Astral (Q ou E)"
+            style={{
+              cursor: (hud.ultCharge ?? 0) >= 100 ? 'pointer' : 'default',
+              borderColor: (hud.ultCharge ?? 0) >= 100 ? '#fbbf24' : undefined,
+              color: (hud.ultCharge ?? 0) >= 100 ? '#fde047' : '#94a3b8',
+              boxShadow: (hud.ultCharge ?? 0) >= 100 ? '0 0 12px rgba(251, 191, 36, 0.45)' : undefined,
+            }}
+          >
+            ⚡ {(hud.ultCharge ?? 0) >= 100 ? 'SUPREMO (Q)' : `${Math.floor(hud.ultCharge ?? 0)}%`}
+          </button>
           <button
             type="button"
             className="stat-pill"

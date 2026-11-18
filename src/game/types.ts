@@ -86,6 +86,7 @@ export interface HudSnapshot {
   freezeTimer?: number;
   revivalsLeft?: number;
   combo?: number;
+  ultCharge?: number;
   nightEvent?: NightEvent | null;
 }
 
@@ -108,7 +109,7 @@ export interface Destructible {
 
 export interface MapShrine {
   id: string;
-  kind: 'fury' | 'heal' | 'gold';
+  kind: 'fury' | 'heal' | 'gold' | 'chaos';
   x: number;
   y: number;
   radius: number;
@@ -251,6 +252,8 @@ export interface EngineState {
   nextNightEventTime?: number;
   comboCount?: number;
   comboTimer?: number;
+  ultCharge?: number;
+  nextGoblinTime?: number;
 }
 
 export function getUpgradeCost(baseCost: number, costStep: number, currentLvl: number): number {
