@@ -1,9 +1,9 @@
 import { Enemy, FloatingText, Particle, Pickup, Player, Projectile } from './entities';
-import { AchievementDef, CurseId, DifficultyId, MapId, PassiveId, PermUpgradeId, WeaponId } from './data';
+import { AchievementDef, ArcanaId, CurseId, DifficultyId, MapId, PassiveId, PermUpgradeId, WeaponId } from './data';
 
 export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'paused' | 'gameover';
 export type GameMode = 'timed' | 'infinite' | 'boss_rush' | 'hyper';
-export type AuraSkinId = 'default' | 'crimson' | 'gold' | 'spectral' | 'void';
+export type AuraSkinId = 'default' | 'crimson' | 'gold' | 'spectral' | 'void' | 'emerald' | 'celestial';
 
 export interface GameSettings {
   musicVol: number;
@@ -33,6 +33,7 @@ export interface ChestRewardItem {
   isEvolution: boolean;
   kind?: 'weapon' | 'passive';
   itemId?: WeaponId | PassiveId;
+  fusionConsume?: WeaponId[];
 }
 
 export interface ChestReward {
@@ -79,6 +80,7 @@ export interface HudSnapshot {
   mode: GameMode;
   mapId?: MapId;
   curses?: CurseId[];
+  arcanas?: ArcanaId[];
   worldDestroyed?: boolean;
   activeChallenge?: InGameChallenge | null;
   dashCooldown?: number;
@@ -115,6 +117,16 @@ export interface MapShrine {
   radius: number;
   progress: number;
   duration: number;
+}
+
+export interface BiomeZone {
+  id: string;
+  kind: 'magma' | 'frost' | 'acid' | 'spirit';
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
 }
 
 export interface RunHistoryEntry {
@@ -214,6 +226,7 @@ export interface EngineState {
   mode: GameMode;
   mapId?: MapId;
   curses?: CurseId[];
+  arcanas?: ArcanaId[];
   settings?: GameSettings;
   freezeTimer?: number;
   maxCombo?: number;
@@ -247,6 +260,8 @@ export interface EngineState {
   banishesLeft?: number;
   banishedIds?: string[];
   shrines?: MapShrine[];
+  biomeZones?: BiomeZone[];
+  familiarTimer?: number;
   destructibles?: Destructible[];
   nightEvent?: NightEvent | null;
   nextNightEventTime?: number;

@@ -24,6 +24,7 @@ export type WeaponId =
   | 'chakram';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
+export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';
 
 export type PassiveId =
   | 'boots'
@@ -39,7 +40,9 @@ export type PassiveId =
   | 'dash'
   | 'vampirism'
   | 'rage_charm'
-  | 'thorns';
+  | 'thorns'
+  | 'familiar'
+  | 'parry_shield';
 
 export type EnemyId =
   | 'bat'
@@ -77,7 +80,10 @@ export type PermUpgradeId =
   | 'recovery'
   | 'armorPerm'
   | 'wisdom'
-  | 'fortune';
+  | 'fortune'
+  | 'parryPerm'
+  | 'blastPerm'
+  | 'ultPerm';
 
 export interface DifficultyDef {
   id: DifficultyId;
@@ -224,14 +230,22 @@ export interface AchievementDef {
 }
 
 export interface AuraSkinDef {
-  id: 'default' | 'crimson' | 'gold' | 'spectral' | 'void';
+  id: 'default' | 'crimson' | 'gold' | 'spectral' | 'void' | 'emerald' | 'celestial';
   name: string;
   color: string;
   cost: number;
+  description?: string;
 }
 
 export interface CurseDef {
   id: CurseId;
+  name: string;
+  icon: string;
+  description: string;
+}
+
+export interface ArcanaDef {
+  id: ArcanaId;
   name: string;
   icon: string;
   description: string;

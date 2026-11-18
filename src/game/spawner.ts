@@ -56,7 +56,7 @@ export function spawnScatteredItems(
       eng.pickups.push(new Pickup(x, y, "gold", 8));
     } else if (roll < 0.58) {
       eng.pickups.push(new Pickup(x, y, "xp_green", 5));
-    } else if (roll < 0.78) {
+    } else if (roll < 0.78 && !(eng.curses || []).includes("no_heal")) {
       eng.pickups.push(new Pickup(x, y, "heal", 25));
     } else if (roll < 0.92) {
       eng.pickups.push(new Pickup(x, y, "xp_purple", 10));

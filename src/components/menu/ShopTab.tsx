@@ -22,15 +22,17 @@ export function ShopTab({
   onBuyWeapon,
   onBuyAuraSkin,
 }: ShopTabProps) {
-  const [shopSection, setShopSection] = useState<'blessings' | 'unlocks'>('blessings');
+  const [shopSection, setShopSection] = useState<'blessings' | 'unlocks' | 'customization'>('blessings');
+  const equippedSkinId = meta.settings?.auraSkin ?? 'default';
+  const equippedSkin = AURA_SKINS.find((s) => s.id === equippedSkinId) || AURA_SKINS[0];
 
   return (
     <div className="mm-panel-scroll">
       <div className="mm-panel-header">
         <div>
           <span className="mm-section-tag">MERCADOR DA MADRUGADA</span>
-          <h2>Altar de Bênçãos & Arsenal</h2>
-          <p>Fortaleça todos os seus caçadores permanentemente ou desbloqueie novos campeões e armas.</p>
+          <h2>Altar de Bênçãos, Arsenal & Personalização</h2>
+          <p>Fortaleça seus caçadores, recrute novos campeões ou personalize sua aura em combate.</p>
         </div>
         <div className="mm-shop-actions">
           <div className="mm-subtabs">
@@ -48,6 +50,13 @@ export function ShopTab({
             >
               🗡️ Caçadores & Armas
             </button>
+            <button
+              type="button"
+              className={`mm-subtab ${shopSection === 'customization' ? 'active' : ''}`}
+              onClick={() => setShopSection('customization')}
+            >
+              ✨ Personalização ({AURA_SKINS.length})
+            </button>
           </div>
           {shopSection === 'blessings' && (
             <button
@@ -62,7 +71,7 @@ export function ShopTab({
         </div>
       </div>
 
-      {shopSection === 'blessings' ? (
+      {shopSection === 'blessings' && (
         <div className="shop-grid">
           {PERM_UPGRADES.map((u) => {
             const lvl = meta.permUpgrades[u.id] || 0;
@@ -97,7 +106,9 @@ export function ShopTab({
             );
           })}
         </div>
-      ) : (
+      )}
+
+      {shopSection === 'unlocks' && (
         <>
           <div className="nf-shop-section-title">Caçadores Disponíveis</div>
           <div className="shop-grid">
@@ -158,42 +169,85 @@ export function ShopTab({
                 );
               })}
           </div>
+        </>
+      )}
 
-          {onBuyAuraSkin && (
-            <>
-              <div className="nf-shop-section-title">Auras & Personalização</div>
-              <div className="shop-grid">
-                {AURA_SKINS.map((skin) => {
-                  const unlocked = (meta.unlockedAuras ?? ['default']).includes(skin.id);
-                  const equipped = (meta.settings?.auraSkin ?? 'default') === skin.id;
-                  const canBuy = !unlocked && meta.totalGold >= skin.cost;
-                  return (
-                    <div key={skin.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
-                      <div className="shop-card-top">
-                        <div
-                          className="mm-shop-icon-box"
-                          style={{ borderColor: skin.color, boxShadow: `0 0 12px ${skin.color}44` }}
-                        >
-                          <span style={{ color: skin.color, fontSize: 20 }}>✦</span>
-                        </div>
-                        <span className="mm-role-tag">{equipped ? 'Equipada' : unlocked ? 'Desbloqueada' : 'Visual'}</span>
-                      </div>
-                      <div className="shop-name">{skin.name}</div>
-                      <div className="shop-desc">Aura luminosa ao redor do seu caçador durante a partida.</div>
-                      <button
-                        type="button"
-                        className={`shop-buy-btn ${canBuy || (unlocked && !equipped) ? 'can-buy' : ''}`}
-                        disabled={equipped || (!unlocked && !canBuy)}
-                        onClick={() => onBuyAuraSkin(skin.id)}
-                      >
-                        {equipped ? '✓ EQUIPADA' : unlocked ? 'EQUIPAR' : `DESBLOQUEAR • 🪙 ${skin.cost}`}
-                      </button>
-                    </div>
-                  );
-                })}
+      {shopSection === 'customization' && (
+        <>
+          <div
+            className="shop-card"
+            style={{
+              marginBottom: 14,
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 16,
+              borderColor: equippedSkin.color,
+              boxShadow: `0 0 22px ${equippedSkin.color}28`,
+            }}
+          >
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: '50%',
+                border: `2.5px dashed ${equippedSkin.color}`,
+                boxShadow: `0 0 18px ${equippedSkin.color}55`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                background: 'rgba(12, 10, 20, 0.9)',
+              }}
+            >
+              <GameIcon kind="char" id="alaric" size={44} />
+            </div>
+            <div>
+              <span className="mm-section-tag">VISUAL EQUIPADO EM COMBATE</span>
+              <div className="shop-name" style={{ fontSize: 16, color: equippedSkin.color }}>
+                ✦ {equippedSkin.name}
               </div>
-            </>
-          )}
+              <div className="shop-desc">
+                {equippedSkin.description || 'Aura luminosa exibida ao redor do caçador e no pedestal central.'}
+              </div>
+            </div>
+          </div>
+
+          <div className="nf-shop-section-title">Auras & Cosméticos de Caçador</div>
+          <div className="shop-grid">
+            {AURA_SKINS.map((skin) => {
+              const unlocked = (meta.unlockedAuras ?? ['default']).includes(skin.id);
+              const equipped = equippedSkinId === skin.id;
+              const canBuy = !unlocked && meta.totalGold >= skin.cost;
+              return (
+                <div key={skin.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
+                  <div className="shop-card-top">
+                    <div
+                      className="mm-shop-icon-box"
+                      style={{ borderColor: skin.color, boxShadow: `0 0 12px ${skin.color}44` }}
+                    >
+                      <span style={{ color: skin.color, fontSize: 20 }}>✦</span>
+                    </div>
+                    <span className="mm-role-tag">
+                      {equipped ? 'Equipada' : unlocked ? 'Desbloqueada' : `🪙 ${skin.cost}`}
+                    </span>
+                  </div>
+                  <div className="shop-name" style={{ color: skin.color }}>{skin.name}</div>
+                  <div className="shop-desc">
+                    {skin.description || 'Aura luminosa ao redor do seu caçador durante a partida.'}
+                  </div>
+                  <button
+                    type="button"
+                    className={`shop-buy-btn ${canBuy || (unlocked && !equipped) ? 'can-buy' : ''}`}
+                    disabled={equipped || (!unlocked && !canBuy)}
+                    onClick={() => onBuyAuraSkin?.(skin.id)}
+                  >
+                    {equipped ? '✓ EQUIPADA' : unlocked ? 'EQUIPAR' : `DESBLOQUEAR • 🪙 ${skin.cost}`}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </>
       )}
     </div>

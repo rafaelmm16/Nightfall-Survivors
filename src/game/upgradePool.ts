@@ -151,7 +151,7 @@ export function buildChestReward(
   const tier: 1 | 3 | 5 = chestRoll < 0.1 ? 5 : chestRoll < 0.35 ? 3 : 1;
   const goldMultTier = tier === 5 ? 3 : tier === 3 ? 2 : 1;
   const goldBonus = Math.max(50, Math.round(50 * goldMultTier * diffGoldMult));
-  const healBonus = 40;
+  const healBonus = (eng.curses || []).includes("no_heal") ? 0 : 40;
 
   const pool = buildUpgradePool(eng, unlockedWeapons);
   const evolutions = pool.filter((c) => c.isEvolution);
@@ -165,6 +165,7 @@ export function buildChestReward(
     isEvolution: !!c.isEvolution,
     kind: c.kind,
     itemId: c.id,
+    fusionConsume: c.fusionConsume,
   }));
 
   if (items.length === 0) {

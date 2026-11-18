@@ -75,6 +75,41 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   const minY = camY - 70;
   const maxY = camY + viewH + 70;
 
+  if (eng.biomeZones && eng.biomeZones.length > 0) {
+    for (const z of eng.biomeZones) {
+      if (z.x < minX - 80 || z.x > maxX + 80 || z.y < minY - 80 || z.y > maxY + 80) continue;
+      const zx = z.x - camX;
+      const zy = z.y - camY;
+      const zColor =
+        z.kind === 'magma'
+          ? '#f97316'
+          : z.kind === 'frost'
+            ? '#38bdf8'
+            : z.kind === 'acid'
+              ? '#4ade80'
+              : '#a855f7';
+      const alpha = Math.min(1, z.life / 2);
+      const pulseR = z.radius * (0.94 + Math.sin(eng.elapsed * 4 + zx * 0.02) * 0.06);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const zGrad = ctx.createRadialGradient(zx, zy, 6, zx, zy, pulseR);
+      zGrad.addColorStop(0, `${zColor}48`);
+      zGrad.addColorStop(0.65, `${zColor}22`);
+      zGrad.addColorStop(1, `${zColor}05`);
+      ctx.fillStyle = zGrad;
+      ctx.beginPath();
+      ctx.arc(zx, zy, pulseR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `${zColor}99`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.arc(zx, zy, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   if (eng.shrines && eng.shrines.length > 0) {
     for (const sh of eng.shrines) {
       if (sh.x < minX - 60 || sh.x > maxX + 60 || sh.y < minY - 60 || sh.y > maxY + 60) continue;
@@ -99,7 +134,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       const pct = Math.min(1, sh.progress / sh.duration);
 
       ctx.save();
-      ctx.fillStyle = `${color}1f`;
+      // Vertical mystical light beam rising from shrine
+      const beamGrad = ctx.createLinearGradient(sx, sy, sx, sy - 64);
+      beamGrad.addColorStop(0, `${color}44`);
+      beamGrad.addColorStop(1, `${color}00`);
+      ctx.fillStyle = beamGrad;
+      ctx.fillRect(sx - 12, sy - 64, 24, 64);
+
+      ctx.fillStyle = `${color}24`;
       ctx.beginPath();
       ctx.arc(sx, sy, sh.radius, 0, Math.PI * 2);
       ctx.fill();
@@ -407,6 +449,36 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
   p.draw(ctx, camX, camY, eng.elapsed);
 
+  if ((p.passives.familiar || 0) > 0) {
+    const famAngle = eng.elapsed * 2.2;
+    const fx = p.x + Math.cos(famAngle) * 56 - camX;
+    const fy = p.y + Math.sin(famAngle) * 56 - camY;
+    const wing = Math.sin(eng.elapsed * 16) * 5;
+    ctx.save();
+    ctx.fillStyle = 'rgba(168, 85, 247, 0.32)';
+    ctx.beginPath();
+    ctx.arc(fx, fy, 14, 0, Math.PI * 2);
+    ctx.fill();
+    // Flapping spectral wings
+    ctx.strokeStyle = '#e879f9';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(fx - 10, fy - wing);
+    ctx.lineTo(fx, fy);
+    ctx.lineTo(fx + 10, fy - wing);
+    ctx.stroke();
+    ctx.fillStyle = '#c084fc';
+    ctx.beginPath();
+    ctx.arc(fx, fy, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(fx + 2, fy - 1, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   if (p.weapons.orbs) {
     const oState = p.weapons.orbs;
     const oStats = WEAPONS.orbs.getStats(oState.level, oState.evolved);
@@ -455,6 +527,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   grad.addColorStop(1, 'rgba(0,0,0,0.32)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, viewW, viewH);
+
+  // Low-HP crimson heartbeat vignette
+  if (p.hp > 0 && p.hp / p.maxHp < 0.32) {
+    const pulse = 0.14 + Math.abs(Math.sin(eng.elapsed * 6.5)) * 0.18;
+    const dangerGrad = ctx.createRadialGradient(
+      viewW / 2,
+      viewH / 2,
+      Math.min(viewW, viewH) * 0.3,
+      viewW / 2,
+      viewH / 2,
+      Math.max(viewW, viewH) * 0.72
+    );
+    dangerGrad.addColorStop(0, 'rgba(225, 29, 72, 0)');
+    dangerGrad.addColorStop(1, `rgba(225, 29, 72, ${pulse.toFixed(2)})`);
+    ctx.fillStyle = dangerGrad;
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
 
   // Off-screen Chest & Boss Directional Pointers
   if (eng.state !== 'menu') {
@@ -561,6 +650,50 @@ function drawOffscreenIndicators(
     ctx.lineTo(15, 5);
     ctx.closePath();
     ctx.fill();
+    ctx.restore();
+  }
+
+  // Point to off-screen Shrines & Treasure Goblins
+  const extraTargets: Array<{ x: number; y: number; color: string; icon: string }> = [];
+  for (const sh of eng.shrines || []) {
+    extraTargets.push({
+      x: sh.x,
+      y: sh.y,
+      color: sh.kind === 'fury' ? '#f97316' : sh.kind === 'heal' ? '#4ade80' : sh.kind === 'chaos' ? '#c084fc' : '#fbbf24',
+      icon: sh.kind === 'fury' ? '🔥' : sh.kind === 'heal' ? '💚' : sh.kind === 'chaos' ? '🎲' : '🪙',
+    });
+  }
+  for (const e of eng.enemies) {
+    if (e.hp > 0 && e.type.id === 'treasure_goblin') {
+      extraTargets.push({ x: e.x, y: e.y, color: '#fde047', icon: '💰' });
+    }
+  }
+  for (const tgt of extraTargets) {
+    const sx = tgt.x - camX;
+    const sy = tgt.y - camY;
+    if (sx >= 16 && sx <= viewW - 16 && sy >= 16 && sy <= viewH - 16) continue;
+    const dx = tgt.x - p.x;
+    const dy = tgt.y - p.y;
+    const angle = Math.atan2(dy, dx);
+    const scale = Math.min(
+      maxX / (Math.abs(Math.cos(angle)) || 0.001),
+      maxY / (Math.abs(Math.sin(angle)) || 0.001)
+    );
+    const ix = cx + Math.cos(angle) * scale;
+    const iy = cy + Math.sin(angle) * scale;
+    ctx.save();
+    ctx.translate(ix, iy);
+    ctx.fillStyle = 'rgba(15, 11, 24, 0.9)';
+    ctx.strokeStyle = tgt.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = '13px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tgt.icon, 0, 1);
     ctx.restore();
   }
 

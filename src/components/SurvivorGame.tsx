@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { gameAudio } from '@/game/audio';
-import { CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
+import { ArcanaId, CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
 import { Enemy, Player } from '@/game/entities';
 import {
   buildUpgradePool,
@@ -38,6 +38,7 @@ export default function SurvivorGame() {
   const [selectedMode, setSelectedMode] = useState<GameMode>('timed');
   const [selectedMapId, setSelectedMapId] = useState<MapId>('graveyard');
   const [selectedCurses, setSelectedCurses] = useState<CurseId[]>([]);
+  const [selectedArcana, setSelectedArcana] = useState<ArcanaId>('multishot');
   const [rerollsLeft, setRerollsLeft] = useState(3);
   const [banishesLeft, setBanishesLeft] = useState(2);
   const {
@@ -164,11 +165,13 @@ export default function SurvivorGame() {
       gameAudio.init();
       gameAudio.startMusic();
       const charDef = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
-      const fresh = createInitialEngineState(diffId, modeId, mapId, selectedCurses);
+      const fresh = createInitialEngineState(diffId, modeId, mapId, selectedCurses, [selectedArcana]);
       fresh.state = 'playing';
       fresh.godMode = godMode;
       fresh.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings };
       fresh.player = new Player(charDef, metaRef.current.permUpgrades);
+      fresh.player.arcanas = [selectedArcana];
+      fresh.ultCharge = fresh.player.initialUltCharge;
       if (selectedCurses.includes('glass')) {
         fresh.player.baseMaxHp = Math.max(1, Math.round(fresh.player.baseMaxHp * 0.65));
         fresh.player.maxHp = fresh.player.baseMaxHp;
@@ -191,7 +194,7 @@ export default function SurvivorGame() {
       setGameState('playing');
       syncHud(null);
     },
-    [clearInputs, godMode, selectedCurses, selectedMapId, syncHud]
+    [clearInputs, godMode, selectedArcana, selectedCurses, selectedMapId, syncHud]
   );
 
   const togglePause = useCallback(() => {
@@ -304,11 +307,25 @@ export default function SurvivorGame() {
     setBanishesLeft(eng.banishesLeft);
     eng.banishedIds = [...(eng.banishedIds ?? []), `${choice.kind}:${choice.id}`];
     const pool = buildUpgradePool(eng, metaRef.current.unlockedWeapons);
+    if (pool.length === 0) {
+      if (eng.player) {
+        if (!(eng.curses || []).includes('no_heal')) {
+          eng.player.hp = Math.min(eng.player.maxHp, eng.player.hp + 30);
+        }
+        eng.player.gold += 25;
+      }
+      eng.state = 'playing';
+      clearInputs();
+      setUpgradeChoices([]);
+      setGameState('playing');
+      syncHud(null);
+      return;
+    }
     const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
     eng.upgradeChoices = shuffled;
     setUpgradeChoices(shuffled);
     gameAudio.playHit();
-  }, []);
+  }, [clearInputs, syncHud]);
 
   const handleTriggerDash = useCallback(() => {
     triggerDash(engRef.current);
@@ -318,15 +335,27 @@ export default function SurvivorGame() {
     const eng = engRef.current;
     const p = eng.player;
     if (p && chestReward) {
-      p.hp = Math.min(p.maxHp, p.hp + chestReward.heal);
+      if (!(eng.curses || []).includes('no_heal')) {
+        p.hp = Math.min(p.maxHp, p.hp + chestReward.heal);
+      }
       p.gold += chestReward.gold;
+      handleDailyProgress({ gold: chestReward.gold });
       const allowInf = eng.mode === 'infinite';
       for (const item of chestReward.items) {
         if (item.kind === 'weapon' && item.itemId) {
-          if (item.isEvolution) {
-            p.evolveWeapon(item.itemId as WeaponId);
+          const wId = item.itemId as WeaponId;
+          if (item.fusionConsume) {
+            for (const oldId of item.fusionConsume) {
+              delete p.weapons[oldId];
+            }
+            p.addWeapon(wId, true);
+            p.evolveWeapon(wId);
+            incrementTotalEvos();
+          } else if (item.isEvolution) {
+            p.evolveWeapon(wId);
+            incrementTotalEvos();
           } else {
-            p.addWeapon(item.itemId as WeaponId, allowInf);
+            p.addWeapon(wId, allowInf);
           }
         } else if (item.kind === 'passive' && item.itemId) {
           p.addPassive(item.itemId as HudSnapshot['passives'][number]['id'], allowInf);
@@ -339,7 +368,7 @@ export default function SurvivorGame() {
     clearInputs();
     setGameState('playing');
     syncHud(null);
-  }, [chestReward, clearInputs, syncHud]);
+  }, [chestReward, clearInputs, handleDailyProgress, incrementTotalEvos, syncHud]);
 
   const skipChestModal = useCallback(() => {
     setChestReward(null);
@@ -571,6 +600,8 @@ export default function SurvivorGame() {
           runHistory={runHistory}
           selectedCurses={selectedCurses}
           onToggleCurse={toggleCurse}
+          selectedArcana={selectedArcana}
+          onSelectArcana={setSelectedArcana}
           onStartGame={() => startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId)}
           onBuyUpgrade={buyPermUpgrade}
           onRefundAll={refundAllPermUpgrades}

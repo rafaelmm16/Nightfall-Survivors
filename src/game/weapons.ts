@@ -33,10 +33,16 @@ export function updateWeapons(
   const hyperCd = eng.mode === 'hyper' ? 0.8 : 1;
   const cdMult = (p.cooldownMult * hyperCd) / (1 + comboBonus);
 
+  const bonusCount = p.arcanas.includes('multishot') ? 1 : 0;
+
   for (const [id, wState] of Object.entries(p.weapons) as Array<
     [WeaponId, NonNullable<(typeof p.weapons)[WeaponId]>]
   >) {
-    const stats = getWeaponStats(id, wState.level, wState.evolved);
+    const rawStats = getWeaponStats(id, wState.level, wState.evolved);
+    const stats =
+      bonusCount > 0 && rawStats.count !== undefined && id !== 'orbs'
+        ? { ...rawStats, count: rawStats.count + bonusCount }
+        : rawStats;
 
     if (id === 'orbs') {
       eng.orbAngle += (stats.rotSpeed ?? 2.6) * dt;

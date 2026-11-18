@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import {
   ACHIEVEMENTS,
+  ARCANAS,
+  ArcanaId,
   AURA_SKINS,
   CHARACTERS,
   CURSES,
@@ -49,6 +51,8 @@ interface MainMenuProps {
   onSelectMap: (mapId: MapId) => void;
   selectedCurses: CurseId[];
   onToggleCurse: (id: CurseId) => void;
+  selectedArcana?: ArcanaId;
+  onSelectArcana?: (id: ArcanaId) => void;
   meta: MetaProgress;
   highScore: HighScore | null;
   runHistory: RunHistoryEntry[];
@@ -81,6 +85,8 @@ export function MainMenu({
   onSelectMap,
   selectedCurses,
   onToggleCurse,
+  selectedArcana = 'multishot',
+  onSelectArcana,
   meta,
   highScore,
   runHistory,
@@ -632,6 +638,37 @@ export function MainMenu({
                     })}
                   </div>
                 </div>
+
+                {onSelectArcana && (
+                  <div className="mm-exp-group">
+                    <div className="mm-exp-head">
+                      <span className="mm-section-tag">5. CARTA DE ARCANO</span>
+                      <small style={{ color: '#c084fc' }}>
+                        {ARCANAS.find((a) => a.id === selectedArcana)?.name}
+                      </small>
+                    </div>
+                    <div className="mm-biome-grid">
+                      {ARCANAS.map((a) => {
+                        const active = selectedArcana === a.id;
+                        return (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => onSelectArcana(a.id)}
+                            className={`mm-exp-card ${active ? 'active' : ''}`}
+                            style={{ '--accent-color': '#c084fc' } as React.CSSProperties}
+                          >
+                            <div className="mm-exp-card-title">
+                              <span>{a.icon}</span>
+                              <strong>{a.name.replace('Arcano ', '')}</strong>
+                            </div>
+                            <small>{a.description}</small>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button type="button" className="mm-launch-btn" onClick={onStartGame}>

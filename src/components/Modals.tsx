@@ -376,6 +376,12 @@ export function GameOverModal({
   const sorted = [...hud.weapons].sort((a, b) => b.damageDealt - a.damageDealt);
   const maxDmg = Math.max(1, sorted[0]?.damageDealt ?? 1);
   const diff = DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1];
+  const medals: Array<{ icon: string; label: string }> = [];
+  if (hud.kills >= 250) medals.push({ icon: '💀', label: 'Exterminador' });
+  if ((hud.combo ?? 0) >= 100) medals.push({ icon: '🔥', label: 'Mestre do Combo' });
+  if (hud.weapons.some((w) => w.evolved)) medals.push({ icon: '⚡', label: 'Arsenal Evoluído' });
+  if ((hud.curses?.length ?? 0) > 0) medals.push({ icon: '☠️', label: 'Desafiante Amaldiçoado' });
+  if (hud.elapsed >= 300) medals.push({ icon: '⏳', label: 'Veterano da Noite' });
 
   return (
     <div className="overlay">
@@ -405,6 +411,26 @@ export function GameOverModal({
             <strong>🪙 +{hud.gold}</strong>
           </div>
         </div>
+        {medals.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 10 }}>
+            {medals.map((m) => (
+              <span
+                key={m.label}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: 999,
+                  background: 'rgba(251, 191, 36, 0.14)',
+                  border: '1px solid rgba(251, 191, 36, 0.45)',
+                  color: '#fde68a',
+                  fontSize: 11,
+                  fontWeight: 800,
+                }}
+              >
+                {m.icon} {m.label}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="damage-breakdown">
           <h3>Dano por Arma</h3>
           {sorted.map((w) => {

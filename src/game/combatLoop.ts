@@ -1,4 +1,4 @@
-import { Enemy, Player } from "./entities";
+import { Enemy, FloatingText, Player } from "./entities";
 import { applyPlayerHazardDamage, HazardCallbacks } from "./engineHelpers";
 import { spawnParticles } from "./spawner";
 import { EngineState } from "./types";
@@ -38,6 +38,23 @@ export function updateProjectiles(
     if (proj.life <= 0) {
       eng.projectiles.splice(i, 1);
       continue;
+    }
+    if (eng.enemyProjectiles && eng.enemyProjectiles.length > 0) {
+      for (let epIdx = eng.enemyProjectiles.length - 1; epIdx >= 0; epIdx--) {
+        const ep = eng.enemyProjectiles[epIdx];
+        const r = proj.radius + ep.radius + 4;
+        if ((proj.x - ep.x) ** 2 + (proj.y - ep.y) ** 2 <= r * r) {
+          eng.enemyProjectiles.splice(epIdx, 1);
+          eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 3);
+          spawnParticles(eng, ep.x, ep.y, "#38bdf8", 8, 150);
+          if (eng.floatingTexts.length < 40) {
+            eng.floatingTexts.push(
+              new FloatingText(ep.x, ep.y - 12, "⚔️ PARRY!", "#38bdf8", 14),
+            );
+          }
+          break;
+        }
+      }
     }
     for (const e of eng.enemies) {
       if (e.hp <= 0 || proj.hitSet.has(e)) continue;
@@ -141,6 +158,11 @@ export function updateEnemies(
 
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.slowTimer > 0) e.slowTimer -= dt;
+    if (e.burnTimer > 0) e.burnTimer -= dt;
+    if (e.poisonTimer > 0) {
+      e.poisonTimer -= dt;
+      e.hp -= 12 * dt;
+    }
     if (e.orbHitCooldown > 0) e.orbHitCooldown -= dt;
 
     const dx = p.x - e.x;

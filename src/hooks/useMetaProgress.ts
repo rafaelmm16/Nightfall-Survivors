@@ -398,7 +398,9 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     commitMeta({
       ...metaRef.current,
       unlockedChars: CHARACTERS.map((c) => c.id),
-      unlockedWeapons: Object.keys(WEAPONS) as WeaponId[],
+      unlockedWeapons: Object.values(WEAPONS)
+        .filter((w) => !w.fusionOnly)
+        .map((w) => w.id),
     });
     gameAudio.playChest();
   }, [commitMeta]);

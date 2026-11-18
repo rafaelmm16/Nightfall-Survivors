@@ -1,12 +1,13 @@
 import { gameAudio } from "./audio";
 import {
+  ArcanaId,
   CurseId,
   DifficultyId,
   ENEMY_TYPES,
   MapId,
   WeaponId,
 } from "./data";
-import { Enemy, FloatingText, Pickup } from "./entities";
+import { Enemy, FloatingText, Pickup, Projectile } from "./entities";
 import {
   ChestReward,
   EngineState,
@@ -18,6 +19,7 @@ import {
 import { updateEnemies, updateProjectiles } from "./combatLoop";
 import {
   applyPlayerHazardDamage,
+  updateBiomeZones,
   updateBossHazards,
   updateDestructibles,
   updateInGameChallenge,
@@ -49,6 +51,7 @@ export function createInitialEngineState(
   mode: GameMode = "timed",
   mapId: MapId = "graveyard",
   curses: CurseId[] = [],
+  arcanas: ArcanaId[] = [],
 ): EngineState {
   return {
     state: "menu",
@@ -56,6 +59,7 @@ export function createInitialEngineState(
     mode,
     mapId,
     curses,
+    arcanas,
     worldDestroyed: false,
     player: null,
     enemies: [],
@@ -382,10 +386,45 @@ export function updateEngine(
     knockDirY = 0,
     knockForce = 90,
   ) => {
+    if (enemy.dead) return;
     const isCrit = Math.random() < p.critChance;
     const critMult = isCrit ? 1.85 : 1;
     const armorMult = enemy.type.id === "knight" ? 0.72 : 1;
-    const dmg = Math.max(1, Math.round(rawDamage * p.damageMult * critMult * armorMult));
+    let dmg = Math.max(1, Math.round(rawDamage * p.damageMult * critMult * armorMult));
+
+    const isFireWeapon = weaponId === "fireball" || weaponId === "meteor" || weaponId === "totem";
+    const isFrostWeapon = weaponId === "frost";
+    const isLightningWeapon = weaponId === "lightning" || weaponId === "soul_chain";
+    if (isFireWeapon) enemy.burnTimer = Math.max(enemy.burnTimer, 2.5);
+    if (weaponId === "poison") enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.0);
+
+    if ((isFireWeapon && enemy.slowTimer > 0) || (isFrostWeapon && enemy.burnTimer > 0)) {
+      enemy.slowTimer = 0;
+      enemy.burnTimer = 0;
+      dmg = Math.round(dmg * 1.6);
+      eng.visualEffects.push({
+        kind: "explosion",
+        x: enemy.x,
+        y: enemy.y,
+        radius: 68,
+        life: 0.25,
+        maxLife: 0.25,
+      });
+      if (eng.floatingTexts.length < 40) {
+        eng.floatingTexts.push(
+          new FloatingText(enemy.x, enemy.y - enemy.radius - 16, "❄️🔥 CHOQUE TÉRMICO!", "#38bdf8", 14),
+        );
+      }
+    } else if (isLightningWeapon && enemy.poisonTimer > 0) {
+      enemy.poisonTimer = 0;
+      dmg = Math.round(dmg * 1.55);
+      if (eng.floatingTexts.length < 40) {
+        eng.floatingTexts.push(
+          new FloatingText(enemy.x, enemy.y - enemy.radius - 16, "⚡🧪 SOBRECARGA!", "#a3e635", 14),
+        );
+      }
+    }
+
     enemy.hp -= dmg;
     if (isCrit && !enemy.isBoss && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.18) {
       enemy.hp = 0;
@@ -417,7 +456,18 @@ export function updateEngine(
     gameAudio.playHit();
 
     if (enemy.hp <= 0) {
+      enemy.dead = true;
       p.kills++;
+      if (p.arcanas.includes("harvest") && p.kills % 30 === 0) {
+        if (!curses.includes("no_heal")) {
+          p.hp = Math.min(p.maxHp, p.hp + 8);
+        }
+        p.gold += 10;
+        cb.onDailyProgress?.({ gold: 10 });
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 36, "🩸 COLHEITA: +10 🪙", "#f43f5e", 15),
+        );
+      }
       eng.ultCharge = Math.min(
         100,
         (eng.ultCharge ?? 0) + (enemy.isBoss ? 25 : enemy.isMiniBoss ? 10 : 2),
@@ -578,10 +628,62 @@ export function updateEngine(
     return;
   }
 
+  for (const e of eng.enemies) {
+    if (e.hp <= 0 && !e.dead) {
+      damageEnemy(e, 0, p.charDef.startWeapon);
+    }
+  }
+
   eng.enemies = eng.enemies.filter((e) => e.hp > 0);
 
   updateDestructibles(eng, p, dt, spawnParticles);
+  updateBiomeZones(eng, p, dt, damageEnemy);
   updateNightEvents(eng, p, dt, viewW, viewH, spawnParticles, spawnEnemy, damageEnemy);
+
+  const famLvl = p.passives.familiar || 0;
+  if (famLvl > 0) {
+    const famAngle = eng.elapsed * 2.2;
+    const famX = p.x + Math.cos(famAngle) * 56;
+    const famY = p.y + Math.sin(famAngle) * 56;
+    const famMagR = 140 + famLvl * 28;
+    for (const pk of eng.pickups) {
+      if (pk.kind !== "chest" && Math.hypot(pk.x - famX, pk.y - famY) <= famMagR) {
+        pk.magnetized = true;
+      }
+    }
+    eng.familiarTimer = (eng.familiarTimer ?? 0) - dt;
+    if (eng.familiarTimer <= 0 && eng.enemies.length > 0) {
+      eng.familiarTimer = Math.max(0.42, 1.15 - famLvl * 0.14);
+      let nearest: Enemy | null = null;
+      let bestD = 420 * 420;
+      for (const e of eng.enemies) {
+        if (e.hp <= 0) continue;
+        const d2 = (e.x - famX) ** 2 + (e.y - famY) ** 2;
+        if (d2 < bestD) {
+          bestD = d2;
+          nearest = e;
+        }
+      }
+      if (nearest) {
+        const ang = Math.atan2(nearest.y - famY, nearest.x - famX);
+        eng.projectiles.push(
+          new Projectile({
+            x: famX,
+            y: famY,
+            vx: Math.cos(ang) * 480,
+            vy: Math.sin(ang) * 480,
+            radius: 7,
+            damage: 18 + famLvl * 10,
+            pierce: 1 + (famLvl >= 4 ? 1 : 0),
+            life: 1.5,
+            color: "#a855f7",
+            weaponId: "wand",
+            homing: true,
+          }),
+        );
+      }
+    }
+  }
 
   const pRadius = p.pickupRadius;
   const comboCnt = eng.comboCount ?? 0;

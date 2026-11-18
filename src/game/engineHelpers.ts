@@ -33,7 +33,46 @@ export function applyPlayerHazardDamage(
   cb: HazardCallbacks,
   emitBlood = false,
 ): boolean {
-  if (eng.godMode || !p.takeDamage(amount)) return false;
+  if (eng.godMode || p.invulnTimer > 0) return false;
+  if (p.parryChance > 0 && Math.random() < p.parryChance) {
+    p.invulnTimer = 0.45;
+    eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 8);
+    gameAudio.playShoot("axe");
+    spawnParticles(eng, p.x, p.y, "#38bdf8", 16, 200);
+    eng.visualEffects.push({
+      kind: "explosion",
+      x: p.x,
+      y: p.y,
+      radius: 135,
+      evolved: true,
+      life: 0.25,
+      maxLife: 0.25,
+    });
+    const riposteDmg = Math.round(55 * p.damageMult);
+    for (const e of eng.enemies) {
+      if (e.hp <= 0) continue;
+      const dx = e.x - p.x;
+      const dy = e.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= 135) {
+        e.hp -= riposteDmg;
+        e.hitFlash = 0.1;
+        const len = d || 1;
+        e.knockX += (dx / len) * 280;
+        e.knockY += (dy / len) * 280;
+      }
+    }
+    if (eng.enemyProjectiles && eng.enemyProjectiles.length > 0) {
+      eng.enemyProjectiles = eng.enemyProjectiles.filter(
+        (ep) => Math.hypot(ep.x - p.x, ep.y - p.y) > 140,
+      );
+    }
+    eng.floatingTexts.push(
+      new FloatingText(p.x, p.y - 28, "⚔️ PARRY!", "#38bdf8", 17),
+    );
+    return false;
+  }
+  if (!p.takeDamage(amount)) return false;
 
   gameAudio.playPlayerHurt();
   if (eng.settings?.screenShake !== false) {
@@ -155,11 +194,19 @@ export function updateShrines(
           eng.bannerText = "🔥 ALTAR DA FÚRIA: +40% Dano por 20s!";
           eng.bannerTimer = 2.6;
         } else if (sh.kind === "heal") {
-          const healAmt = Math.round(p.maxHp * 0.6);
-          p.hp = Math.min(p.maxHp, p.hp + healAmt);
-          spawnParticles(eng, sh.x, sh.y, "#4ade80", 20, 210);
-          eng.bannerText = `💚 FONTE SAGRADA: +${healAmt} HP!`;
-          eng.bannerTimer = 2.4;
+          if ((eng.curses || []).includes("no_heal")) {
+            p.gold += 35;
+            cb.onDailyProgress?.({ gold: 35 });
+            spawnParticles(eng, sh.x, sh.y, "#fbbf24", 20, 210);
+            eng.bannerText = "🩸 MALDIÇÃO ATIVA: Fonte convertida em +35 Ouro!";
+            eng.bannerTimer = 2.4;
+          } else {
+            const healAmt = Math.round(p.maxHp * 0.6);
+            p.hp = Math.min(p.maxHp, p.hp + healAmt);
+            spawnParticles(eng, sh.x, sh.y, "#4ade80", 20, 210);
+            eng.bannerText = `💚 FONTE SAGRADA: +${healAmt} HP!`;
+            eng.bannerTimer = 2.4;
+          }
         } else if (sh.kind === "chaos") {
           const wIds = Object.keys(p.weapons) as WeaponId[];
           if (wIds.length > 0) {
@@ -401,7 +448,8 @@ export function updateDestructibles(
       }
       spawnParticles(eng, d.x, d.y, d.kind === "urn" ? "#cbd5e1" : "#d97706", 10, 140);
       const roll = Math.random();
-      if (roll < 0.52) eng.pickups.push(new Pickup(d.x, d.y, "gold", 12));
+      const noHeal = (eng.curses || []).includes("no_heal");
+      if (roll < 0.52 || (roll < 0.72 && noHeal)) eng.pickups.push(new Pickup(d.x, d.y, "gold", 12));
       else if (roll < 0.72) eng.pickups.push(new Pickup(d.x, d.y, "heal", 30));
       else if (roll < 0.84) eng.pickups.push(new Pickup(d.x, d.y, "magnet", 1));
       else if (roll < 0.90) eng.pickups.push(new Pickup(d.x, d.y, "freeze_all", 1));
@@ -464,6 +512,65 @@ export function updateNightEvents(
     }
     if (eng.nightEvent.timeLeft <= 0) {
       eng.nightEvent = null;
+    }
+  }
+}
+
+export function updateBiomeZones(
+  eng: EngineState,
+  p: Player,
+  dt: number,
+  damageEnemyFn: (e: Enemy, dmg: number, wId: WeaponId) => void,
+): void {
+  eng.biomeZones = eng.biomeZones || [];
+  if (eng.biomeZones.length < 2 && eng.elapsed >= 10 && Math.random() < dt * 0.16) {
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 160 + Math.random() * 240;
+    const kind =
+      eng.mapId === "volcano"
+        ? "magma"
+        : eng.mapId === "glacier"
+          ? "frost"
+          : eng.mapId === "swamp"
+            ? "acid"
+            : "spirit";
+    eng.biomeZones.push({
+      id: `bz_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
+      kind,
+      x: p.x + Math.cos(ang) * dist,
+      y: p.y + Math.sin(ang) * dist,
+      radius: 75,
+      life: 12,
+      maxLife: 12,
+    });
+  }
+
+  for (let i = eng.biomeZones.length - 1; i >= 0; i--) {
+    const z = eng.biomeZones[i];
+    z.life -= dt;
+    if (z.life <= 0 || Math.hypot(p.x - z.x, p.y - z.y) > 1300) {
+      eng.biomeZones.splice(i, 1);
+      continue;
+    }
+    if (z.kind === "spirit" && Math.hypot(p.x - z.x, p.y - z.y) <= z.radius + p.radius) {
+      p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.35);
+    }
+    for (const e of eng.enemies) {
+      if (e.hp <= 0) continue;
+      if (Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {
+        if (z.kind === "magma") {
+          e.burnTimer = Math.max(e.burnTimer, 1.5);
+          if (Math.random() < dt * 2.5) damageEnemyFn(e, 18, "fireball");
+        } else if (z.kind === "frost") {
+          e.slowTimer = Math.max(e.slowTimer, 1.2);
+          if (Math.random() < dt * 2) damageEnemyFn(e, 10, "frost");
+        } else if (z.kind === "acid") {
+          e.poisonTimer = Math.max(e.poisonTimer, 2.0);
+          if (Math.random() < dt * 2.2) damageEnemyFn(e, 14, "poison");
+        } else if (z.kind === "spirit") {
+          if (Math.random() < dt * 2) damageEnemyFn(e, 12, "aura");
+        }
+      }
     }
   }
 }

@@ -1,4 +1,4 @@
-import { AchievementDef, AuraSkinDef, CharacterDef, CurseDef, DailyChallengeDef, DifficultyDef, MapDef, PassiveDef, PassiveId, PermUpgradeDef, WeaponId } from './types';
+import { AchievementDef, ArcanaDef, AuraSkinDef, CharacterDef, CurseDef, DailyChallengeDef, DifficultyDef, MapDef, PassiveDef, PassiveId, PermUpgradeDef, WeaponId } from './types';
 
 export const DEFAULT_UNLOCKED_CHARS = ['alaric', 'lyra', 'gideon'];
 export const DEFAULT_UNLOCKED_WEAPONS: WeaponId[] = [
@@ -227,6 +227,20 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
     maxLevel: 5,
     description: 'Ao sofrer dano, libera uma onda de espinhos em área que fere e repele atacantes.',
   },
+  familiar: {
+    id: 'familiar',
+    name: 'Corvo Arcano',
+    icon: '🐦‍⬛',
+    maxLevel: 5,
+    description: 'Familiar espectral que orbita o caçador, coleta gemas e dispara contra inimigos.',
+  },
+  parry_shield: {
+    id: 'parry_shield',
+    name: 'Égide de Aparar',
+    icon: '⚔️',
+    maxLevel: 5,
+    description: '+7% de chance por nível de aparar ataques (Parry), anulando o dano e contra-atacando em área.',
+  },
 };
 
 export const PERM_UPGRADES: PermUpgradeDef[] = [
@@ -310,6 +324,33 @@ export const PERM_UPGRADES: PermUpgradeDef[] = [
     baseCost: 30,
     costStep: 30,
     description: '+4% de chance crítica e +6% de Ouro por nível.',
+  },
+  {
+    id: 'parryPerm',
+    name: 'Reflexo de Aparar',
+    icon: '⚔️',
+    maxLevel: 5,
+    baseCost: 40,
+    costStep: 35,
+    description: '+4% de chance permanente de Aparar (Parry) golpes e contra-atacar por nível.',
+  },
+  {
+    id: 'blastPerm',
+    name: 'Amplitude Astral',
+    icon: '🔮',
+    maxLevel: 5,
+    baseCost: 35,
+    costStep: 35,
+    description: '+6% de área de efeito base em todas as armas por nível.',
+  },
+  {
+    id: 'ultPerm',
+    name: 'Sintonia Suprema',
+    icon: '⚡',
+    maxLevel: 5,
+    baseCost: 40,
+    costStep: 40,
+    description: 'Inicia a partida com +15% de carga da Supernova Astral por nível.',
   },
 ];
 
@@ -461,17 +502,26 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 ];
 
 export const AURA_SKINS: AuraSkinDef[] = [
-  { id: 'default', name: 'Padrão do Herói', color: '#a855f7', cost: 0 },
-  { id: 'crimson', name: 'Aura Carmesim', color: '#f43f5e', cost: 150 },
-  { id: 'gold', name: 'Aura Solar', color: '#fbbf24', cost: 220 },
-  { id: 'spectral', name: 'Aura Espectral', color: '#22d3ee', cost: 220 },
-  { id: 'void', name: 'Aura do Vazio', color: '#c084fc', cost: 300 },
+  { id: 'default', name: 'Padrão do Herói', color: '#a855f7', cost: 0, description: 'Visual clássico sem anel elemental extra.' },
+  { id: 'crimson', name: 'Aura Carmesim', color: '#f43f5e', cost: 150, description: 'Anel sanguíneo pulsante dos caçadores de vampiros.' },
+  { id: 'gold', name: 'Aura Solar', color: '#fbbf24', cost: 220, description: 'Resplendor dourado da Ordem da Aurora.' },
+  { id: 'spectral', name: 'Aura Espectral', color: '#22d3ee', cost: 220, description: 'Chama ectoplásmica azul-ciano das almas.' },
+  { id: 'emerald', name: 'Aura Esmeralda', color: '#10b981', cost: 260, description: 'Energia ancestral viva das profundezas.' },
+  { id: 'void', name: 'Aura do Vazio', color: '#c084fc', cost: 300, description: 'Vórtice púrpura dimensional do abismo.' },
+  { id: 'celestial', name: 'Aura Celestial', color: '#e0f2fe', cost: 380, description: 'Halo astral radiante dos campeões supremos.' },
 ];
 
 export const CURSES: CurseDef[] = [
   { id: 'frenzy', name: 'Horda Frenética', icon: '🔥', description: '+40% inimigos • +30% Ouro' },
   { id: 'glass', name: 'Canhão de Vidro', icon: '💎', description: '+45% Dano • -35% HP Máx' },
   { id: 'no_heal', name: 'Sem Misericórdia', icon: '🩸', description: 'Sem cura • +25% XP' },
+];
+
+export const ARCANAS: ArcanaDef[] = [
+  { id: 'multishot', name: 'Arcano da Multidão', icon: '🃏', description: '+1 projétil extra em armas de disparo' },
+  { id: 'cataclysm', name: 'Arcano do Cataclismo', icon: '💥', description: '+28% Área & Dano de Explosão' },
+  { id: 'harvest', name: 'Arcano da Colheita', icon: '🩸', description: 'A cada 30 abates: +8 HP e +10 Ouro' },
+  { id: 'wind_fury', name: 'Arcano do Vento', icon: '⚡', description: 'Converte velocidade extra em +25% Dano' },
 ];
 
 
