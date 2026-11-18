@@ -192,9 +192,11 @@ export interface GroundTelegraph {
 }
 
 export interface VisualEffect {
-  kind: 'whip' | 'lightning' | 'aura' | 'explosion';
+  kind: 'whip' | 'lightning' | 'aura' | 'explosion' | 'chain';
   x: number;
   y: number;
+  x2?: number;
+  y2?: number;
   dir?: number;
   range?: number;
   radius?: number;

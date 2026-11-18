@@ -641,18 +641,26 @@ export function updateWeapons(
       }
       if (!current) continue;
       const hit = new Set<Enemy>();
+      let prevX = p.x;
+      let prevY = p.y;
       for (let j = 0; j < maxJumps && current; j++) {
         hit.add(current);
-        damageEnemy(current, stats.damage, 'soul_chain', 0, 0, 40);
-        spawnParticles(current.x, current.y, wState.evolved ? '#e0f2fe' : '#38bdf8', 5, 110);
+        const targetX = current.x;
+        const targetY = current.y;
         eng.visualEffects.push({
-          kind: 'lightning',
-          x: current.x,
-          y: current.y,
+          kind: 'chain',
+          x: prevX,
+          y: prevY,
+          x2: targetX,
+          y2: targetY,
           evolved: wState.evolved,
-          life: 0.16,
-          maxLife: 0.16,
+          life: 0.28,
+          maxLife: 0.28,
         });
+        prevX = targetX;
+        prevY = targetY;
+        damageEnemy(current, stats.damage, 'soul_chain', 0, 0, 40);
+        spawnParticles(targetX, targetY, wState.evolved ? '#e879f9' : '#38bdf8', 7, 130);
         let nextTarget: Enemy | null = null;
         let nextDist = jumpRange;
         for (const cand of alive) {
@@ -759,6 +767,67 @@ export function updateWeapons(
             bounce: true,
           })
         );
+      }
+    } else if (id === 'soul_vortex') {
+      const alive = eng.enemies.filter((e) => e.hp > 0);
+      if (alive.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 5;
+      const speed = stats.speed ?? 540;
+      const pierce = stats.pierce ?? 6;
+      for (let i = 0; i < count; i++) {
+        const target = alive[i % alive.length];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x) + (i - (count - 1) / 2) * 0.22;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 12,
+            damage: stats.damage,
+            pierce,
+            life: 2.1,
+            color: i % 2 === 0 ? '#38bdf8' : '#e879f9',
+            weaponId: 'soul_vortex',
+            homing: true,
+            bounce: true,
+          })
+        );
+      }
+      // Also chain abyssal lightning across up to 4 closest enemies
+      let current: Enemy | null = alive[0];
+      const hit = new Set<Enemy>();
+      let prevX = p.x;
+      let prevY = p.y;
+      for (let j = 0; j < 4 && current; j++) {
+        hit.add(current);
+        const targetX = current.x;
+        const targetY = current.y;
+        eng.visualEffects.push({
+          kind: 'chain',
+          x: prevX,
+          y: prevY,
+          x2: targetX,
+          y2: targetY,
+          evolved: true,
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        prevX = targetX;
+        prevY = targetY;
+        damageEnemy(current, Math.round(stats.damage * 0.65), 'soul_vortex', 0, 0, 50);
+        let nextTarget: Enemy | null = null;
+        let nextDist = (stats.range ?? 220) * p.areaMult;
+        for (const cand of alive) {
+          if (hit.has(cand) || cand.hp <= 0) continue;
+          const d = Math.hypot(cand.x - current.x, cand.y - current.y);
+          if (d <= nextDist) {
+            nextDist = d;
+            nextTarget = cand;
+          }
+        }
+        current = nextTarget;
       }
     }
   }

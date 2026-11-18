@@ -37,7 +37,7 @@ import { GameIcon } from './GameIcon';
 import { BestiaryTab } from './menu/BestiaryTab';
 import { CodexTab } from './menu/CodexTab';
 import { DailyTab } from './menu/DailyTab';
-import { ControlsPopover, SettingsPopover, StatsPopover } from './menu/MenuPopovers';
+import { ControlsTab, SettingsTab, StatsTab } from './menu/MenuPopovers';
 import { ShopTab } from './menu/ShopTab';
 
 interface MainMenuProps {
@@ -107,11 +107,10 @@ export function MainMenu({
   onDevAddGold,
   onDevResetMeta,
 }: MainMenuProps) {
-  const [menuTab, setMenuTab] = useState<'play' | 'shop' | 'daily' | 'codex' | 'bestiary'>('play');
+  const [menuTab, setMenuTab] = useState<
+    'play' | 'shop' | 'daily' | 'codex' | 'bestiary' | 'stats' | 'controls' | 'settings'
+  >('play');
   const [secretClicks, setSecretClicks] = useState(0);
-  const [showControls, setShowControls] = useState(false);
-  const [showStats, setShowStats] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...meta.settings };
 
   const todayKey = getTodayKey();
@@ -244,61 +243,38 @@ export function MainMenu({
             <GameIcon kind="enemy" id="skeleton" size={16} />
             <span>Bestiário</span>
           </button>
+          <button
+            type="button"
+            className={`mm-nav-tab ${menuTab === 'stats' ? 'active' : ''}`}
+            onClick={() => setMenuTab('stats')}
+          >
+            <span>📊</span>
+            <span>Histórico</span>
+            {highScore && highScore.time > 0 && (
+              <small style={{ fontSize: 10, color: '#fbbf24', fontWeight: 800 }}>
+                {formatTime(highScore.time)}
+              </small>
+            )}
+          </button>
+          <button
+            type="button"
+            className={`mm-nav-tab ${menuTab === 'controls' ? 'active' : ''}`}
+            onClick={() => setMenuTab('controls')}
+          >
+            <span>❓</span>
+            <span>Teclas</span>
+          </button>
+          <button
+            type="button"
+            className={`mm-nav-tab ${menuTab === 'settings' ? 'active' : ''}`}
+            onClick={() => setMenuTab('settings')}
+          >
+            <span>⚙️</span>
+            <span>Config</span>
+          </button>
         </nav>
 
-        <div className="mm-status-cluster" style={{ position: 'relative' }}>
-          <button
-            type="button"
-            className="mm-record-chip mm-action-chip"
-            onClick={() => {
-              setShowSettings((v) => !v);
-              setShowStats(false);
-              setShowControls(false);
-            }}
-            title="Configurações de Áudio e Vídeo"
-          >
-            <span className="mm-chip-label">CONFIG</span>
-            <strong>⚙️</strong>
-          </button>
-          <button
-            type="button"
-            className="mm-record-chip mm-action-chip"
-            onClick={() => {
-              setShowStats((v) => !v);
-              setShowControls(false);
-              setShowSettings(false);
-            }}
-            title="Estatísticas e Histórico de Partidas"
-          >
-            <span className="mm-chip-label">HISTÓRICO</span>
-            <strong>📊</strong>
-          </button>
-          <button
-            type="button"
-            className="mm-record-chip mm-action-chip"
-            onClick={() => {
-              setShowControls((v) => !v);
-              setShowStats(false);
-              setShowSettings(false);
-            }}
-            title="Atalhos e Controles"
-          >
-            <span className="mm-chip-label">TECLAS</span>
-            <strong>❓</strong>
-          </button>
-          {showSettings && (
-            <SettingsPopover settings={settings} onUpdateSettings={onUpdateSettings} />
-          )}
-          {showStats && <StatsPopover meta={meta} runHistory={runHistory} />}
-          {showControls && <ControlsPopover />}
-          {highScore && highScore.time > 0 && (
-            <div className="mm-record-chip mm-record-only" title="Melhor sobrevivência registrada">
-              <span className="mm-chip-label">RECORDE</span>
-              <strong>
-                {formatTime(highScore.time)} • {highScore.kills} 💀
-              </strong>
-            </div>
-          )}
+        <div className="mm-status-cluster">
           <div className="mm-gold-vault" title="Ouro acumulado">
             <GameIcon kind="pickup" id="gold" size={20} />
             <div>
@@ -708,6 +684,21 @@ export function MainMenu({
         {menuTab === 'codex' && <CodexTab meta={meta} />}
 
         {menuTab === 'bestiary' && <BestiaryTab activeDiff={activeDiff} />}
+
+        {menuTab === 'stats' && (
+          <StatsTab meta={meta} highScore={highScore} runHistory={runHistory} />
+        )}
+
+        {menuTab === 'controls' && <ControlsTab />}
+
+        {menuTab === 'settings' && (
+          <SettingsTab
+            settings={settings}
+            onUpdateSettings={onUpdateSettings}
+            onExportSave={onExportSave}
+            onImportSave={onImportSave}
+          />
+        )}
       </main>
 
       {/* Mobile / Secondary-Tab Quick Launch Bar */}

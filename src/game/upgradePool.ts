@@ -21,6 +21,11 @@ const SECRET_FUSION_RECIPES: Array<{
     ingredients: ["totem", "lightning"],
     desc: "Fusão Secreta: consome Solstício Eterno e Tempestade Astral (libera 1 slot!).",
   },
+  {
+    id: "soul_vortex",
+    ingredients: ["soul_chain", "mirror_blade"],
+    desc: "Fusão Secreta: consome Corrente do Abismo e Dança das Mil Lâminas (libera 1 slot!).",
+  },
 ];
 
 export function buildUpgradePool(

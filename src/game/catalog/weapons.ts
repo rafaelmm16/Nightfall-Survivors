@@ -834,6 +834,25 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       };
     },
   },
+  soul_vortex: {
+    id: 'soul_vortex',
+    name: 'Vórtice de Almas',
+    icon: '🌀',
+    maxLevel: 8,
+    fusionOnly: true,
+    unlockHint: 'Fusão: Corrente do Abismo (★) + Dança das Mil Lâminas (★)',
+    description: 'Fusão secreta que conjura lâminas teleguiadas com ricochete e correntes abissais em cadeia.',
+    evolution: {
+      name: 'Vórtice de Almas',
+      icon: '🌀',
+      passive: 'tome',
+      description: 'Tempestade de lâminas espectrais e correntes que saltam por toda a horda.',
+    },
+    levelDesc: ['Fusão Suprema de Corrente de Almas e Espelho Arcano.'],
+    getStats() {
+      return { damage: 150, cooldown: 0.48, count: 5, speed: 540, pierce: 6, range: 220 };
+    },
+  },
 };
 
 export function getWeaponStats(id: WeaponId, level: number, evolved = false): WeaponStats {

@@ -594,7 +594,10 @@ export default function SurvivorGame() {
           selectedMode={selectedMode}
           onSelectMode={setSelectedMode}
           selectedMapId={selectedMapId}
-          onSelectMap={setSelectedMapId}
+          onSelectMap={(mId) => {
+            setSelectedMapId(mId);
+            engRef.current.mapId = mId;
+          }}
           meta={meta}
           highScore={highScore}
           runHistory={runHistory}

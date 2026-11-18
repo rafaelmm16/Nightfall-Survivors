@@ -12,6 +12,7 @@ const SECRET_FUSIONS: Array<{
   { id: 'thermo_orb', ingredients: ['fireball', 'frost'] },
   { id: 'crimson_reap', ingredients: ['whip', 'scythe'] },
   { id: 'eclipse_nova', ingredients: ['totem', 'lightning'] },
+  { id: 'soul_vortex', ingredients: ['soul_chain', 'mirror_blade'] },
 ];
 
 export function CodexTab({ meta }: { meta: MetaProgress }) {

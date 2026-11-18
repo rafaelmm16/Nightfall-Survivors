@@ -119,13 +119,17 @@ describe('Survivor Game Core Logic', () => {
     player.weapons.scythe = { level: 8, timer: 0, damageDealt: 0, evolved: true };
     player.weapons.totem = { level: 8, timer: 0, damageDealt: 0, evolved: true };
     player.weapons.lightning = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.soul_chain = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.mirror_blade = { level: 8, timer: 0, damageDealt: 0, evolved: true };
     eng.player = player;
 
     const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
     const crimson = pool.find((c) => c.id === 'crimson_reap');
     const eclipse = pool.find((c) => c.id === 'eclipse_nova');
+    const vortex = pool.find((c) => c.id === 'soul_vortex');
     expect(crimson?.fusionConsume).toEqual(['whip', 'scythe']);
     expect(eclipse?.fusionConsume).toEqual(['totem', 'lightning']);
+    expect(vortex?.fusionConsume).toEqual(['soul_chain', 'mirror_blade']);
   });
 
   it('builds a chest reward with gold, heal, and valid items', () => {

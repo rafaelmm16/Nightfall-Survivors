@@ -21,7 +21,8 @@ export type WeaponId =
   | 'soul_chain'
   | 'mirror_blade'
   | 'eclipse_nova'
-  | 'chakram';
+  | 'chakram'
+  | 'soul_vortex';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
 export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';

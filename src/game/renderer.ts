@@ -16,7 +16,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       viewH,
       performance.now() * 0.02,
       performance.now() * 0.01,
-      performance.now() * 0.001
+      performance.now() * 0.001,
+      eng.mapId
     );
     return;
   }
@@ -26,7 +27,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   const camX = p.x - viewW / 2 + shakeX;
   const camY = p.y - viewH / 2 + shakeY;
 
-  drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed);
+  drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed, eng.mapId);
 
   if (eng.mapId === 'volcano') {
     ctx.fillStyle = 'rgba(185, 28, 28, 0.14)';
@@ -326,6 +327,46 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       ctx.lineWidth = 1.5 * alpha;
       ctx.beginPath();
       ctx.arc(ex, ey, er * 0.65, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fx.kind === 'chain') {
+      const x1 = fx.x - camX;
+      const y1 = fx.y - camY;
+      const x2 = (fx.x2 ?? fx.x) - camX;
+      const y2 = (fx.y2 ?? fx.y) - camY;
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = 'round';
+
+      // Outer spectral glow
+      ctx.strokeStyle = fx.evolved ? 'rgba(232, 121, 249, 0.42)' : 'rgba(56, 189, 248, 0.42)';
+      ctx.lineWidth = (fx.evolved ? 14 : 11) * alpha;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Metallic chain links
+      ctx.strokeStyle = fx.evolved ? '#e879f9' : '#38bdf8';
+      ctx.lineWidth = (fx.evolved ? 5 : 4) * alpha;
+      ctx.setLineDash([7, 4]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Bright inner soul thread
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#f0f9ff';
+      ctx.lineWidth = 1.8 * alpha;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Soul shackle ring around chained enemy
+      ctx.strokeStyle = fx.evolved ? '#f0abfc' : '#7dd3fc';
+      ctx.lineWidth = 2.2 * alpha;
+      ctx.beginPath();
+      ctx.arc(x2, y2, 16 * (1.1 - alpha * 0.2), 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
@@ -752,24 +793,42 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
   const minRow = Math.floor((p.y - range) / tile);
   const maxRow = Math.floor((p.y + range) / tile);
 
+  const roadColor =
+    eng.mapId === 'volcano'
+      ? 'rgba(249, 115, 22, 0.34)'
+      : eng.mapId === 'glacier'
+        ? 'rgba(125, 211, 252, 0.32)'
+        : eng.mapId === 'swamp'
+          ? 'rgba(180, 140, 85, 0.34)'
+          : 'rgba(148, 163, 184, 0.24)';
+
+  const landmarkColor =
+    eng.mapId === 'volcano'
+      ? 'rgba(251, 146, 60, 0.85)'
+      : eng.mapId === 'glacier'
+        ? 'rgba(56, 189, 248, 0.85)'
+        : eng.mapId === 'swamp'
+          ? 'rgba(74, 222, 128, 0.85)'
+          : 'rgba(56, 189, 248, 0.65)';
+
   for (let r = minRow; r <= maxRow; r++) {
-    const roadR = isRoadRow(r);
+    const roadR = isRoadRow(r, eng.mapId);
     for (let c = minCol; c <= maxCol; c++) {
-      const roadC = isRoadCol(c);
+      const roadC = isRoadCol(c, eng.mapId);
       const wx = (c + 0.5) * tile;
       const wy = (r + 0.5) * tile;
       const mx = cx + (wx - p.x) * scale;
       const my = cy + (wy - p.y) * scale;
 
       if (roadR || roadC) {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.fillStyle = roadColor;
         ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
         continue;
       }
 
       const h = tileHash(c, r, 1);
       if (h > 0.965) {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.fillStyle = landmarkColor;
         ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
       } else if (h > 0.865) {
         ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
