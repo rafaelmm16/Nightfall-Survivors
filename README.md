@@ -9,22 +9,28 @@ Jogo web de sobrevivência gótica e ação roguelite estilo *Vampire Survivors*
 ## ✨ Recursos
 
 - **10 Caçadores Únicos:** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões da loja (**Aurelia**, **Selene**, **Moros**, **Kaelen** e **Seraphina**), cada um com arma inicial, atributos, passiva e animação própria no menu.
-- **22 Armas (19 Base + 3 Fusões Secretas) & 13 Passivos:** arsenal com até 8 níveis, evoluções supremas e **Fusões Secretas** (*Orbe Termonuclear*, *Ceifa Carmesim* e *Eclipse Astral*) que combinam duas armas evoluídas e liberam 1 slot — além de **Reroll (`3x`)**, **Banimento (`2x`)** e **Onda de Repulsão** ao fechar o Level-Up.
+- **24 Armas (20 Base + 4 Fusões Secretas) & 15 Passivos:** arsenal com até 8 níveis (incluindo *Chakram de Vento*, *Manto de Espinhos* e *Familiar Espectral*), evoluções supremas e **4 Fusões Secretas** (*Orbe Termonuclear*, *Ceifa Carmesim*, *Eclipse Astral* e *Vórtice das Almas*) que combinam duas armas evoluídas e liberam 1 slot — além de **Reroll (`3x`)**, **Banimento (`2x`)** e **Onda de Repulsão** ao fechar o Level-Up.
 - **16 Inimigos & 6 Chefes:** enfrente hordas crescentes (incluindo *Banshee Gritante*, *Cavaleiro Blindado*, *Parasita Sombrio*, *Bomber* e *Invocador*), minichefes com afixos (*Veloz*, *Vampírico*, *Explosivo*) e 6 chefes rotativos (*Senhor Vampiro*, *Arquilich*, *Golem de Ossos*, *Dragão de Cinzas*, *Ceifador Abissal* e *Hidra de Obsidiana*).
 - **4 Modos de Jogo:**
   - **⏳ Caçada (10 min):** sobreviva até os 10 minutos finais antes da destruição do mundo.
   - **♾️ Modo Infinito:** armas, passivos e inimigos continuam escalando sem limite de nível.
   - **👑 Boss Rush:** chefes em sequência a cada `25s`.
   - **⚡ Modo Hiper (5 min):** `+35%` velocidade de movimento e `-20%` recarga das armas.
-- **4 Biomas Selecionáveis:** **🪦 Cemitério da Madrugada**, **🌋 Cripta Vulcânica** (`+25% Ouro`), **❄️ Picos Glaciais** (`+20% XP`) e **🧪 Pântano Maldito** (`+30% XP • +15% Ouro`).
-- **4 Dificuldades & Maldições de Risco:** **Fácil**, **Normal**, **Difícil** e **Pesadelo**, com modificadores opcionais pré-partida (*Horda Frenética*, *Canhão de Vidro* e *Sem Misericórdia*).
-- **Combate Dinâmico & Mapa Vivo:**
-  - **Esquiva / Dash ativo** (`Espaço` ou `Shift`), **Combo de Abates** com marcos e bônus de recompensa, e drops raros (*Ampulheta de Congelamento*, *Orbe de Frenesi*, *Ímã Global* e *Rosário Astral*).
-  - **Altares Interativos** (*Fúria*, *Fonte Sagrada* e *Obelisco Dourado*), objetos destrutíveis, eventos noturnos, **Missões em Partida**, setas indicadoras de baús e **minimapa**.
-- **Meta-Progressão, Personalização & Configurações:**
-  - **Mercador:** melhorias permanentes com reembolso total, caçadores, armas e **Auras/Skins** desbloqueáveis.
+- **4 Cenários com Mapas Procedurais Únicos & Perigos de Bioma:**
+  - **🪦 Cemitério da Madrugada:** calçamento gótico, obeliscos rúnicos, lápides, braseiros e vagalumes espectrais.
+  - **🌋 Cripta Vulcânica (`+25% Ouro`):** estradas de obsidiana com magma, fissuras/gêiseres de lava, brasas ascendentes e zonas de erupção térmica.
+  - **❄️ Picos Glaciais (`+20% XP`):** avenidas de gelo cristalino, pinheiros congelados, cristais arcanos, nevasca e zonas de geada.
+  - **🧪 Pântano Maldito (`+30% XP • +15% Ouro`):** passarelas de madeira sobre o brejo, caldeirões borbulhantes, cogumelos gigantes, esporos e poças ácidas.
+- **4 Dificuldades, Maldições de Risco & Cartas de Arcana:** **Fácil**, **Normal**, **Difícil** e **Pesadelo**, com modificadores pré-partida (*Horda Frenética*, *Canhão de Vidro* e *Sem Misericórdia*) e **3 Cartas de Arcana** (*I - O Vampiro*, *II - O Berserker* e *III - O Alquimista*).
+- **Combate Dinâmico & Sistemas Avançados:**
+  - **⚡ Supernova Astral (Ultimate):** carregue até `100%` abatendo inimigos e ative com `Q`, `E` ou botão no HUD para detonar toda a tela e ganhar invencibilidade temporária.
+  - **⚔️ Aparar (Parry) & Dash Ofensivo:** bloqueie golpes no instante do impacto para anular o dano e contra-atacar com onda de choque (`350%` ATQ + atordoamento), ou atravesse inimigos com a esquiva (`Espaço`/`Shift`) causando dano e lentidão.
+  - **🔥❄️⚡ Reações Elementais & Execução Crítica:** combine Queimadura + Congelamento para causar **Choque Térmico**, ou Eletricidade + elemento ativo para **Sobrecarga** em cadeia, além de execução instantânea em inimigos comuns com HP baixo ao acertar críticos.
+  - **Altares Interativos** (*Fúria*, *Fonte Sagrada* e *Obelisco Dourado*), objetos destrutíveis, eventos noturnos, **Missões em Partida**, drops raros (*Ampulheta*, *Frenesi*, *Ímã Global*, *Rosário Astral*), setas indicadoras de baús e **minimapa adaptativo por bioma**.
+- **Meta-Progressão, Personalização & Menu Command Deck:**
+  - **Mercador (4 Abas):** **Bênçãos** permanentes com reembolso total (incluindo *Reflexo de Aço / Parry*, *Pulso de Nível* e *Sobrecarga Astral*), **Caçadores**, **Arsenal** e aba exclusiva de **✨ Personalização** com prévia ao vivo das **Auras Cosméticas** no personagem selecionado.
   - **Missões Diárias & 10 Conquistas Permanentes** com recompensas em ouro, além de filtros rápidos no **Grimório** e **Bestiário**.
-  - **Histórico, DPS & Configurações:** popover de estatísticas/histórico no menu, **Backup de Save (JSON)** e painel de **Configurações (`⚙️`)** no menu e na pausa (volume de Música/SFX, números de dano, tremor de tela e partículas reduzidas).
+  - **Navegação Unificada:** abas dedicadas na barra principal para **📊 Histórico & Recorde**, **❓ Teclas** e **⚙️ Config** (volume de Música/SFX, números de dano, tremor de tela, partículas reduzidas e Backup JSON).
 
 ---
 
@@ -33,7 +39,8 @@ Jogo web de sobrevivência gótica e ação roguelite estilo *Vampire Survivors*
 | Ação | Teclado / Touch |
 | :--- | :--- |
 | **Movimentar** | `W` `A` `S` `D` ou `Setas` / Joystick virtual (mobile) |
-| **Esquiva / Dash** | `Espaço`, `Shift` ou botão `💨 Dash` no HUD |
+| **Esquiva / Dash Ofensivo** | `Espaço`, `Shift` ou botão `💨 Dash` no HUD |
+| **Ultimate (Supernova Astral)** | `Q`, `E` ou botão `⚡ SUPERNOVA` no HUD (quando em `100%`) |
 | **Escolher melhoria (Level-Up)** | `1`, `2`, `3` ou clique/toque na carta |
 | **Alternar Som** | `M` |
 | **Pausar / Continuar** | `ESC` ou `P` |
@@ -80,14 +87,14 @@ src/
 ├── components/
 │   ├── menu/
 │   │   ├── BestiaryTab.tsx       # Aba Bestiário com filtros
-│   │   ├── CodexTab.tsx          # Aba Grimório, filtros & Fusões Secretas
+│   │   ├── CodexTab.tsx          # Aba Grimório, filtros & 4 Fusões Secretas
 │   │   ├── DailyTab.tsx          # Aba Missões Diárias, Conquistas & Backup Save
-│   │   ├── MenuPopovers.tsx      # Popovers de Configurações, Estatísticas e Controles
-│   │   └── ShopTab.tsx           # Aba Mercador (Bênçãos, Caçadores, Armas e Auras)
+│   │   ├── MenuPopovers.tsx      # Abas e painéis de Histórico/Recorde, Teclas e Configurações
+│   │   └── ShopTab.tsx           # Aba Mercador (Bênçãos, Caçadores, Armas e Personalização)
 │   ├── DevHudPanel.tsx           # Painel de ferramentas do Modo Desenvolvedor
 │   ├── GameIcon.tsx              # Renderizador SVG de ícones RPG
-│   ├── Hud.tsx                   # Barra de XP, HP, inventário, dash, missões e joystick
-│   ├── MainMenu.tsx              # Menu principal e seletor de caçada/bioma/maldições
+│   ├── Hud.tsx                   # Barra de XP, HP, Ultimate, inventário, dash, missões e joystick
+│   ├── MainMenu.tsx              # Menu Command Deck (3 colunas) e navegação unificada
 │   ├── Modals.tsx                # Modais de Level-Up, Baú, Pausa e Fim de Jogo
 │   └── SurvivorGame.tsx          # Coordenador do loop principal e entradas
 └── game/
