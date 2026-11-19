@@ -1,7 +1,16 @@
 import { get as idbGet, set as idbSet } from 'idb-keyval';
 import { z } from 'zod';
 import { DEFAULT_UNLOCKED_CHARS, DEFAULT_UNLOCKED_WEAPONS, WeaponId } from './data';
-import { AuraSkinId, DamageStyleId, ExpeditionBuffId, HighScore, MetaProgress, RunHistoryEntry, TrailSkinId } from './types';
+import {
+  AuraSkinId,
+  DamageStyleId,
+  ExpeditionBuffId,
+  HighScore,
+  MetaProgress,
+  RunHistoryEntry,
+  TalentId,
+  TrailSkinId,
+} from './types';
 
 const HIGHSCORE_KEY = 'nightfall_highscore';
 const META_KEY = 'nightfall_meta';
@@ -32,6 +41,7 @@ const MetaProgressSchema = z.object({
   unlockedAuras: z.array(z.string()).optional(),
   unlockedTrails: z.array(z.string()).optional(),
   unlockedDamageStyles: z.array(z.string()).optional(),
+  unlockedTalents: z.array(z.string()).optional(),
   expeditionBuffs: z.array(z.string()).optional(),
   settings: z
     .object({
@@ -152,6 +162,7 @@ export function loadMeta(): MetaProgress {
       unlockedAuras: parsed.unlockedAuras as AuraSkinId[] | undefined,
       unlockedTrails: parsed.unlockedTrails as TrailSkinId[] | undefined,
       unlockedDamageStyles: parsed.unlockedDamageStyles as DamageStyleId[] | undefined,
+      unlockedTalents: parsed.unlockedTalents as TalentId[] | undefined,
       expeditionBuffs: parsed.expeditionBuffs as ExpeditionBuffId[] | undefined,
       settings: parsed.settings as MetaProgress['settings'],
       daily,
@@ -243,6 +254,7 @@ export function importSaveData(raw: string): MetaProgress | null {
       unlockedAuras: parsed.meta.unlockedAuras as AuraSkinId[] | undefined,
       unlockedTrails: parsed.meta.unlockedTrails as TrailSkinId[] | undefined,
       unlockedDamageStyles: parsed.meta.unlockedDamageStyles as DamageStyleId[] | undefined,
+      unlockedTalents: parsed.meta.unlockedTalents as TalentId[] | undefined,
       expeditionBuffs: parsed.meta.expeditionBuffs as ExpeditionBuffId[] | undefined,
       settings: parsed.meta.settings as MetaProgress['settings'],
     };

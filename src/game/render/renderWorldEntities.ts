@@ -57,7 +57,11 @@ export function renderWorldEntities(
             ? '#4ade80'
             : sh.kind === 'chaos'
               ? '#c084fc'
-              : '#fbbf24';
+              : sh.kind === 'magnet'
+                ? '#38bdf8'
+                : sh.kind === 'overdrive'
+                  ? '#fde047'
+                  : '#fbbf24';
       const label =
         sh.kind === 'fury'
           ? '🔥 FÚRIA'
@@ -65,7 +69,11 @@ export function renderWorldEntities(
             ? '💚 CURA'
             : sh.kind === 'chaos'
               ? '🎲 CAOS'
-              : '🪙 OURO';
+              : sh.kind === 'magnet'
+                ? '🧲 ÍMÃ'
+                : sh.kind === 'overdrive'
+                  ? '⚡ CARGA'
+                  : '🪙 OURO';
       const pct = Math.min(1, sh.progress / sh.duration);
 
       ctx.save();
@@ -141,5 +149,101 @@ export function renderWorldEntities(
     if (pk.x >= minX && pk.x <= maxX && pk.y >= minY && pk.y <= maxY) {
       pk.draw(ctx, camX, camY, eng.elapsed);
     }
+  }
+
+  // Wandering Merchant NPC
+  if (eng.merchant) {
+    const m = eng.merchant;
+    if (m.x >= minX - 60 && m.x <= maxX + 60 && m.y >= minY - 60 && m.y <= maxY + 60) {
+      const mx = m.x - camX;
+      const my = m.y - camY;
+      ctx.save();
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+      ctx.beginPath();
+      ctx.arc(mx, my, m.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(mx, my, m.radius + Math.sin(eng.elapsed * 5) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '22px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🛒', mx, my);
+      ctx.font = '800 10px "Segoe UI", sans-serif';
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(`MERCADOR (${Math.ceil(m.life)}s)`, mx, my - m.radius - 8);
+      ctx.restore();
+    }
+  }
+
+  // Final Boss Eclipse Arena (Boundary + Shield Pillars + Phase 3 Lasers)
+  if (eng.eclipseArena) {
+    const arena = eng.eclipseArena;
+    const acx = arena.cx - camX;
+    const acy = arena.cy - camY;
+    ctx.save();
+    ctx.strokeStyle = arena.phase === 3 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(192, 132, 252, 0.8)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 8]);
+    ctx.beginPath();
+    ctx.arc(acx, acy, arena.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const boss = eng.enemies.find((e) => e.type.id === 'boss_eclipse' && e.hp > 0);
+    for (const pil of arena.pillars) {
+      const px = pil.x - camX;
+      const py = pil.y - camY;
+      if (boss) {
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(boss.x - camX, boss.y - camY);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#3b0764';
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px, py, pil.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Pillar HP bar
+      const bw = 44;
+      const ratio = Math.max(0, pil.hp / pil.maxHp);
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(px - bw / 2, py - pil.radius - 12, bw, 5);
+      ctx.fillStyle = '#e879f9';
+      ctx.fillRect(px - bw / 2, py - pil.radius - 12, bw * ratio, 5);
+    }
+
+    if (arena.phase === 3 && boss) {
+      const bx = boss.x - camX;
+      const by = boss.y - camY;
+      const beamLen = arena.radius * 1.6;
+      for (let b = 0; b < 2; b++) {
+        const ang = arena.laserAngle + b * Math.PI;
+        const ex = bx + Math.cos(ang) * beamLen;
+        const ey = by + Math.sin(ang) * beamLen;
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 }

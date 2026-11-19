@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BarChart3, HelpCircle, Settings } from 'lucide-react';
+import { BarChart3, HelpCircle, Settings, Sparkles } from 'lucide-react';
+import { getDailySeedConfig } from '@/game/dailySeed';
 import {
   ACHIEVEMENTS,
   ARCANAS,
@@ -36,11 +37,13 @@ import {
   HighScore,
   MetaProgress,
   RunHistoryEntry,
+  TalentId,
   TrailSkinId,
 } from '@/game/types';
 import { GameIcon } from './GameIcon';
 import { BestiaryTab } from './menu/BestiaryTab';
 import { CodexTab } from './menu/CodexTab';
+import { ConstellationTab } from './menu/ConstellationTab';
 import { DailyTab } from './menu/DailyTab';
 import { ControlsTab, SettingsTab, StatsTab } from './menu/MenuPopovers';
 import { ShopTab } from './menu/ShopTab';
@@ -70,6 +73,10 @@ interface MainMenuProps {
   onBuyTrailSkin?: (id: TrailSkinId) => void;
   onBuyDamageStyle?: (id: DamageStyleId) => void;
   onBuyExpeditionBuff?: (id: ExpeditionBuffId) => void;
+  onBuyTalent?: (id: TalentId) => void;
+  onRefundAllTalents?: () => void;
+  coOpMode?: boolean;
+  onToggleCoOp?: () => void;
   onUpdateSettings?: (patch: Partial<GameSettings>) => void;
   onClaimDaily: (id: string) => void;
   onClaimAchievement: (id: string) => void;
@@ -107,6 +114,10 @@ export function MainMenu({
   onBuyTrailSkin,
   onBuyDamageStyle,
   onBuyExpeditionBuff,
+  onBuyTalent,
+  onRefundAllTalents,
+  coOpMode = false,
+  onToggleCoOp,
   onUpdateSettings,
   onClaimDaily,
   onClaimAchievement,
@@ -119,12 +130,13 @@ export function MainMenu({
   onDevResetMeta,
 }: MainMenuProps) {
   const [menuTab, setMenuTab] = useState<
-    'play' | 'shop' | 'daily' | 'codex' | 'bestiary' | 'stats' | 'controls' | 'settings'
+    'play' | 'shop' | 'talents' | 'daily' | 'codex' | 'bestiary' | 'stats' | 'controls' | 'settings'
   >('play');
   const [secretClicks, setSecretClicks] = useState(0);
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...meta.settings };
 
   const todayKey = getTodayKey();
+  const dailySeed = getDailySeedConfig(todayKey);
   const dailyChallenges = getDailyChallengesForDate(todayKey);
   const dailyState =
     meta.daily && meta.daily.dateKey === todayKey
@@ -228,6 +240,14 @@ export function MainMenu({
             <GameIcon kind="pickup" id="chest" size={16} />
             <span>Mercador</span>
             {hasAffordableShop && <em className="mm-tab-badge">•</em>}
+          </button>
+          <button
+            type="button"
+            className={`mm-nav-tab ${menuTab === 'talents' ? 'active' : ''}`}
+            onClick={() => setMenuTab('talents')}
+          >
+            <Sparkles size={15} />
+            <span>Talentos</span>
           </button>
           <button
             type="button"
@@ -590,7 +610,36 @@ export function MainMenu({
                       </div>
                       <small>5m • +35% Vel • -20% CD</small>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectMode('daily_seed');
+                        onSelectMap(dailySeed.mapId);
+                        onSelectDifficulty(dailySeed.difficulty);
+                      }}
+                      className={`mm-exp-card ${selectedMode === 'daily_seed' ? 'active' : ''}`}
+                      style={{ gridColumn: '1 / -1', borderColor: selectedMode === 'daily_seed' ? '#fbbf24' : undefined }}
+                    >
+                      <div className="mm-exp-card-title">
+                        <span>🏆</span>
+                        <strong>Corrida Diária ({todayKey})</strong>
+                      </div>
+                      <small>
+                        {dailySeed.mutators.map((m) => `${m.icon} ${m.name}`).join(' • ')}
+                      </small>
+                    </button>
                   </div>
+                  {onToggleCoOp && (
+                    <button
+                      type="button"
+                      onClick={onToggleCoOp}
+                      className={`mm-curse-chip ${coOpMode ? 'active' : ''}`}
+                      style={{ width: '100%', marginTop: 6 }}
+                    >
+                      <strong>🎮 Co-op Local 2 Jogadores: {coOpMode ? 'ATIVADO' : 'DESATIVADO'}</strong>
+                      <small>P1: WASD / Controle • P2: Setas do teclado (compartilha XP e combate)</small>
+                    </button>
+                  )}
                 </div>
 
                 <div className="mm-exp-group">
@@ -724,6 +773,14 @@ export function MainMenu({
             onBuyTrailSkin={onBuyTrailSkin}
             onBuyDamageStyle={onBuyDamageStyle}
             onBuyExpeditionBuff={onBuyExpeditionBuff}
+          />
+        )}
+
+        {menuTab === 'talents' && onBuyTalent && onRefundAllTalents && (
+          <ConstellationTab
+            meta={meta}
+            onBuyTalent={onBuyTalent}
+            onRefundAllTalents={onRefundAllTalents}
           />
         )}
 

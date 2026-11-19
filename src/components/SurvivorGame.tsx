@@ -6,9 +6,12 @@ import { Toaster } from 'sonner';
 import { gameAudio } from '@/game/audio';
 import { ArcanaId, CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
 import { Enemy, Player } from '@/game/entities';
+import { getDailySeedConfig } from '@/game/dailySeed';
 import {
+  buildChestReward,
   buildUpgradePool,
   createInitialEngineState,
+  purchaseMerchantOffer,
   spawnEnemy,
   spawnScatteredItems,
   triggerDash,
@@ -24,14 +27,18 @@ import {
   GameMode,
   GameState,
   HudSnapshot,
+  MerchantOffer,
+  MerchantOfferId,
   UpgradeChoice,
 } from '@/game/types';
 import { useGameInput } from '@/hooks/useGameInput';
+import { useGamepad } from '@/hooks/useGamepad';
 import { useMetaProgress } from '@/hooks/useMetaProgress';
 import { DevHudPanel } from './DevHudPanel';
 import { Hud } from './Hud';
 import { MainMenu } from './MainMenu';
 import { ChestModal, GameOverModal, LevelUpModal, PauseModal } from './Modals';
+import { MerchantModal } from './modals/MerchantModal';
 
 export default function SurvivorGame() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -61,6 +68,8 @@ export default function SurvivorGame() {
     buyDamageStyle,
     buyExpeditionBuff,
     consumeExpeditionBuffs,
+    buyTalent,
+    refundAllTalents,
     updateSettings,
     claimDailyChallenge,
     handleDailyProgress,
@@ -76,6 +85,8 @@ export default function SurvivorGame() {
   const [isTouch, setIsTouch] = useState(false);
   const [upgradeChoices, setUpgradeChoices] = useState<UpgradeChoice[]>([]);
   const [chestReward, setChestReward] = useState<ChestReward | null>(null);
+  const [merchantOffers, setMerchantOffers] = useState<MerchantOffer[]>([]);
+  const [coOpMode, setCoOpMode] = useState(false);
   const [devMode, setDevMode] = useState(false);
   const [godMode, setGodMode] = useState(false);
   const [timeScale, setTimeScale] = useState<1 | 2 | 3>(1);
@@ -120,6 +131,7 @@ export default function SurvivorGame() {
       charIcon: p.charDef.icon,
       hp: Math.max(0, Math.ceil(p.hp)),
       maxHp: p.maxHp,
+      shield: Math.round(p.shield),
       damageMult: p.damageMult,
       cooldownMult: p.cooldownMult,
       speed: Math.round(p.speed),
@@ -182,13 +194,51 @@ export default function SurvivorGame() {
       gameAudio.startMusic(mapId);
       const charDef = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
       const activeExpBuffs = consumeExpeditionBuffs();
-      const fresh = createInitialEngineState(diffId, modeId, mapId, selectedCurses, [selectedArcana]);
+      const talents = metaRef.current.unlockedTalents ?? [];
+      const dailyCfg = modeId === 'daily_seed' ? getDailySeedConfig(getTodayKey()) : null;
+      const fresh = createInitialEngineState(
+        dailyCfg ? dailyCfg.difficulty : diffId,
+        modeId,
+        dailyCfg ? dailyCfg.mapId : mapId,
+        selectedCurses,
+        [selectedArcana]
+      );
       fresh.state = 'playing';
       fresh.godMode = godMode;
       fresh.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings };
+      fresh.unlockedTalents = talents;
+      fresh.dailyMutators = dailyCfg ? dailyCfg.mutators.map((m) => m.id) : [];
+      fresh.coOpMode = coOpMode;
       fresh.player = new Player(charDef, metaRef.current.permUpgrades);
       fresh.player.arcanas = [selectedArcana];
       fresh.player.expeditionBuffs = activeExpBuffs;
+
+      // Apply Constellation Talents
+      if (talents.includes('carnage_1')) fresh.player.baseDamageMult *= 1.08;
+      if (talents.includes('carnage_2')) fresh.player.baseCritChance += 0.08;
+      if (talents.includes('bastion_1')) {
+        fresh.player.baseArmor += 2;
+        fresh.player.baseMaxHp += 20;
+        fresh.player.maxHp += 20;
+        fresh.player.hp += 20;
+      }
+      if (talents.includes('bastion_2')) fresh.player.shield = Math.max(fresh.player.shield, 35);
+      if (talents.includes('arcane_1')) fresh.player.baseCooldownMult *= 0.94;
+
+      // Apply Daily Seed Mutators
+      if (fresh.dailyMutators.includes('turbo_speed')) fresh.player.baseSpeed *= 1.3;
+      if (fresh.dailyMutators.includes('gold_rush')) fresh.player.baseGoldMult *= 1.6;
+      if (fresh.dailyMutators.includes('crit_frenzy')) fresh.player.baseCritChance += 0.25;
+      if (fresh.dailyMutators.includes('giant_aoe')) fresh.player.baseAreaMult *= 1.35;
+
+      // Spawn Co-op Player 2 if enabled
+      if (coOpMode) {
+        const p2Char = CHARACTERS.find((c) => c.id !== charDef.id) || CHARACTERS[1];
+        const p2 = new Player(p2Char, metaRef.current.permUpgrades);
+        p2.x = 46;
+        p2.y = 0;
+        fresh.player2 = p2;
+      }
       fresh.rerollsLeft = (fresh.rerollsLeft ?? 3) + (metaRef.current.permUpgrades.rerollPerm || 0);
       fresh.banishesLeft = (fresh.banishesLeft ?? 2) + (metaRef.current.permUpgrades.banishPerm || 0);
       if (activeExpBuffs.includes('iron_aegis')) {
@@ -232,7 +282,7 @@ export default function SurvivorGame() {
       setGameState('playing');
       syncHud(null);
     },
-    [clearInputs, consumeExpeditionBuffs, godMode, selectedArcana, selectedCurses, selectedMapId, syncHud]
+    [clearInputs, coOpMode, consumeExpeditionBuffs, godMode, selectedArcana, selectedCurses, selectedMapId, syncHud]
   );
 
   const togglePause = useCallback(() => {
@@ -467,6 +517,41 @@ export default function SurvivorGame() {
     applyUpgradeChoice,
   });
 
+  useGamepad({
+    engRef,
+    togglePause,
+    applyUpgradeChoice,
+  });
+
+  const handleBuyMerchantOffer = useCallback(
+    (offerId: MerchantOfferId) => {
+      const eng = engRef.current;
+      const res = purchaseMerchantOffer(eng, offerId);
+      if (!res.bought) return;
+      if (eng.merchant) {
+        setMerchantOffers([...eng.merchant.offers]);
+      }
+      syncHud(null);
+      if (res.triggerChest) {
+        const reward = buildChestReward(eng, metaRef.current.unlockedWeapons, 1);
+        eng.merchant = null;
+        eng.state = 'chest';
+        setChestReward(reward);
+        setGameState('chest');
+      }
+    },
+    [syncHud]
+  );
+
+  const closeMerchantModal = useCallback(() => {
+    const eng = engRef.current;
+    eng.merchant = null;
+    eng.state = 'playing';
+    clearInputs();
+    setGameState('playing');
+    syncHud(null);
+  }, [clearInputs, syncHud]);
+
   useEffect(() => {
     setIsTouch(
       'ontouchstart' in window ||
@@ -527,6 +612,11 @@ export default function SurvivorGame() {
                 colors: ['#fde047', '#f59e0b', '#c084fc', '#38bdf8'],
               });
             }
+          },
+          onMerchantOpen: () => {
+            const offers = engRef.current.merchant?.offers ?? [];
+            setMerchantOffers([...offers]);
+            setGameState('merchant');
           },
           onGameOver: (elapsed, kills, level, gold) => {
             gameAudio.stopMusic();
@@ -635,6 +725,10 @@ export default function SurvivorGame() {
           onBuyTrailSkin={buyTrailSkin}
           onBuyDamageStyle={buyDamageStyle}
           onBuyExpeditionBuff={buyExpeditionBuff}
+          onBuyTalent={buyTalent}
+          onRefundAllTalents={refundAllTalents}
+          coOpMode={coOpMode}
+          onToggleCoOp={() => setCoOpMode((prev) => !prev)}
           onUpdateSettings={(patch) => {
             updateSettings(patch);
             engRef.current.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings, ...patch };
@@ -685,6 +779,15 @@ export default function SurvivorGame() {
 
       {gameState === 'chest' && chestReward && (
         <ChestModal reward={chestReward} onCollect={collectChestModal} onSkip={skipChestModal} />
+      )}
+
+      {gameState === 'merchant' && (
+        <MerchantModal
+          gold={hud.gold}
+          offers={merchantOffers}
+          onBuyOffer={handleBuyMerchantOffer}
+          onClose={closeMerchantModal}
+        />
       )}
 
       {gameState === 'paused' && (

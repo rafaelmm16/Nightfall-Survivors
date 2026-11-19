@@ -259,24 +259,32 @@ export function updateEnemies(
     });
 
     if (e.isBoss || e.isMiniBoss) {
+      if (e.isBoss && !e.enraged && e.hp <= e.maxHp * 0.4) {
+        e.enraged = true;
+        e.speed *= 1.22;
+        e.attackCooldown = Math.min(e.attackCooldown, 1.2);
+        eng.bannerText = `🔥 ${e.type.name} ENTROU EM FÚRIA!`;
+        eng.bannerTimer = 2.6;
+        eng.screenFlash = { color: "#ef4444", alpha: 0.24 };
+      }
       e.attackCooldown -= dt;
       if (e.attackCooldown <= 0 && dist < 560) {
-        e.attackCooldown = e.isBoss ? 5.2 : 7.5;
+        e.attackCooldown = e.isBoss ? (e.enraged ? 3.8 : 5.2) : 7.5;
         if (e.isBoss && Math.random() < 0.5) {
           eng.enemyProjectiles = eng.enemyProjectiles || [];
           const baseAngle = Math.atan2(p.y - e.y, p.x - e.x);
-          const count = 6;
+          const count = e.enraged ? 8 : 6;
           for (let k = 0; k < count; k++) {
             const ang = baseAngle + ((k - (count - 1) / 2) * Math.PI) / 5;
             eng.enemyProjectiles.push({
               x: e.x,
               y: e.y,
-              vx: Math.cos(ang) * 210,
-              vy: Math.sin(ang) * 210,
+              vx: Math.cos(ang) * (e.enraged ? 245 : 210),
+              vy: Math.sin(ang) * (e.enraged ? 245 : 210),
               radius: 8,
               damage: Math.round(e.damage * 0.85),
               life: 3.2,
-              color: "#f43f5e",
+              color: e.enraged ? "#fb923c" : "#f43f5e",
             });
           }
         } else {

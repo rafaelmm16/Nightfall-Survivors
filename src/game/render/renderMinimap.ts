@@ -81,9 +81,34 @@ export function drawOffscreenIndicators(
     extraTargets.push({
       x: sh.x,
       y: sh.y,
-      color: sh.kind === 'fury' ? '#f97316' : sh.kind === 'heal' ? '#4ade80' : sh.kind === 'chaos' ? '#c084fc' : '#fbbf24',
-      icon: sh.kind === 'fury' ? '🔥' : sh.kind === 'heal' ? '💚' : sh.kind === 'chaos' ? '🎲' : '🪙',
+      color:
+        sh.kind === 'fury'
+          ? '#f97316'
+          : sh.kind === 'heal'
+            ? '#4ade80'
+            : sh.kind === 'chaos'
+              ? '#c084fc'
+              : sh.kind === 'magnet'
+                ? '#38bdf8'
+                : sh.kind === 'overdrive'
+                  ? '#fde047'
+                  : '#fbbf24',
+      icon:
+        sh.kind === 'fury'
+          ? '🔥'
+          : sh.kind === 'heal'
+            ? '💚'
+            : sh.kind === 'chaos'
+              ? '🎲'
+              : sh.kind === 'magnet'
+                ? '🧲'
+                : sh.kind === 'overdrive'
+                  ? '⚡'
+                  : '🪙',
     });
+  }
+  if (eng.merchant) {
+    extraTargets.push({ x: eng.merchant.x, y: eng.merchant.y, color: '#fbbf24', icon: '🛒' });
   }
   for (const e of eng.enemies) {
     if (e.hp > 0 && e.type.id === 'treasure_goblin') {
@@ -255,6 +280,21 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
     ctx.rotate(Math.PI / 4);
     ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
     ctx.restore();
+  }
+
+  // Wandering Merchant on minimap
+  if (eng.merchant) {
+    const dx = eng.merchant.x - p.x;
+    const dy = eng.merchant.y - p.y;
+    if (Math.abs(dx) <= range && Math.abs(dy) <= range) {
+      const mx = cx + dx * scale;
+      const my = cy + dy * scale;
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.fillRect(mx - 3, my - 3, 6, 6);
+      ctx.strokeRect(mx - 3, my - 3, 6, 6);
+    }
   }
 
   // Enemies

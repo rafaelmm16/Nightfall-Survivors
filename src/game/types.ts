@@ -1,8 +1,8 @@
 import { Enemy, FloatingText, Particle, Pickup, Player, Projectile } from './entities';
 import { AchievementDef, ArcanaId, CurseId, DifficultyId, MapId, PassiveId, PermUpgradeId, WeaponId } from './data';
 
-export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'paused' | 'gameover';
-export type GameMode = 'timed' | 'infinite' | 'boss_rush' | 'hyper';
+export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'merchant' | 'paused' | 'gameover';
+export type GameMode = 'timed' | 'infinite' | 'boss_rush' | 'hyper' | 'daily_seed';
 export type AuraSkinId = 'default' | 'crimson' | 'gold' | 'spectral' | 'void' | 'emerald' | 'celestial';
 export type TrailSkinId = 'none' | 'embers' | 'frost' | 'void_mist' | 'golden_sparks' | 'blood_steps';
 export type DamageStyleId = 'classic' | 'neon' | 'gold_royal' | 'crimson_crit';
@@ -146,6 +146,7 @@ export interface HudSnapshot {
   charIcon: string;
   hp: number;
   maxHp: number;
+  shield?: number;
   damageMult: number;
   cooldownMult: number;
   speed: number;
@@ -201,7 +202,7 @@ export interface Destructible {
 
 export interface MapShrine {
   id: string;
-  kind: 'fury' | 'heal' | 'gold' | 'chaos';
+  kind: 'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive';
   x: number;
   y: number;
   radius: number;
@@ -301,6 +302,59 @@ export interface HighScore {
   level: number;
 }
 
+export type TalentId =
+  | 'carnage_1'
+  | 'carnage_2'
+  | 'carnage_key'
+  | 'bastion_1'
+  | 'bastion_2'
+  | 'bastion_key'
+  | 'arcane_1'
+  | 'arcane_2'
+  | 'arcane_key';
+
+export type MerchantOfferId =
+  | 'explosive_crits'
+  | 'cosmic_magnet'
+  | 'blood_pact'
+  | 'guaranteed_chest'
+  | 'supreme_elixir';
+
+export interface MerchantOffer {
+  id: MerchantOfferId;
+  name: string;
+  icon: string;
+  cost: number;
+  description: string;
+  bought?: boolean;
+}
+
+export interface WanderingMerchant {
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+  offers: MerchantOffer[];
+}
+
+export interface EclipsePillar {
+  x: number;
+  y: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
+}
+
+export interface EclipseArena {
+  cx: number;
+  cy: number;
+  radius: number;
+  phase: 1 | 2 | 3;
+  laserAngle: number;
+  pillars: EclipsePillar[];
+}
+
 export interface MetaProgress {
   totalGold: number;
   permUpgrades: Partial<Record<PermUpgradeId, number>>;
@@ -309,6 +363,7 @@ export interface MetaProgress {
   unlockedAuras?: AuraSkinId[];
   unlockedTrails?: TrailSkinId[];
   unlockedDamageStyles?: DamageStyleId[];
+  unlockedTalents?: TalentId[];
   expeditionBuffs?: ExpeditionBuffId[];
   settings?: Partial<GameSettings>;
   daily?: DailyProgress;
@@ -328,6 +383,18 @@ export interface EngineState {
   worldDestroyed?: boolean;
   godMode?: boolean;
   player: Player | null;
+  player2?: Player | null;
+  coOpMode?: boolean;
+  dailyMutators?: string[];
+  unlockedTalents?: TalentId[];
+  merchant?: WanderingMerchant | null;
+  nextMerchantTime?: number;
+  eclipseArena?: EclipseArena | null;
+  finalBossSpawned?: boolean;
+  finalBossDefeated?: boolean;
+  echoBuffTimer?: number;
+  parryHasteTimer?: number;
+  relics?: string[];
   enemies: Enemy[];
   projectiles: Projectile[];
   enemyProjectiles?: EnemyProjectile[];
@@ -341,6 +408,7 @@ export interface EngineState {
   nextBossTime: number;
   bossCount: number;
   screenShake: number;
+  screenFlash?: { color: string; alpha: number } | null;
   orbAngle: number;
   bannerText: string;
   bannerTimer: number;

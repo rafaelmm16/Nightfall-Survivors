@@ -24,7 +24,8 @@ export type WeaponId =
   | 'chakram'
   | 'soul_vortex'
   | 'nova_pulse'
-  | 'blood_lance';
+  | 'blood_lance'
+  | 'celestial_lance';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
 export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';
@@ -70,7 +71,8 @@ export type EnemyId =
   | 'boss_golem'
   | 'boss_dragon'
   | 'boss_reaper'
-  | 'boss_hydra';
+  | 'boss_hydra'
+  | 'boss_eclipse';
 
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'nightmare';
 export type MapId = 'graveyard' | 'volcano' | 'glacier' | 'swamp';

@@ -928,6 +928,25 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       };
     },
   },
+  celestial_lance: {
+    id: 'celestial_lance',
+    name: 'Lança Supernova',
+    icon: '🌠',
+    maxLevel: 8,
+    fusionOnly: true,
+    unlockHint: 'Fusão: Supernova Cósmica (★) + Empalador Eterno (★)',
+    description: 'Fusão secreta que dispara 4 lanças cósmicas explosivas mirando o inimigo mais forte e regenerando vida.',
+    evolution: {
+      name: 'Lança Supernova',
+      icon: '🌠',
+      passive: 'area',
+      description: 'Lanças estelares colossais que explodem em ondas cósmicas e drenam vitalidade.',
+    },
+    levelDesc: ['Fusão Suprema de Pulso Estelar e Lança Carmesim.'],
+    getStats() {
+      return { damage: 175, cooldown: 0.62, count: 4, speed: 660, pierce: 10, aoeRadius: 115 };
+    },
+  },
 };
 
 export function getWeaponStats(id: WeaponId, level: number, evolved = false): WeaponStats {

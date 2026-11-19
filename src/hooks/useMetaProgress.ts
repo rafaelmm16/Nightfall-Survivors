@@ -28,6 +28,7 @@ import {
   saveMeta,
   saveRunHistoryAsync,
 } from '@/game/storage';
+import { TALENT_NODES } from '@/game/constellation';
 import {
   AuraSkinId,
   DamageStyleId,
@@ -40,6 +41,7 @@ import {
   HighScore,
   MetaProgress,
   RunHistoryEntry,
+  TalentId,
   TrailSkinId,
 } from '@/game/types';
 
@@ -509,6 +511,46 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     return active;
   }, [commitMeta]);
 
+  const buyTalent = useCallback(
+    (id: TalentId) => {
+      gameAudio.init();
+      const node = TALENT_NODES.find((t) => t.id === id);
+      if (!node) return;
+      const cur = metaRef.current;
+      const unlocked = cur.unlockedTalents ?? [];
+      if (unlocked.includes(id)) return;
+      if (node.requires && !unlocked.includes(node.requires)) return;
+      if (cur.totalGold < node.cost) return;
+      commitMeta({
+        ...cur,
+        totalGold: cur.totalGold - node.cost,
+        unlockedTalents: [...unlocked, id],
+      });
+      gameAudio.playChest();
+      toast.success(`${node.icon} Talento "${node.name}" desbloqueado!`);
+    },
+    [commitMeta]
+  );
+
+  const refundAllTalents = useCallback(() => {
+    gameAudio.init();
+    const cur = metaRef.current;
+    const unlocked = cur.unlockedTalents ?? [];
+    if (unlocked.length === 0) return;
+    let refund = 0;
+    for (const id of unlocked) {
+      const node = TALENT_NODES.find((t) => t.id === id);
+      if (node) refund += node.cost;
+    }
+    commitMeta({
+      ...cur,
+      totalGold: cur.totalGold + refund,
+      unlockedTalents: [],
+    });
+    gameAudio.playGem();
+    toast.success(`♻️ ${refund} 🪙 reembolsados da Constelação de Talentos!`);
+  }, [commitMeta]);
+
   return {
     meta,
     metaRef,
@@ -526,6 +568,8 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     buyDamageStyle,
     buyExpeditionBuff,
     consumeExpeditionBuffs,
+    buyTalent,
+    refundAllTalents,
     updateSettings,
     claimDailyChallenge,
     handleDailyProgress,
