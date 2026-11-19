@@ -283,7 +283,10 @@ describe('Survivor Game Core Logic', () => {
     expect(fusion).toBeDefined();
     expect(fusion?.fusionConsume).toEqual(['nova_pulse', 'blood_lance']);
   });
+<<<<<<< HEAD
 
+=======
+>>>>>>> 0344d20bc49ebd36b432b8dcef4298e9181e89d4
   it('generates deterministic Daily Seed runs and spawns Final Boss Eclipse Arena phases', () => {
     const d1 = getDailySeedConfig('2026-11-19');
     const d2 = getDailySeedConfig('2026-11-19');
