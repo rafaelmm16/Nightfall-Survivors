@@ -46,7 +46,11 @@ export {
   buildUpgradePool,
   getDifficultyDef,
   getMapDef,
+<<<<<<< HEAD
   purchaseMerchantOffer,
+=======
+  triggerUltimate,
+>>>>>>> 0ffb0155b4382f8ee22de2f3c17d5a24152ed462
   spawnEnemy,
   spawnParticles,
   spawnScatteredItems,

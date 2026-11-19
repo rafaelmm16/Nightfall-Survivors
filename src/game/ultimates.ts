@@ -10,9 +10,12 @@ export function triggerUltimate(eng: EngineState): boolean {
   eng.enemyProjectiles = [];
   if (eng.settings?.screenShake !== false) eng.screenShake = 14;
   eng.screenFlash = { color: p.charDef.color || "#fde047", alpha: 0.34 };
+<<<<<<< HEAD
   if ((eng.unlockedTalents ?? []).includes("arcane_key")) {
     eng.echoBuffTimer = Math.max(eng.echoBuffTimer ?? 0, 7.0);
   }
+=======
+>>>>>>> 0ffb0155b4382f8ee22de2f3c17d5a24152ed462
   gameAudio.playChest();
 
   const noHeal = (eng.curses ?? []).includes("no_heal");

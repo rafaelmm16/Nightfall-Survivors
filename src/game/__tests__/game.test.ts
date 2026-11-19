@@ -8,9 +8,13 @@ import {
   getWeaponStats,
   WEAPONS,
 } from '../data';
+<<<<<<< HEAD
 import { getDailySeedConfig } from '../dailySeed';
 import { buildChestReward, buildUpgradePool, createInitialEngineState, purchaseMerchantOffer, triggerUltimate } from '../engine';
 import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
+=======
+import { buildChestReward, buildUpgradePool, createInitialEngineState, triggerUltimate } from '../engine';
+>>>>>>> 0ffb0155b4382f8ee22de2f3c17d5a24152ed462
 import { applyPlayerHazardDamage } from '../engineHelpers';
 import { Enemy, Player } from '../entities';
 import { EnemySpatialGrid } from '../spatialGrid';
@@ -283,6 +287,7 @@ describe('Survivor Game Core Logic', () => {
     expect(fusion).toBeDefined();
     expect(fusion?.fusionConsume).toEqual(['nova_pulse', 'blood_lance']);
   });
+<<<<<<< HEAD
 
   it('generates deterministic Daily Seed runs and spawns Final Boss Eclipse Arena phases', () => {
     const d1 = getDailySeedConfig('2026-11-19');
@@ -320,4 +325,6 @@ describe('Survivor Game Core Logic', () => {
     expect(eng.player.gold).toBe(35);
     expect(eng.relics).toContain('explosive_crits');
   });
+=======
+>>>>>>> 0ffb0155b4382f8ee22de2f3c17d5a24152ed462
 });
