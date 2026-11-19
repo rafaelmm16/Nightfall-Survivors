@@ -91,16 +91,27 @@ export function updateProjectiles(
         const len = Math.hypot(proj.vx, proj.vy) || 1;
         if (proj.aoeRadius > 0) {
           const r2 = proj.aoeRadius * proj.aoeRadius;
+          const fxStyle =
+            proj.weaponId === "poison"
+              ? "poison"
+              : proj.weaponId === "frost" || proj.weaponId === "thermo_orb"
+                ? "frost"
+                : proj.weaponId === "eclipse_nova"
+                  ? "arcane"
+                  : proj.weaponId === "celestial_lance"
+                    ? "blood"
+                    : "fire";
           eng.visualEffects.push({
             kind: "explosion",
             x: proj.x,
             y: proj.y,
             radius: proj.aoeRadius,
+            style: fxStyle,
             life: 0.25,
             maxLife: 0.25,
           });
-          if (eng.particles.length < 120) {
-            spawnParticles(eng, proj.x, proj.y, "#fb923c", 10, 190);
+          if (eng.particles.length < 150) {
+            spawnParticles(eng, proj.x, proj.y, proj.color, 9, 190);
           }
           const aoeTargets = enemyGrid.queryRadius(proj.x, proj.y, proj.aoeRadius + 40, aoeScratch);
           for (let aIdx = 0; aIdx < aoeTargets.length; aIdx++) {
@@ -130,6 +141,9 @@ export function updateProjectiles(
         } else {
           if (proj.weaponId === "frost" || proj.weaponId === "thermo_orb") {
             e.slowTimer = Math.max(e.slowTimer, 1.5);
+          }
+          if (eng.particles.length < 160) {
+            spawnParticles(eng, e.x, e.y, proj.color, 3, 120);
           }
           damageEnemy(
             e,

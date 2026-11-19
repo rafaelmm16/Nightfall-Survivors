@@ -106,23 +106,101 @@ export function renderVisualEffects(
       const ex = fx.x - camX;
       const ey = fx.y - camY;
       const er = (fx.radius ?? 60) * (1.12 - alpha * 0.35);
-      ctx.globalAlpha = alpha * 0.78;
+      const style = fx.style ?? 'fire';
+      ctx.globalAlpha = alpha * 0.84;
+
+      const palette =
+        style === 'frost'
+          ? { c0: 'rgba(224, 242, 254, 0.65)', c1: 'rgba(56, 189, 248, 0.38)', c2: 'rgba(2, 132, 199, 0)', ring: '#7dd3fc' }
+          : style === 'poison'
+            ? { c0: 'rgba(217, 249, 157, 0.6)', c1: 'rgba(132, 204, 22, 0.38)', c2: 'rgba(22, 163, 74, 0)', ring: '#a3e635' }
+            : style === 'holy'
+              ? { c0: 'rgba(254, 249, 195, 0.72)', c1: 'rgba(251, 191, 36, 0.42)', c2: 'rgba(217, 119, 6, 0)', ring: '#fde047' }
+              : style === 'arcane'
+                ? { c0: 'rgba(245, 208, 254, 0.68)', c1: 'rgba(192, 132, 252, 0.4)', c2: 'rgba(126, 34, 206, 0)', ring: '#e879f9' }
+                : style === 'blood'
+                  ? { c0: 'rgba(255, 228, 230, 0.68)', c1: 'rgba(244, 63, 94, 0.44)', c2: 'rgba(159, 18, 57, 0)', ring: '#fb7185' }
+                  : style === 'star'
+                    ? { c0: 'rgba(254, 249, 195, 0.7)', c1: 'rgba(56, 189, 248, 0.36)', c2: 'rgba(14, 165, 233, 0)', ring: '#fde047' }
+                    : { c0: 'rgba(254, 240, 138, 0.6)', c1: 'rgba(249, 115, 22, 0.38)', c2: 'rgba(239, 68, 68, 0)', ring: fx.evolved ? '#fef08a' : '#fb923c' };
+
       const eGrad = ctx.createRadialGradient(ex, ey, 4, ex, ey, er);
-      eGrad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
-      eGrad.addColorStop(0.6, 'rgba(249, 115, 22, 0.35)');
-      eGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      eGrad.addColorStop(0, palette.c0);
+      eGrad.addColorStop(0.6, palette.c1);
+      eGrad.addColorStop(1, palette.c2);
       ctx.fillStyle = eGrad;
       ctx.beginPath();
       ctx.arc(ex, ey, er, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = fx.evolved ? '#fef08a' : '#fb923c';
-      ctx.lineWidth = 3.5 * alpha;
+      // Primary expanding shockwave ring
+      ctx.strokeStyle = palette.ring;
+      ctx.lineWidth = (fx.evolved ? 4.2 : 3.2) * alpha;
+      ctx.beginPath();
+      ctx.arc(ex, ey, er, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Style-specific signature geometry for instant attack perception
+      if (style === 'holy') {
+        // Golden radial ground-slam rays / solar cross
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.6 * alpha;
+        for (let r = 0; r < 6; r++) {
+          const ang = (Math.PI * 2 * r) / 6;
+          ctx.beginPath();
+          ctx.moveTo(ex + Math.cos(ang) * er * 0.25, ey + Math.sin(ang) * er * 0.25);
+          ctx.lineTo(ex + Math.cos(ang) * er * 1.05, ey + Math.sin(ang) * er * 1.05);
+          ctx.stroke();
+        }
+      } else if (style === 'star') {
+        // 8-ray cosmic star pulse
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2.2 * alpha;
+        for (let r = 0; r < 8; r++) {
+          const ang = (Math.PI * 2 * r) / 8 + (1 - alpha) * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(ex + Math.cos(ang) * er * 0.3, ey + Math.sin(ang) * er * 0.3);
+          ctx.lineTo(ex + Math.cos(ang) * er * 1.1, ey + Math.sin(ang) * er * 1.1);
+          ctx.stroke();
+        }
+      } else if (style === 'frost') {
+        // Crystalline hexagonal frost burst
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2 * alpha;
+        ctx.beginPath();
+        for (let s = 0; s < 6; s++) {
+          const ang = (Math.PI / 3) * s;
+          const hx = ex + Math.cos(ang) * er * 0.85;
+          const hy = ey + Math.sin(ang) * er * 0.85;
+          if (s === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      } else if (style === 'poison') {
+        // Bubbling acid cloud rings
+        ctx.strokeStyle = '#bef264';
+        ctx.lineWidth = 1.8 * alpha;
+        for (let b = 0; b < 4; b++) {
+          const ang = (Math.PI / 2) * b + (1 - alpha);
+          ctx.beginPath();
+          ctx.arc(ex + Math.cos(ang) * er * 0.45, ey + Math.sin(ang) * er * 0.45, er * 0.16, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (style === 'arcane') {
+        // Falling meteor sky-beam + inner arcane ring
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.65)';
+        ctx.lineWidth = 6 * alpha;
+        ctx.beginPath();
+        ctx.moveTo(ex + 22, ey - 170 * alpha);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5 * alpha;
       ctx.beginPath();
-      ctx.arc(ex, ey, er * 0.65, 0, Math.PI * 2);
+      ctx.arc(ex, ey, er * 0.62, 0, Math.PI * 2);
       ctx.stroke();
     } else if (fx.kind === 'chain') {
       const x1 = fx.x - camX;

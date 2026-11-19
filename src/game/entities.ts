@@ -538,64 +538,192 @@ export class Projectile {
     const sx = this.x - camX;
     const sy = this.y - camY;
     const flightAngle = Math.atan2(this.vy, this.vx);
+    const speed = Math.hypot(this.vx, this.vy);
+    const isSpinningBlade =
+      this.weaponId === 'axe' ||
+      this.weaponId === 'scythe' ||
+      this.weaponId === 'crimson_reap' ||
+      this.weaponId === 'boomerang' ||
+      this.weaponId === 'chakram';
+    const isPiercingLance =
+      this.weaponId === 'dagger' ||
+      this.weaponId === 'spear' ||
+      this.weaponId === 'crossbow' ||
+      this.weaponId === 'blood_lance' ||
+      this.weaponId === 'celestial_lance';
+    const isCometOrb =
+      this.weaponId === 'fireball' ||
+      this.weaponId === 'thermo_orb' ||
+      this.weaponId === 'eclipse_nova';
+
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.translate(sx, sy);
 
-    // Subtle glow behind projectile + motion trail streak
-    ctx.strokeStyle = `${this.color}55`;
-    ctx.lineWidth = Math.max(2, this.radius * 0.75);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(-this.vx * 0.032, -this.vy * 0.032);
-    ctx.stroke();
+    // 1) Archetype-specific attack telegraph & motion trail
+    if (isPiercingLance) {
+      ctx.save();
+      ctx.rotate(flightAngle);
+      const trailLen = Math.min(54, Math.max(22, speed * 0.075));
+      const grad = ctx.createLinearGradient(0, 0, -trailLen, 0);
+      grad.addColorStop(0, `${this.color}dd`);
+      grad.addColorStop(0.5, `${this.color}66`);
+      grad.addColorStop(1, `${this.color}00`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 1.2, 0);
+      ctx.lineTo(-trailLen, -this.radius * 0.65);
+      ctx.lineTo(-trailLen * 0.75, 0);
+      ctx.lineTo(-trailLen, this.radius * 0.65);
+      ctx.closePath();
+      ctx.fill();
 
-    ctx.fillStyle = `${this.color}38`;
-    ctx.beginPath();
-    ctx.arc(0, 0, this.radius * 1.45, 0, Math.PI * 2);
-    ctx.fill();
+      // Bright piercing shock-cone at tip
+      ctx.strokeStyle = '#ffffffcc';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 0.3, -this.radius * 0.7);
+      ctx.lineTo(this.radius * 1.35, 0);
+      ctx.lineTo(this.radius * 0.3, this.radius * 0.7);
+      ctx.stroke();
+      ctx.restore();
+    } else if (isSpinningBlade) {
+      // Sweeping circular motion-blur slash arcs showing exact cutting radius
+      ctx.save();
+      ctx.strokeStyle = `${this.color}aa`;
+      ctx.lineWidth = Math.max(3, this.radius * 0.32);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.28, this.angle - 1.7, this.angle + 0.3);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff88';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.15, this.angle - 0.9, this.angle + 0.25);
+      ctx.stroke();
+      ctx.restore();
+    } else if (isCometOrb) {
+      // Fiery / cosmic comet tail + bright core aura
+      ctx.save();
+      ctx.rotate(flightAngle);
+      const tailLen = Math.min(48, this.radius * 3.4);
+      const grad = ctx.createLinearGradient(0, 0, -tailLen, 0);
+      grad.addColorStop(0, `${this.color}cc`);
+      grad.addColorStop(0.55, `${this.color}55`);
+      grad.addColorStop(1, `${this.color}00`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 0.5, -this.radius * 0.95);
+      ctx.lineTo(-tailLen, 0);
+      ctx.lineTo(this.radius * 0.5, this.radius * 0.95);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = `${this.color}44`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (this.weaponId === 'frost') {
+      // Sharp crystalline ice diamond trail
+      ctx.save();
+      ctx.rotate(flightAngle);
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 1.5, 0);
+      ctx.lineTo(-this.radius * 2.2, -this.radius * 0.7);
+      ctx.lineTo(-this.radius * 1.2, 0);
+      ctx.lineTo(-this.radius * 2.2, this.radius * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (this.weaponId === 'poison') {
+      // Bubbling toxic aura
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.35)';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(190, 242, 100, 0.8)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.35, this.angle, this.angle + Math.PI * 1.8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (this.weaponId === 'nova_pulse') {
+      // Rotating 4-point star flare
+      ctx.save();
+      ctx.rotate(this.angle);
+      ctx.fillStyle = `${this.color}99`;
+      ctx.beginPath();
+      for (let p = 0; p < 8; p++) {
+        const a = (Math.PI * p) / 4;
+        const rad = p % 2 === 0 ? this.radius * 2.1 : this.radius * 0.75;
+        if (p === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (this.weaponId === 'mirror_blade' || this.weaponId === 'soul_vortex') {
+      // Homing spectral ribbon trail
+      ctx.strokeStyle = `${this.color}99`;
+      ctx.lineWidth = Math.max(3, this.radius * 0.65);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-this.vx * 0.055, -this.vy * 0.055);
+      ctx.stroke();
+      ctx.fillStyle = `${this.color}44`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Default clean streak + glow
+      ctx.strokeStyle = `${this.color}66`;
+      ctx.lineWidth = Math.max(2.5, this.radius * 0.75);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-this.vx * 0.038, -this.vy * 0.038);
+      ctx.stroke();
+
+      ctx.fillStyle = `${this.color}38`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     if (this.weaponId === 'wand') {
       ctx.rotate(flightAngle);
-      // Outer arcane glow
-      ctx.fillStyle = `${this.color}44`;
+      ctx.fillStyle = `${this.color}48`;
       ctx.beginPath();
-      ctx.arc(0, 0, this.radius * 1.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, this.radius * 1.9, 0, Math.PI * 2);
       ctx.fill();
-      // Energy tail
-      ctx.fillStyle = `${this.color}88`;
+      ctx.fillStyle = `${this.color}99`;
       ctx.beginPath();
-      ctx.ellipse(-this.radius * 0.9, 0, this.radius * 1.1, this.radius * 0.65, 0, 0, Math.PI * 2);
+      ctx.ellipse(-this.radius * 1.1, 0, this.radius * 1.35, this.radius * 0.65, 0, 0, Math.PI * 2);
       ctx.fill();
-      // Main power orb
       ctx.fillStyle = this.color;
       ctx.beginPath();
-      ctx.arc(0, 0, this.radius * 1.05, 0, Math.PI * 2);
+      ctx.arc(0, 0, this.radius * 1.1, 0, Math.PI * 2);
       ctx.fill();
-      // Bright core
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.arc(this.radius * 0.15, 0, this.radius * 0.5, 0, Math.PI * 2);
+      ctx.arc(this.radius * 0.2, 0, this.radius * 0.55, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       return;
     }
 
-    if (
-      this.weaponId === 'axe' ||
-      this.weaponId === 'scythe' ||
-      this.weaponId === 'hammer' ||
-      this.weaponId === 'boomerang' ||
-      this.weaponId === 'poison' ||
-      this.weaponId === 'chakram'
-    ) {
+    if (isSpinningBlade || this.weaponId === 'hammer' || this.weaponId === 'poison' || this.weaponId === 'nova_pulse') {
       ctx.rotate(this.angle);
     } else {
       ctx.rotate(flightAngle + Math.PI / 4);
     }
 
-    const size = Math.max(22, Math.round(this.radius * 2.4));
+    const size = Math.max(24, Math.round(this.radius * 2.5));
     const sp = getWeaponSprite(this.weaponId, size);
     if (sp) {
       ctx.drawImage(sp, -sp.width / 2, -sp.height / 2);

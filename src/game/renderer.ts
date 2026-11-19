@@ -53,7 +53,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   if (p.weapons.aura) {
     const aState = p.weapons.aura;
     const aStats = WEAPONS.aura.getStats(aState.level, aState.evolved);
-    const r = aStats.radius ?? 74;
+    const r = (aStats.radius ?? 74) * p.areaMult;
     const px = p.x - camX;
     const py = p.y - camY;
     ctx.save();
@@ -368,14 +368,34 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     const oState = p.weapons.orbs;
     const oStats = WEAPONS.orbs.getStats(oState.level, oState.evolved);
     const count = oStats.count ?? 2;
-    const radius = oStats.radius ?? 78;
+    const radius = (oStats.radius ?? 78) * p.areaMult;
+    const px = p.x - camX;
+    const py = p.y - camY;
+    ctx.save();
+    // Subtle orbital path ring
+    ctx.strokeStyle = oState.evolved ? 'rgba(251, 191, 36, 0.2)' : 'rgba(192, 132, 252, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
     for (let i = 0; i < count; i++) {
       const a = eng.orbAngle + (i * Math.PI * 2) / count;
-      const ox = p.x + Math.cos(a) * radius - camX;
-      const oy = p.y + Math.sin(a) * radius - camY;
-      ctx.fillStyle = oState.evolved ? 'rgba(251, 191, 36, 0.28)' : 'rgba(168, 85, 247, 0.28)';
+      const ox = px + Math.cos(a) * radius;
+      const oy = py + Math.sin(a) * radius;
+      // Curved orbital wake behind each orb
+      ctx.strokeStyle = oState.evolved ? 'rgba(251, 191, 36, 0.55)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = oState.evolved ? 6 : 4.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(ox, oy, oState.evolved ? 17 : 15, 0, Math.PI * 2);
+      ctx.arc(px, py, radius, a - 0.55, a);
+      ctx.stroke();
+
+      ctx.fillStyle = oState.evolved ? 'rgba(251, 191, 36, 0.32)' : 'rgba(168, 85, 247, 0.32)';
+      ctx.beginPath();
+      ctx.arc(ox, oy, oState.evolved ? 18 : 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = oState.evolved ? '#f59e0b' : '#c084fc';
       ctx.beginPath();
@@ -383,9 +403,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+      ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
   }
 
   renderParticlesAndTexts(ctx, camX, camY, minX, maxX, minY, maxY, eng);

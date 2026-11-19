@@ -292,6 +292,8 @@ export interface VisualEffect {
   range?: number;
   radius?: number;
   evolved?: boolean;
+  style?: 'fire' | 'frost' | 'poison' | 'holy' | 'arcane' | 'blood' | 'star';
+  color?: string;
   life: number;
   maxLife: number;
 }

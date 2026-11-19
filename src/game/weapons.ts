@@ -293,6 +293,7 @@ export function updateWeapons(
           y: ty,
           radius: aoeRadius,
           evolved: wState.evolved,
+          style: 'holy',
           life: 0.28,
           maxLife: 0.28,
         });
@@ -494,6 +495,7 @@ export function updateWeapons(
           y: ty,
           radius: aoeRadius,
           evolved: wState.evolved,
+          style: 'arcane',
           life: 0.3,
           maxLife: 0.3,
         });
@@ -556,6 +558,7 @@ export function updateWeapons(
         y: p.y,
         radius: aoeRadius,
         evolved: wState.evolved,
+        style: 'holy',
         life: 0.35,
         maxLife: 0.35,
       });
@@ -837,6 +840,7 @@ export function updateWeapons(
         y: p.y,
         radius: aoeRadius,
         evolved: wState.evolved,
+        style: 'star',
         life: 0.32,
         maxLife: 0.32,
       });
