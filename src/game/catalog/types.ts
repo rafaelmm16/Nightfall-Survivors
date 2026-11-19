@@ -22,7 +22,9 @@ export type WeaponId =
   | 'mirror_blade'
   | 'eclipse_nova'
   | 'chakram'
-  | 'soul_vortex';
+  | 'soul_vortex'
+  | 'nova_pulse'
+  | 'blood_lance';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
 export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';
@@ -84,7 +86,10 @@ export type PermUpgradeId =
   | 'fortune'
   | 'parryPerm'
   | 'blastPerm'
-  | 'ultPerm';
+  | 'ultPerm'
+  | 'rerollPerm'
+  | 'banishPerm'
+  | 'dashPerm';
 
 export interface DifficultyDef {
   id: DifficultyId;
@@ -107,6 +112,11 @@ export interface CharacterDef {
   color: string;
   startWeapon: WeaponId;
   bonusText: string;
+  ultimate: {
+    name: string;
+    icon: string;
+    description: string;
+  };
   unlockHint?: string;
   unlockCost?: number;
   stats: {

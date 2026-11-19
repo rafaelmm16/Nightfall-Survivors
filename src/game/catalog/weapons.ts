@@ -853,6 +853,81 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       return { damage: 150, cooldown: 0.48, count: 5, speed: 540, pierce: 6, range: 220 };
     },
   },
+  nova_pulse: {
+    id: 'nova_pulse',
+    name: 'Pulso Estelar',
+    icon: '🌟',
+    maxLevel: 8,
+    unlockCost: 240,
+    unlockHint: 'Compre na Loja por 240 Ouro',
+    description: 'Libera ondas estelares ao redor do caçador que lançam fragmentos luminosos em cruz.',
+    evolution: {
+      name: 'Supernova Cósmica',
+      icon: '✨',
+      passive: 'area',
+      description: 'Onda cósmica colossal que dispara 8 fragmentos estelares perfurantes em todas as direções.',
+    },
+    levelDesc: [
+      'Onda estelar + 4 fragmentos luminosos.',
+      '+25% dano da onda e fragmentos.',
+      '+20% raio do pulso estelar.',
+      '-15% tempo de recarga.',
+      '+2 fragmentos luminosos.',
+      '+30% dano base.',
+      '+25% raio de explosão.',
+      'Poder máximo — pronto para evoluir.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 112, cooldown: 0.95, count: 8, speed: 460, pierce: 5, aoeRadius: 155 };
+      }
+      return {
+        damage: 24 + lvl * 8,
+        cooldown: Math.max(1.0, 1.75 - (lvl >= 4 ? 0.25 : 0)),
+        count: 4 + (lvl >= 5 ? 2 : 0),
+        speed: 410,
+        pierce: 2 + (lvl >= 6 ? 1 : 0),
+        aoeRadius: 92 + (lvl >= 3 ? 20 : 0) + (lvl >= 7 ? 24 : 0),
+      };
+    },
+  },
+  blood_lance: {
+    id: 'blood_lance',
+    name: 'Lança Carmesim',
+    icon: '🔱',
+    maxLevel: 8,
+    unlockCost: 260,
+    unlockHint: 'Compre na Loja por 260 Ouro',
+    description: 'Dispara lanças de sangue perfurantes mirando os inimigos mais fortes e drenando vitalidade.',
+    evolution: {
+      name: 'Empalador Eterno',
+      icon: '🩸',
+      passive: 'vampirism',
+      description: 'Três lanças carmesim gigantes com alta perfuração que regeneram vida ao acertar.',
+    },
+    levelDesc: [
+      'Dispara 1 lança perfurante no inimigo mais forte.',
+      '+25% dano.',
+      '+2 perfuração.',
+      '-16% tempo de recarga.',
+      '+1 lança adicional.',
+      '+35% dano base.',
+      '+2 perfuração e maior velocidade.',
+      'Poder máximo — pronto para evoluir.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 128, cooldown: 0.72, count: 3, speed: 680, pierce: 10 };
+      }
+      return {
+        damage: 32 + lvl * 10,
+        cooldown: Math.max(0.75, 1.35 - (lvl >= 4 ? 0.22 : 0)),
+        count: 1 + (lvl >= 5 ? 1 : 0),
+        speed: 580 + (lvl >= 7 ? 70 : 0),
+        pierce: 4 + (lvl >= 3 ? 2 : 0) + (lvl >= 7 ? 2 : 0),
+      };
+    },
+  },
 };
 
 export function getWeaponStats(id: WeaponId, level: number, evolved = false): WeaponStats {

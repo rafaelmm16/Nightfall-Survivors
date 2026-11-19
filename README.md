@@ -8,29 +8,30 @@ Jogo web de sobrevivência gótica e ação roguelite estilo *Vampire Survivors*
 
 ## ✨ Recursos
 
-- **10 Caçadores Únicos:** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões da loja (**Aurelia**, **Selene**, **Moros**, **Kaelen** e **Seraphina**), cada um com arma inicial, atributos, passiva e animação própria no menu.
-- **24 Armas (20 Base + 4 Fusões Secretas) & 15 Passivos:** arsenal com até 8 níveis (incluindo *Chakram de Vento*, *Manto de Espinhos* e *Familiar Espectral*), evoluções supremas e **4 Fusões Secretas** (*Orbe Termonuclear*, *Ceifa Carmesim*, *Eclipse Astral* e *Vórtice das Almas*) que combinam duas armas evoluídas e liberam 1 slot — além de **Reroll (`3x`)**, **Banimento (`2x`)** e **Onda de Repulsão** ao fechar o Level-Up.
+- **10 Caçadores Únicos com Especiais Exclusivos:** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões da loja (**Aurelia**, **Selene**, **Moros**, **Kaelen** e **Seraphina**), cada um com arma inicial, atributos, passiva e **Especial (Ultimate `Q`/`E`) próprio** (*Tempestade Carmesim*, *Chuva de Cometas*, *Bastião da Aurora*, *Mil Adagas*, *Cataclismo Vulcânico*, *Julgamento Solar*, *Zero Temporal*, *Ceifa do Eclipse*, *Prisão do Abismo* e *Espelho Infinito*).
+- **26 Armas (22 Base + 4 Fusões Secretas) & 16 Passivos:** arsenal com até 8 níveis (incluindo *Pulso Estelar*, *Lança Carmesim*, *Chakram de Vento*, *Manto de Espinhos*, *Égide de Aparar* e *Corvo Arcano* autônomo com forma ascendida no Nv.5), evoluções supremas e **4 Fusões Secretas** (*Orbe Termo-Arcano*, *Ceifa Carmesim*, *Eclipse Astral* e *Vórtice de Almas*) — com **dicas de Evolução/Fusão direto nas cartas**, **Reroll gratuito + Reroll pago com Ouro**, **Poção de Cura com Ouro (`+35 HP`)** e **Banimento**.
 - **16 Inimigos & 6 Chefes:** enfrente hordas crescentes (incluindo *Banshee Gritante*, *Cavaleiro Blindado*, *Parasita Sombrio*, *Bomber* e *Invocador*), minichefes com afixos (*Veloz*, *Vampírico*, *Explosivo*) e 6 chefes rotativos (*Senhor Vampiro*, *Arquilich*, *Golem de Ossos*, *Dragão de Cinzas*, *Ceifador Abissal* e *Hidra de Obsidiana*).
 - **4 Modos de Jogo:**
   - **⏳ Caçada (10 min):** sobreviva até os 10 minutos finais antes da destruição do mundo.
   - **♾️ Modo Infinito:** armas, passivos e inimigos continuam escalando sem limite de nível.
   - **👑 Boss Rush:** chefes em sequência a cada `25s`.
   - **⚡ Modo Hiper (5 min):** `+35%` velocidade de movimento e `-20%` recarga das armas.
-- **4 Cenários com Mapas Procedurais Únicos & Perigos de Bioma:**
-  - **🪦 Cemitério da Madrugada:** calçamento gótico, obeliscos rúnicos, lápides, braseiros e vagalumes espectrais.
-  - **🌋 Cripta Vulcânica (`+25% Ouro`):** estradas de obsidiana com magma, fissuras/gêiseres de lava, brasas ascendentes e zonas de erupção térmica.
-  - **❄️ Picos Glaciais (`+20% XP`):** avenidas de gelo cristalino, pinheiros congelados, cristais arcanos, nevasca e zonas de geada.
-  - **🧪 Pântano Maldito (`+30% XP • +15% Ouro`):** passarelas de madeira sobre o brejo, caldeirões borbulhantes, cogumelos gigantes, esporos e poças ácidas.
-- **4 Dificuldades, Maldições de Risco & Cartas de Arcana:** **Fácil**, **Normal**, **Difícil** e **Pesadelo**, com modificadores pré-partida (*Horda Frenética*, *Canhão de Vidro* e *Sem Misericórdia*) e **3 Cartas de Arcana** (*I - O Vampiro*, *II - O Berserker* e *III - O Alquimista*).
+- **4 Cenários com Mapas Procedurais Orgânicos (`simplex-noise`) & Trilhas Próprias:**
+  - **🪦 Cemitério da Madrugada:** calçamento gótico, obeliscos rúnicos, lápides, braseiros, vagalumes espectrais e tema gótico em Ré menor.
+  - **🌋 Cripta Vulcânica (`+25% Ouro`):** estradas de obsidiana com magma, fissuras/gêiseres de lava, brasas ascendentes, zonas térmicas e tema Frígio acelerado.
+  - **❄️ Picos Glaciais (`+20% XP`):** avenidas de gelo cristalino, pinheiros congelados, cristais arcanos, nevasca, zonas de geada e tema Dórico cristalino.
+  - **🧪 Pântano Maldito (`+30% XP • +15% Ouro`):** passarelas de madeira sobre o brejo, caldeirões borbulhantes, cogumelos gigantes, esporos, poças ácidas e tema cromático sombrio.
+- **4 Dificuldades, Maldições de Risco & Cartas de Arcana:** **Fácil**, **Normal**, **Difícil** e **Pesadelo**, com modificadores pré-partida (*Horda Frenética*, *Canhão de Vidro* e *Sem Misericórdia*) e **4 Cartas de Arcana** (*Multidão*, *Cataclismo*, *Colheita* e *Vento*).
 - **Combate Dinâmico & Sistemas Avançados:**
-  - **⚡ Supernova Astral (Ultimate):** carregue até `100%` abatendo inimigos e ative com `Q`, `E` ou botão no HUD para detonar toda a tela e ganhar invencibilidade temporária.
-  - **⚔️ Aparar (Parry) & Dash Ofensivo:** bloqueie golpes no instante do impacto para anular o dano e contra-atacar com onda de choque (`350%` ATQ + atordoamento), ou atravesse inimigos com a esquiva (`Espaço`/`Shift`) causando dano e lentidão.
-  - **🔥❄️⚡ Reações Elementais & Execução Crítica:** combine Queimadura + Congelamento para causar **Choque Térmico**, ou Eletricidade + elemento ativo para **Sobrecarga** em cadeia, além de execução instantânea em inimigos comuns com HP baixo ao acertar críticos.
-  - **Altares Interativos** (*Fúria*, *Fonte Sagrada* e *Obelisco Dourado*), objetos destrutíveis, eventos noturnos, **Missões em Partida**, drops raros (*Ampulheta*, *Frenesi*, *Ímã Global*, *Rosário Astral*), setas indicadoras de baús e **minimapa adaptativo por bioma**.
-- **Meta-Progressão, Personalização & Menu Command Deck:**
-  - **Mercador (4 Abas):** **Bênçãos** permanentes com reembolso total (incluindo *Reflexo de Aço / Parry*, *Pulso de Nível* e *Sobrecarga Astral*), **Caçadores**, **Arsenal** e aba exclusiva de **✨ Personalização** com prévia ao vivo das **Auras Cosméticas** no personagem selecionado.
-  - **Missões Diárias & 10 Conquistas Permanentes** com recompensas em ouro, além de filtros rápidos no **Grimório** e **Bestiário**.
-  - **Navegação Unificada:** abas dedicadas na barra principal para **📊 Histórico & Recorde**, **❓ Teclas** e **⚙️ Config** (volume de Música/SFX, números de dano, tremor de tela, partículas reduzidas e Backup JSON).
+  - **⚔️ Parry Ativo & Perfeito + Dash Ofensivo:** ativar a esquiva (`Espaço`/`Shift`) abre uma janela de **Parry Perfeito (`0.35s`)** com escudo hexagonal — aparar anula o dano, **reflete projéteis inimigos de volta como disparos teleguiados**, dispara onda de choque com lentidão, cura HP, reduz 50% da recarga do Dash e carrega o Especial.
+  - **🔥 Multiplicador de Combo (até `400x+`):** exibido no centro inferior com barra de tempo ao vivo, concedendo até **`×2.00` XP & Ouro**, **`+25%` ATQ** em combate e recarga do Especial em marcos (`50x`, `100x`, `200x`, `400x`).
+  - **👑 Economia Viva de Ouro:** além da loja, o **Poder de Midas** concede até `+30%` de Dano conforme o ouro acumulado na partida, e você pode gastar ouro em tempo real no Level-Up para **Reroll extra** ou **Poção de Cura**.
+  - **🔥❄️⚡ Reações Elementais & Execução Crítica:** combine Queimadura + Congelamento (**Choque Térmico**) ou Eletricidade + Veneno (**Sobrecarga**), além de execução instantânea em inimigos comuns com HP baixo ao acertar críticos.
+  - **Altares Interativos**, objetos destrutíveis, eventos noturnos, **Missões em Partida**, drops raros, setas indicadoras com margens seguras, **HUD Mobile dedicado sem sobreposições** e **minimapa adaptativo por bioma**.
+- **Meta-Progressão, Forja, Personalização & Performance:**
+  - **Mercador (4 Abas):** **15 Bênçãos Permanentes** com reembolso total, **Caçadores & Armas**, **🔥 Forja de Expedição (8 consumíveis de uso único)** e **✨ Personalização** completa (**Auras Míticas com sigilos orbitais**, **6 Rastros de Passos** e **4 Estilos de Números de Dano** com prévia ao vivo).
+  - **Persistência & Polimento:** validação segura de save/backup com **`zod`**, histórico expandido para **50 caçadas** via **IndexedDB (`idb-keyval`)**, celebrações com **`canvas-confetti`**, efeitos sonoros sintetizados via **`zzfx`**, notificações **`sonner`** e ícones vetoriais **`lucide-react`**.
+  - **Otimização:** grade espacial (`EnemySpatialGrid`) para colisões $O(1)$, consolidação automática de gemas de XP, remoção *swap-and-pop* e cache offscreen de gradientes e sprites.
 
 ---
 
@@ -39,8 +40,8 @@ Jogo web de sobrevivência gótica e ação roguelite estilo *Vampire Survivors*
 | Ação | Teclado / Touch |
 | :--- | :--- |
 | **Movimentar** | `W` `A` `S` `D` ou `Setas` / Joystick virtual (mobile) |
-| **Esquiva / Dash Ofensivo** | `Espaço`, `Shift` ou botão `💨 Dash` no HUD |
-| **Ultimate (Supernova Astral)** | `Q`, `E` ou botão `⚡ SUPERNOVA` no HUD (quando em `100%`) |
+| **Esquiva / Dash + Parry Ativo** | `Espaço`, `Shift` ou botão `💨 Dash` no HUD |
+| **Especial Único do Caçador** | `Q`, `E` ou botão do Especial no HUD (quando em `100%`) |
 | **Escolher melhoria (Level-Up)** | `1`, `2`, `3` ou clique/toque na carta |
 | **Alternar Som** | `M` |
 | **Pausar / Continuar** | `ESC` ou `P` |
@@ -122,21 +123,22 @@ src/
     │   ├── renderEffects.ts      # Renderização de ataques especiais, correntes, partículas e textos
     │   ├── renderMinimap.ts      # Minimapa adaptativo por bioma e setas indicadoras off-screen
     │   └── renderWorldEntities.ts # Renderização de zonas de bioma, altares, destrutíveis e pickups
-    ├── audio.ts                  # Efeitos sonoros e trilha procedural (Web Audio API)
-    ├── combatLoop.ts             # Atualização de projéteis e comportamento/colisão de inimigos
+    ├── audio.ts                  # Efeitos sonoros (ZzFX + Web Audio API) e trilhas por bioma
+    ├── combatLoop.ts             # Atualização de projéteis e colisões otimizadas com grade espacial
     ├── data.ts                   # Barrel de re-exportação do catálogo (src/game/catalog/*)
-    ├── engine.ts                 # Orquestração da simulação, pickups e estado inicial
-    ├── engineHelpers.ts          # Sistemas de dano, altares, destrutíveis, eventos e missões
+    ├── engine.ts                 # Orquestração da simulação, 10 Especiais, pet autônomo e combos
+    ├── engineHelpers.ts          # Sistemas de dano, Parry Perfeito, altares, eventos e missões
     ├── entities.ts               # Player, Enemy, Projectile, Pickup, Particle, FloatingText
     ├── gameIconsData.ts          # Barrel de re-exportação dos sprites (src/game/icons/*)
-    ├── renderer.ts               # Renderização de entidades, auras, efeitos, minimapa e setas
-    ├── spawner.ts                # Spawn de inimigos, partículas e itens espalhados
+    ├── renderer.ts               # Renderização de entidades, auras orbitais, escudo Parry e pet
+    ├── spatialGrid.ts            # Grade espacial O(1) para detecção de colisões e separação
+    ├── spawner.ts                # Spawn de inimigos, partículas limitadas e itens espalhados
     ├── sprites.ts                # Cache offscreen de sprites em Canvas
-    ├── storage.ts                # Persistência em localStorage e export/import JSON
-    ├── types.ts                  # Tipos compartilhados e helpers
-    ├── upgradePool.ts            # Pool de Level-Up, fusões secretas e recompensas de baú
-    ├── weapons.ts                # Lógica de disparo das armas
-    └── worldBackground.ts        # Geração e renderização procedural de tiles e props do mapa
+    ├── storage.ts                # Persistência validada com Zod + histórico em IndexedDB (idb-keyval)
+    ├── types.ts                  # Tipos compartilhados, Forja de Expedição e helpers
+    ├── upgradePool.ts            # Pool de Level-Up, 4 fusões secretas e recompensas de baú
+    ├── weapons.ts                # Lógica de disparo das 26 armas com alcance na área visível
+    └── worldBackground.ts        # Geração orgânica (simplex-noise) e cache de tiles/brilhos do mapa
 ```
 
 ---

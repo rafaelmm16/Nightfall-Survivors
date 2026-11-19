@@ -158,17 +158,18 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
         <div id="hud-left">
           <div className="hud-hp-card">
             <div className="hud-hp-header">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="hud-char-label">
                 <GameIcon
                   kind="char"
                   id={CHARACTERS.find((c) => c.name === hud.charName)?.id || 'alaric'}
                   color={CHARACTERS.find((c) => c.name === hud.charName)?.color || '#fef3c7'}
-                  size={18}
+                  size={16}
                 />
-                {hud.charName}
+                <span className="hud-char-name">{hud.charName}</span>
+                <span className="hud-mobile-lvl">NV {hud.level}</span>
               </span>
-              <span>
-                ❤️ {hud.hp} / {hud.maxHp}
+              <span className="hud-hp-text">
+                ❤️ {hud.hp}/{hud.maxHp}
               </span>
             </div>
             <div className="hud-hp-bar-bg">
@@ -263,75 +264,87 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
         </div>
 
         <div id="stats-panel">
-          {hud.nightEvent && (
-            <div className="stat-pill" style={{ borderColor: '#ef4444', color: '#fca5a5' }} title={hud.nightEvent.title}>
-              {hud.nightEvent.icon} {Math.ceil(hud.nightEvent.timeLeft)}s
-            </div>
-          )}
-          {(hud.revivalsLeft ?? 0) > 0 && (
-            <div className="stat-pill" style={{ borderColor: '#f43f5e', color: '#fda4af' }} title="Ressurreições restantes">
-              🔥 x{hud.revivalsLeft}
-            </div>
-          )}
-          {(hud.parryChance ?? 0) > 0 && (
-            <div
-              className="stat-pill"
-              style={{ borderColor: '#38bdf8', color: '#bae6fd' }}
-              title="Chance de Aparar (Parry) golpes e contra-atacar com onda de choque (350% ATQ)"
+          <div className="hud-status-pills">
+            {hud.nightEvent && (
+              <div className="stat-pill" style={{ borderColor: '#ef4444', color: '#fca5a5' }} title={hud.nightEvent.title}>
+                {hud.nightEvent.icon} {Math.ceil(hud.nightEvent.timeLeft)}s
+              </div>
+            )}
+            {(hud.revivalsLeft ?? 0) > 0 && (
+              <div className="stat-pill" style={{ borderColor: '#f43f5e', color: '#fda4af' }} title="Ressurreições restantes">
+                🔥 x{hud.revivalsLeft}
+              </div>
+            )}
+            {(hud.parryChance ?? 0) > 0 && (
+              <div
+                className="stat-pill hud-hide-xs"
+                style={{ borderColor: '#38bdf8', color: '#bae6fd' }}
+                title="Chance de Aparar (Parry) golpes e contra-atacar com onda de choque (350% ATQ)"
+              >
+                ⚔️ Parry {hud.parryChance}%
+              </div>
+            )}
+            {(hud.furyTimer ?? 0) > 0 && (
+              <div className="stat-pill" style={{ borderColor: '#f97316', color: '#fdba74' }}>
+                🔥 {Math.ceil(hud.furyTimer ?? 0)}s
+              </div>
+            )}
+            {(hud.freezeTimer ?? 0) > 0 && (
+              <div className="stat-pill" style={{ borderColor: '#38bdf8', color: '#bae6fd' }}>
+                ⏳ {Math.ceil(hud.freezeTimer ?? 0)}s
+              </div>
+            )}
+            {hud.curses && hud.curses.length > 0 && (
+              <div className="stat-pill hud-hide-xs" style={{ borderColor: '#e11d48', color: '#fda4af' }} title="Maldições Ativas">
+                {hud.curses.map((cId) => CURSES.find((c) => c.id === cId)?.icon).join(' ')}
+              </div>
+            )}
+          </div>
+          <div className="hud-primary-controls">
+            <button
+              type="button"
+              className="stat-pill hud-ability-btn"
+              onClick={onTriggerUlt}
+              title={(() => {
+                const ch = CHARACTERS.find((c) => c.name === hud.charName);
+                return ch
+                  ? `${ch.ultimate.icon} ${ch.ultimate.name} (Q ou E): ${ch.ultimate.description}`
+                  : 'Especial (Q ou E)';
+              })()}
+              style={{
+                cursor: (hud.ultCharge ?? 0) >= 100 ? 'pointer' : 'default',
+                borderColor: (hud.ultCharge ?? 0) >= 100 ? '#fbbf24' : undefined,
+                color: (hud.ultCharge ?? 0) >= 100 ? '#fde047' : '#94a3b8',
+                boxShadow: (hud.ultCharge ?? 0) >= 100 ? '0 0 12px rgba(251, 191, 36, 0.45)' : undefined,
+              }}
             >
-              ⚔️ Parry {hud.parryChance}%
-            </div>
-          )}
-          {(hud.furyTimer ?? 0) > 0 && (
-            <div className="stat-pill" style={{ borderColor: '#f97316', color: '#fdba74' }}>
-              🔥 {Math.ceil(hud.furyTimer ?? 0)}s
-            </div>
-          )}
-          {(hud.freezeTimer ?? 0) > 0 && (
-            <div className="stat-pill" style={{ borderColor: '#38bdf8', color: '#bae6fd' }}>
-              ⏳ {Math.ceil(hud.freezeTimer ?? 0)}s
-            </div>
-          )}
-          {hud.curses && hud.curses.length > 0 && (
-            <div className="stat-pill" style={{ borderColor: '#e11d48', color: '#fda4af' }} title="Maldições Ativas">
-              {hud.curses.map((cId) => CURSES.find((c) => c.id === cId)?.icon).join(' ')}
-            </div>
-          )}
-          <button
-            type="button"
-            className="stat-pill"
-            onClick={onTriggerUlt}
-            title="Supernova Astral (Q ou E)"
-            style={{
-              cursor: (hud.ultCharge ?? 0) >= 100 ? 'pointer' : 'default',
-              borderColor: (hud.ultCharge ?? 0) >= 100 ? '#fbbf24' : undefined,
-              color: (hud.ultCharge ?? 0) >= 100 ? '#fde047' : '#94a3b8',
-              boxShadow: (hud.ultCharge ?? 0) >= 100 ? '0 0 12px rgba(251, 191, 36, 0.45)' : undefined,
-            }}
-          >
-            ⚡ {(hud.ultCharge ?? 0) >= 100 ? 'SUPREMO (Q)' : `${Math.floor(hud.ultCharge ?? 0)}%`}
-          </button>
-          <button
-            type="button"
-            className="stat-pill"
-            onClick={onTriggerDash}
-            title="Esquiva / Dash (Espaço ou Shift)"
-            style={{
-              cursor: 'pointer',
-              borderColor: (hud.dashCooldown ?? 0) <= 0 ? '#38bdf8' : undefined,
-              color: (hud.dashCooldown ?? 0) <= 0 ? '#7dd3fc' : '#94a3b8',
-            }}
-          >
-            💨 {(hud.dashCooldown ?? 0) <= 0 ? 'Dash' : `${(hud.dashCooldown ?? 0).toFixed(1)}s`}
-          </button>
-          <div className="stat-pill">💀 {hud.kills}</div>
-          <div className="stat-pill">🪙 {hud.gold}</div>
-          <button className="icon-btn" onClick={onToggleMute} title="Som (M)" aria-label="Alternar som">
-            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          </button>
-          <button className="icon-btn" onClick={onTogglePause} title="Pausar (ESC)" aria-label="Pausar jogo">
-            <Pause size={16} />
-          </button>
+              {(CHARACTERS.find((c) => c.name === hud.charName)?.ultimate.icon ?? '⚡')}{' '}
+              {(hud.ultCharge ?? 0) >= 100
+                ? (CHARACTERS.find((c) => c.name === hud.charName)?.ultimate.name.toUpperCase() ?? 'SUPREMO')
+                : `${Math.floor(hud.ultCharge ?? 0)}%`}
+            </button>
+            <button
+              type="button"
+              className="stat-pill hud-ability-btn"
+              onClick={onTriggerDash}
+              title="Esquiva / Dash (Espaço ou Shift)"
+              style={{
+                cursor: 'pointer',
+                borderColor: (hud.dashCooldown ?? 0) <= 0 ? '#38bdf8' : undefined,
+                color: (hud.dashCooldown ?? 0) <= 0 ? '#7dd3fc' : '#94a3b8',
+              }}
+            >
+              💨 {(hud.dashCooldown ?? 0) <= 0 ? 'Dash' : `${(hud.dashCooldown ?? 0).toFixed(1)}s`}
+            </button>
+            <div className="stat-pill">💀 {hud.kills}</div>
+            <div className="stat-pill">🪙 {hud.gold}</div>
+            <button className="icon-btn" onClick={onToggleMute} title="Som (M)" aria-label="Alternar som">
+              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+            <button className="icon-btn" onClick={onTogglePause} title="Pausar (ESC)" aria-label="Pausar jogo">
+              <Pause size={16} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -375,48 +388,91 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
         </div>
       )}
 
+      <div className="hud-mobile-abilities">
+        <button
+          type="button"
+          className="stat-pill"
+          onClick={onTriggerDash}
+          style={{
+            borderColor: (hud.dashCooldown ?? 0) <= 0 ? '#38bdf8' : undefined,
+            color: (hud.dashCooldown ?? 0) <= 0 ? '#7dd3fc' : '#94a3b8',
+          }}
+        >
+          💨 {(hud.dashCooldown ?? 0) <= 0 ? 'Dash' : `${(hud.dashCooldown ?? 0).toFixed(1)}s`}
+        </button>
+        <button
+          type="button"
+          className="stat-pill"
+          onClick={onTriggerUlt}
+          style={{
+            borderColor: (hud.ultCharge ?? 0) >= 100 ? '#fbbf24' : undefined,
+            color: (hud.ultCharge ?? 0) >= 100 ? '#fde047' : '#94a3b8',
+            boxShadow: (hud.ultCharge ?? 0) >= 100 ? '0 0 12px rgba(251, 191, 36, 0.45)' : undefined,
+          }}
+        >
+          {(CHARACTERS.find((c) => c.name === hud.charName)?.ultimate.icon ?? '⚡')}{' '}
+          {(hud.ultCharge ?? 0) >= 100 ? 'ULT!' : `${Math.floor(hud.ultCharge ?? 0)}%`}
+        </button>
+      </div>
+
       {(hud.combo ?? 0) >= 5 && (() => {
         const combo = hud.combo ?? 0;
-        const mult = combo >= 200 ? 1.5 : combo >= 80 ? 1.25 : combo >= 25 ? 1.1 : 1;
+        const timerPct = Math.max(0, Math.min(100, ((hud.comboTimer ?? 0) / 3.8) * 100));
+        const mult = combo >= 400 ? 2.0 : combo >= 200 ? 1.5 : combo >= 80 ? 1.25 : combo >= 25 ? 1.1 : 1;
+        const dmgBonus = combo >= 400 ? 25 : combo >= 200 ? 18 : combo >= 80 ? 10 : combo >= 25 ? 5 : 0;
         const tierColor =
-          combo >= 200 ? '#f43f5e' : combo >= 80 ? '#f59e0b' : combo >= 25 ? '#fbbf24' : '#cbd5e1';
+          combo >= 400
+            ? '#e879f9'
+            : combo >= 200
+              ? '#f43f5e'
+              : combo >= 80
+                ? '#f59e0b'
+                : combo >= 25
+                  ? '#fbbf24'
+                  : '#cbd5e1';
         return (
           <div
+            className="hud-combo-badge"
             style={{
-              position: 'fixed',
-              bottom: 18,
-              left: '50%',
-              transform: 'translateX(-50%)',
-              pointerEvents: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 14px',
-              borderRadius: 999,
-              background: 'rgba(12, 10, 20, 0.86)',
-              border: `1.5px solid ${tierColor}`,
-              boxShadow: `0 0 16px ${tierColor}44`,
-              backdropFilter: 'blur(6px)',
-              zIndex: 20,
+              borderColor: tierColor,
+              boxShadow: `0 0 18px ${tierColor}44`,
+              flexDirection: 'column',
+              gap: 3,
             }}
           >
-            <span style={{ fontSize: 15, fontWeight: 900, color: tierColor, letterSpacing: '0.03em' }}>
-              🔥 {combo}x ABATES
-            </span>
-            {mult > 1 && (
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  padding: '2px 7px',
-                  borderRadius: 999,
-                  background: `${tierColor}28`,
-                  color: '#fef3c7',
-                }}
-              >
-                ×{mult.toFixed(2)} XP & OURO
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="hud-combo-count" style={{ color: tierColor }}>
+                🔥 {combo}x <span className="hud-hide-xs">ABATES</span>
               </span>
-            )}
+              {mult > 1 && (
+                <span
+                  className="hud-combo-mult"
+                  style={{
+                    background: `${tierColor}28`,
+                  }}
+                >
+                  ×{mult.toFixed(2)} <span className="hud-hide-xs">XP/🪙 • +{dmgBonus}% ATQ</span>
+                </span>
+              )}
+            </div>
+            <div
+              style={{
+                width: '100%',
+                height: 3,
+                borderRadius: 999,
+                background: 'rgba(255,255,255,0.12)',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  width: `${timerPct}%`,
+                  height: '100%',
+                  background: tierColor,
+                  transition: 'width 0.08s linear',
+                }}
+              />
+            </div>
           </div>
         );
       })()}

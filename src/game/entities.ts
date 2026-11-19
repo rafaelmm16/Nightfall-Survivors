@@ -32,6 +32,7 @@ export class Player {
   public baseParryChance: number;
   public baseAreaMult: number;
   public initialUltCharge: number;
+  public baseDashCdMult: number;
 
   public level = 1;
   public xp = 0;
@@ -45,6 +46,8 @@ export class Player {
   public dashCooldown = 0;
   public dashDirX = 1;
   public dashDirY = 0;
+  public parryWindowTimer = 0;
+  public parryFlashTimer = 0;
   public furyBuffTimer = 0;
   public revivalsUsed = 0;
 
@@ -67,6 +70,7 @@ export class Player {
     const parryPermLvl = permUpgrades.parryPerm || 0;
     const blastPermLvl = permUpgrades.blastPerm || 0;
     const ultPermLvl = permUpgrades.ultPerm || 0;
+    const dashPermLvl = permUpgrades.dashPerm || 0;
 
     this.baseMaxHp = charDef.stats.maxHp + vitalityLvl * 15;
     this.maxHp = this.baseMaxHp;
@@ -83,13 +87,15 @@ export class Player {
     this.baseParryChance = parryPermLvl * 0.04;
     this.baseAreaMult = 1 + blastPermLvl * 0.06;
     this.initialUltCharge = Math.min(100, ultPermLvl * 15);
+    this.baseDashCdMult = Math.pow(0.92, dashPermLvl);
 
     this.addWeapon(charDef.startWeapon);
   }
 
   get speed(): number {
     const boots = this.passives.boots || 0;
-    return this.baseSpeed * (1 + boots * 0.12);
+    const expSwift = this.expeditionBuffs.includes('swift_boots') ? 1.18 : 1;
+    return this.baseSpeed * (1 + boots * 0.12) * expSwift;
   }
 
   get damageMult(): number {
@@ -124,7 +130,8 @@ export class Player {
 
   get critChance(): number {
     const cloverLvl = this.passives.clover || 0;
-    return Math.min(0.85, this.baseCritChance + cloverLvl * 0.1);
+    const expCrit = this.expeditionBuffs.includes('titan_blade') ? 0.12 : 0;
+    return Math.min(0.85, this.baseCritChance + cloverLvl * 0.1 + expCrit);
   }
 
   get xpMult(): number {
@@ -141,7 +148,8 @@ export class Player {
 
   get areaMult(): number {
     const cataclysm = this.arcanas.includes('cataclysm') ? 1.28 : 1;
-    return this.baseAreaMult * (1 + (this.passives.area || 0) * 0.15) * cataclysm;
+    const expTitan = this.expeditionBuffs.includes('titan_blade') ? 1.3 : 1;
+    return this.baseAreaMult * (1 + (this.passives.area || 0) * 0.15) * cataclysm * expTitan;
   }
 
   get parryChance(): number {
@@ -150,7 +158,8 @@ export class Player {
 
   get dashCooldownDuration(): number {
     const lvl = this.passives.dash || 0;
-    return Math.max(1.2, 4.0 * Math.pow(0.85, lvl));
+    const expSwift = this.expeditionBuffs.includes('swift_boots') ? 0.75 : 1;
+    return Math.max(0.95, 4.0 * Math.pow(0.85, lvl) * this.baseDashCdMult * expSwift);
   }
 
   get dashPowerMult(): number {

@@ -12,19 +12,24 @@ export function updateProjectiles(
   eng: EngineState,
   dt: number,
   damageEnemy: DamageEnemyFn,
+  viewW = 1280,
+  viewH = 720,
 ): void {
+  const p = eng.player;
+  const maxRangeX = Math.min(460, viewW * 0.52 + 24);
+  const maxRangeY = Math.min(400, viewH * 0.52 + 24);
   enemyGrid.build(eng.enemies);
 
   for (let i = eng.projectiles.length - 1; i >= 0; i--) {
     const proj = eng.projectiles[i];
-    if (proj.homing && eng.enemies.length > 0) {
+    if (proj.homing && eng.enemies.length > 0 && p) {
       let nearest: Enemy | null = null;
       let bestD = Infinity;
-      const nearby = enemyGrid.queryRadius(proj.x, proj.y, 340, queryScratch);
-      const searchList = nearby.length > 0 ? nearby : eng.enemies;
-      for (let k = 0; k < searchList.length; k++) {
-        const e = searchList[k];
+      const nearby = enemyGrid.queryRadius(proj.x, proj.y, 280, queryScratch);
+      for (let k = 0; k < nearby.length; k++) {
+        const e = nearby[k];
         if (e.hp <= 0 || proj.hitSet.has(e)) continue;
+        if (Math.abs(e.x - p.x) > maxRangeX || Math.abs(e.y - p.y) > maxRangeY) continue;
         const dx = e.x - proj.x;
         const dy = e.y - proj.y;
         const d2 = dx * dx + dy * dy;
@@ -46,7 +51,10 @@ export function updateProjectiles(
       }
     }
     proj.update(dt);
-    if (proj.life <= 0) {
+    const outOfRange =
+      p &&
+      (Math.abs(proj.x - p.x) > maxRangeX || Math.abs(proj.y - p.y) > maxRangeY);
+    if (proj.life <= 0 || outOfRange) {
       eng.projectiles[i] = eng.projectiles[eng.projectiles.length - 1];
       eng.projectiles.pop();
       continue;
@@ -140,11 +148,12 @@ export function updateProjectiles(
         }
         if (proj.bounce) {
           let nextTarget: Enemy | null = null;
-          let bestDist = 280 * 280;
-          const bounceList = enemyGrid.queryRadius(proj.x, proj.y, 280, aoeScratch);
+          let bestDist = 240 * 240;
+          const bounceList = enemyGrid.queryRadius(proj.x, proj.y, 240, aoeScratch);
           for (let bIdx = 0; bIdx < bounceList.length; bIdx++) {
             const cand = bounceList[bIdx];
             if (cand.hp <= 0 || proj.hitSet.has(cand)) continue;
+            if (p && (Math.abs(cand.x - p.x) > maxRangeX || Math.abs(cand.y - p.y) > maxRangeY)) continue;
             const bdx = cand.x - proj.x;
             const bdy = cand.y - proj.y;
             const d2 = bdx * bdx + bdy * bdy;

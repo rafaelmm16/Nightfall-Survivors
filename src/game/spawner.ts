@@ -118,7 +118,7 @@ export function spawnEnemy(
 ): Enemy {
   const p = eng.player!;
   const angle = Math.random() * Math.PI * 2;
-  const dist = Math.hypot(viewW, viewH) * 0.56 + 60;
+  const dist = Math.min(580, Math.hypot(viewW, viewH) * 0.52 + 36);
   const x = p.x + Math.cos(angle) * dist;
   const y = p.y + Math.sin(angle) * dist;
 

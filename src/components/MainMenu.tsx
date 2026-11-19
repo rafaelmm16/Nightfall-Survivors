@@ -448,6 +448,25 @@ export function MainMenu({
                 </div>
               </div>
 
+              <div
+                className="mm-weapon-card"
+                style={{ borderColor: `${selectedChar.color}55`, background: 'rgba(18, 14, 34, 0.78)' }}
+              >
+                <div
+                  className="mm-weapon-frame"
+                  style={{ fontSize: 22, borderColor: `${selectedChar.color}77` }}
+                >
+                  {selectedChar.ultimate.icon}
+                </div>
+                <div className="mm-weapon-info">
+                  <div className="mm-weapon-head">
+                    <span>ESPECIAL (Q / E)</span>
+                    <strong style={{ color: selectedChar.color }}>{selectedChar.ultimate.name}</strong>
+                  </div>
+                  <p>{selectedChar.ultimate.description}</p>
+                </div>
+              </div>
+
               <div className="mm-stats-grid-2x2">
                 <div className="mm-stat-card">
                   <div className="mm-stat-label">

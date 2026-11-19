@@ -6,7 +6,15 @@ export type GameMode = 'timed' | 'infinite' | 'boss_rush' | 'hyper';
 export type AuraSkinId = 'default' | 'crimson' | 'gold' | 'spectral' | 'void' | 'emerald' | 'celestial';
 export type TrailSkinId = 'none' | 'embers' | 'frost' | 'void_mist' | 'golden_sparks' | 'blood_steps';
 export type DamageStyleId = 'classic' | 'neon' | 'gold_royal' | 'crimson_crit';
-export type ExpeditionBuffId = 'fury_elixir' | 'arcane_seed' | 'fortune_charm' | 'iron_aegis';
+export type ExpeditionBuffId =
+  | 'fury_elixir'
+  | 'arcane_seed'
+  | 'fortune_charm'
+  | 'iron_aegis'
+  | 'midas_crown'
+  | 'swift_boots'
+  | 'phoenix_feather'
+  | 'titan_blade';
 
 export interface ExpeditionBuffDef {
   id: ExpeditionBuffId;
@@ -44,6 +52,34 @@ export const EXPEDITION_BUFFS: ExpeditionBuffDef[] = [
     icon: '🛡️',
     cost: 160,
     description: '+40 HP Máximo e +2 de Armadura na próxima expedição.',
+  },
+  {
+    id: 'midas_crown',
+    name: 'Coroa de Midas',
+    icon: '👑',
+    cost: 170,
+    description: 'Comece com 150 🪙 na partida (ativa Poder de Midas + ouro para poções/rerolls).',
+  },
+  {
+    id: 'swift_boots',
+    name: 'Elixir de Vento',
+    icon: '🥾',
+    cost: 140,
+    description: '+18% Velocidade de Movimento e -25% recarga do Dash na próxima expedição.',
+  },
+  {
+    id: 'phoenix_feather',
+    name: 'Pena da Fênix',
+    icon: '🪶',
+    cost: 240,
+    description: 'Concede +1 Ressurreição automática extra na próxima expedição.',
+  },
+  {
+    id: 'titan_blade',
+    name: 'Lâmina Titânica',
+    icon: '⚔️',
+    cost: 220,
+    description: '+30% de Área de Efeito e +12% de Chance Crítica na próxima expedição.',
   },
 ];
 
@@ -134,6 +170,7 @@ export interface HudSnapshot {
   freezeTimer?: number;
   revivalsLeft?: number;
   combo?: number;
+  comboTimer?: number;
   ultCharge?: number;
   nightEvent?: NightEvent | null;
   armor?: number;
@@ -321,6 +358,8 @@ export interface EngineState {
   shrines?: MapShrine[];
   biomeZones?: BiomeZone[];
   familiarTimer?: number;
+  familiarPos?: { x: number; y: number };
+  familiarShots?: number;
   destructibles?: Destructible[];
   nightEvent?: NightEvent | null;
   nextNightEventTime?: number;

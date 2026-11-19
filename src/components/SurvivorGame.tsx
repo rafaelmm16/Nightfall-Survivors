@@ -156,6 +156,7 @@ export default function SurvivorGame() {
       freezeTimer: eng.freezeTimer,
       revivalsLeft: Math.max(0, (p.passives.revival || 0) - p.revivalsUsed),
       combo: eng.comboCount ?? 0,
+      comboTimer: eng.comboTimer ?? 0,
       ultCharge: eng.ultCharge ?? 0,
       nightEvent: eng.nightEvent ? { ...eng.nightEvent } : null,
       armor: p.armor,
@@ -188,6 +189,8 @@ export default function SurvivorGame() {
       fresh.player = new Player(charDef, metaRef.current.permUpgrades);
       fresh.player.arcanas = [selectedArcana];
       fresh.player.expeditionBuffs = activeExpBuffs;
+      fresh.rerollsLeft = (fresh.rerollsLeft ?? 3) + (metaRef.current.permUpgrades.rerollPerm || 0);
+      fresh.banishesLeft = (fresh.banishesLeft ?? 2) + (metaRef.current.permUpgrades.banishPerm || 0);
       if (activeExpBuffs.includes('iron_aegis')) {
         fresh.player.baseMaxHp += 40;
         fresh.player.maxHp += 40;
@@ -195,6 +198,12 @@ export default function SurvivorGame() {
       }
       if (activeExpBuffs.includes('arcane_seed')) {
         fresh.rerollsLeft = (fresh.rerollsLeft ?? 3) + 1;
+      }
+      if (activeExpBuffs.includes('midas_crown')) {
+        fresh.player.gold += 150;
+      }
+      if (activeExpBuffs.includes('phoenix_feather')) {
+        fresh.player.addPassive('revival', true);
       }
       fresh.ultCharge = Math.min(
         100,

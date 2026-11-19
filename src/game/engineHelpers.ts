@@ -1,6 +1,6 @@
 import { gameAudio } from "./audio";
 import { EnemyId, WeaponId } from "./data";
-import { Enemy, FloatingText, Pickup, Player } from "./entities";
+import { Enemy, FloatingText, Pickup, Player, Projectile } from "./entities";
 import { EngineState } from "./types";
 
 export interface HazardCallbacks {
@@ -33,42 +33,79 @@ export function applyPlayerHazardDamage(
   cb: HazardCallbacks,
   emitBlood = false,
 ): boolean {
-  if (eng.godMode || p.invulnTimer > 0) return false;
-  if (p.parryChance > 0 && Math.random() < p.parryChance) {
-    p.invulnTimer = 0.45;
-    eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 8);
+  if (eng.godMode) return false;
+  const isPerfectParry = p.parryWindowTimer > 0;
+  if (!isPerfectParry && p.invulnTimer > 0) return false;
+  if (isPerfectParry || (p.parryChance > 0 && Math.random() < p.parryChance)) {
+    p.invulnTimer = Math.max(p.invulnTimer, 0.55);
+    p.parryWindowTimer = 0;
+    p.parryFlashTimer = 0.45;
+    p.dashCooldown *= 0.5;
+    if (!(eng.curses || []).includes("no_heal")) {
+      p.hp = Math.min(p.maxHp, p.hp + (isPerfectParry ? 8 : 5));
+    }
+    eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + (isPerfectParry ? 14 : 9));
     gameAudio.playParry();
-    spawnParticles(eng, p.x, p.y, "#38bdf8", 16, 200);
+    spawnParticles(eng, p.x, p.y, isPerfectParry ? "#fde047" : "#38bdf8", 20, 230);
+    const shockR = isPerfectParry ? 175 : 145;
     eng.visualEffects.push({
       kind: "explosion",
       x: p.x,
       y: p.y,
-      radius: 135,
+      radius: shockR,
       evolved: true,
-      life: 0.25,
-      maxLife: 0.25,
+      life: 0.28,
+      maxLife: 0.28,
     });
-    const riposteDmg = Math.round(55 * p.damageMult);
+    const riposteDmg = Math.round((isPerfectParry ? 115 : 75) * p.damageMult);
     for (const e of eng.enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - p.x;
       const dy = e.y - p.y;
       const d = Math.hypot(dx, dy);
-      if (d <= 135) {
+      if (d <= shockR) {
         e.hp -= riposteDmg;
-        e.hitFlash = 0.1;
+        e.hitFlash = 0.14;
+        e.slowTimer = Math.max(e.slowTimer, 1.8);
         const len = d || 1;
-        e.knockX += (dx / len) * 280;
-        e.knockY += (dy / len) * 280;
+        e.knockX += (dx / len) * 320;
+        e.knockY += (dy / len) * 320;
       }
     }
     if (eng.enemyProjectiles && eng.enemyProjectiles.length > 0) {
-      eng.enemyProjectiles = eng.enemyProjectiles.filter(
-        (ep) => Math.hypot(ep.x - p.x, ep.y - p.y) > 140,
-      );
+      const remaining = [];
+      for (const ep of eng.enemyProjectiles) {
+        if (Math.hypot(ep.x - p.x, ep.y - p.y) <= shockR + 20) {
+          // Reflect enemy projectile back as a homing counter-bolt!
+          eng.projectiles.push(
+            new Projectile({
+              x: ep.x,
+              y: ep.y,
+              vx: -ep.vx * 1.9,
+              vy: -ep.vy * 1.9,
+              radius: 9,
+              damage: Math.round(95 * p.damageMult),
+              pierce: 2,
+              life: 1.4,
+              color: "#38bdf8",
+              weaponId: p.charDef.startWeapon,
+              homing: true,
+            }),
+          );
+        } else {
+          remaining.push(ep);
+        }
+      }
+      eng.enemyProjectiles = remaining;
     }
     eng.floatingTexts.push(
-      new FloatingText(p.x, p.y - 28, "⚔️ PARRY!", "#38bdf8", 17),
+      new FloatingText(
+        p.x,
+        p.y - 30,
+        isPerfectParry ? "⚔️ PARRY PERFEITO!" : "⚔️ PARRY!",
+        isPerfectParry ? "#fde047" : "#38bdf8",
+        isPerfectParry ? 19 : 17,
+      ),
     );
     return false;
   }

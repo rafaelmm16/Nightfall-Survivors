@@ -245,32 +245,83 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
   p.draw(ctx, camX, camY, eng.elapsed);
 
-  if ((p.passives.familiar || 0) > 0) {
-    const famAngle = eng.elapsed * 2.2;
-    const fx = p.x + Math.cos(famAngle) * 56 - camX;
-    const fy = p.y + Math.sin(famAngle) * 56 - camY;
-    const wing = Math.sin(eng.elapsed * 16) * 5;
+  // Active Parry Stance & Perfect Parry Flash Dome
+  if (p.parryWindowTimer > 0 || p.parryFlashTimer > 0) {
+    const px = p.x - camX;
+    const py = p.y - camY;
+    const isFlash = p.parryFlashTimer > 0;
+    const r = isFlash ? 34 + (0.45 - p.parryFlashTimer) * 40 : 28;
     ctx.save();
-    ctx.fillStyle = 'rgba(168, 85, 247, 0.32)';
+    ctx.globalAlpha = isFlash ? Math.min(1, p.parryFlashTimer * 2.2) : 0.72;
+    ctx.strokeStyle = isFlash ? '#fde047' : '#38bdf8';
+    ctx.fillStyle = isFlash ? 'rgba(253, 224, 71, 0.16)' : 'rgba(56, 189, 248, 0.14)';
+    ctx.lineWidth = isFlash ? 3.5 : 2.2;
     ctx.beginPath();
-    ctx.arc(fx, fy, 14, 0, Math.PI * 2);
+    for (let s = 0; s < 6; s++) {
+      const ang = (Math.PI / 3) * s + eng.elapsed * 2.5;
+      const hx = px + Math.cos(ang) * r;
+      const hy = py + Math.sin(ang) * r;
+      if (s === 0) ctx.moveTo(hx, hy);
+      else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const famLvl = p.passives.familiar || 0;
+  if (famLvl > 0) {
+    const famAngle = eng.elapsed * 2.4;
+    const wx = eng.familiarPos ? eng.familiarPos.x : p.x + Math.cos(famAngle) * 62;
+    const wy = eng.familiarPos ? eng.familiarPos.y : p.y + Math.sin(famAngle) * 62;
+    const fx = wx - camX;
+    const fy = wy - camY;
+    const wing = Math.sin(eng.elapsed * 18) * 6;
+    const isAscended = famLvl >= 5;
+    ctx.save();
+    // Subtle ethereal tether back to player
+    ctx.strokeStyle = isAscended ? 'rgba(253, 224, 71, 0.22)' : 'rgba(192, 132, 252, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(p.x - camX, p.y - camY);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Outer arcane glow
+    ctx.fillStyle = isAscended ? 'rgba(250, 204, 21, 0.32)' : 'rgba(168, 85, 247, 0.34)';
+    ctx.beginPath();
+    ctx.arc(fx, fy, isAscended ? 18 : 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isAscended) {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 15 + Math.sin(eng.elapsed * 8) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Flapping spectral wings
-    ctx.strokeStyle = '#e879f9';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isAscended ? '#fde047' : '#e879f9';
+    ctx.lineWidth = 2.8;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(fx - 10, fy - wing);
+    ctx.moveTo(fx - 12, fy - wing);
     ctx.lineTo(fx, fy);
-    ctx.lineTo(fx + 10, fy - wing);
+    ctx.lineTo(fx + 12, fy - wing);
     ctx.stroke();
-    ctx.fillStyle = '#c084fc';
+
+    // Crow body & glowing eye
+    ctx.fillStyle = isAscended ? '#f59e0b' : '#c084fc';
     ctx.beginPath();
-    ctx.arc(fx, fy, 6.5, 0, Math.PI * 2);
+    ctx.arc(fx, fy, isAscended ? 7.5 : 6.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#fde047';
+    ctx.fillStyle = isAscended ? '#ffffff' : '#fde047';
     ctx.beginPath();
-    ctx.arc(fx + 2, fy - 1, 2.5, 0, Math.PI * 2);
+    ctx.arc(fx + 2.5, fy - 1, 2.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -353,7 +404,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     const boxH = isMobile ? 32 : 40;
     const bx = viewW / 2 - boxW / 2;
     const hasBoss = eng.enemies.some((e) => e.isBoss && e.hp > 0);
-    const by = hasBoss ? (isMobile ? 126 : 146) : isMobile ? 96 : 92;
+    const by = hasBoss ? (isMobile ? 148 : 146) : isMobile ? 112 : 92;
 
     const bgGrad = ctx.createLinearGradient(bx, by, bx + boxW, by);
     bgGrad.addColorStop(0, 'rgba(12, 10, 18, 0.1)');

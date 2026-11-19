@@ -1150,12 +1150,12 @@
   .hud-challenge-card {
     top: auto;
     right: auto;
-    left: 12px;
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 10px;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
     width: 152px;
     padding: 5px 8px;
-    border-radius: 5px;
-    background: rgba(12, 10, 18, 0.82);
+    border-radius: 8px;
+    background: rgba(12, 10, 18, 0.86);
   }
 
   .hud-challenge-tag {

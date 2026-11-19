@@ -13,11 +13,24 @@ export function drawOffscreenIndicators(
   const p = eng.player;
   if (!p) return;
 
-  const margin = 38;
+  const isMobile = viewW < 640;
+  const sideMargin = isMobile ? 24 : 38;
+  const topMargin = isMobile ? 122 : 66;
+  const bottomMargin = isMobile ? 106 : 56;
+  const minXBound = sideMargin;
+  const maxXBound = viewW - sideMargin;
+  const minYBound = topMargin;
+  const maxYBound = viewH - bottomMargin;
   const cx = viewW / 2;
   const cy = viewH / 2;
-  const maxX = cx - margin;
-  const maxY = cy - margin;
+  const clampToSafeBox = (angle: number): { ix: number; iy: number } => {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const tx = cos > 0 ? (maxXBound - cx) / cos : cos < 0 ? (minXBound - cx) / cos : Infinity;
+    const ty = sin > 0 ? (maxYBound - cy) / sin : sin < 0 ? (minYBound - cy) / sin : Infinity;
+    const t = Math.max(0, Math.min(tx, ty));
+    return { ix: cx + cos * t, iy: cy + sin * t };
+  };
   const chestSprite = getPickupSprite('chest');
 
   ctx.save();
@@ -33,12 +46,7 @@ export function drawOffscreenIndicators(
     const dx = pk.x - p.x;
     const dy = pk.y - p.y;
     const angle = Math.atan2(dy, dx);
-    const scale = Math.min(
-      maxX / (Math.abs(Math.cos(angle)) || 0.001),
-      maxY / (Math.abs(Math.sin(angle)) || 0.001)
-    );
-    const ix = cx + Math.cos(angle) * scale;
-    const iy = cy + Math.sin(angle) * scale;
+    const { ix, iy } = clampToSafeBox(angle);
 
     ctx.save();
     ctx.translate(ix, iy);
@@ -89,12 +97,7 @@ export function drawOffscreenIndicators(
     const dx = tgt.x - p.x;
     const dy = tgt.y - p.y;
     const angle = Math.atan2(dy, dx);
-    const scale = Math.min(
-      maxX / (Math.abs(Math.cos(angle)) || 0.001),
-      maxY / (Math.abs(Math.sin(angle)) || 0.001)
-    );
-    const ix = cx + Math.cos(angle) * scale;
-    const iy = cy + Math.sin(angle) * scale;
+    const { ix, iy } = clampToSafeBox(angle);
     ctx.save();
     ctx.translate(ix, iy);
     ctx.fillStyle = 'rgba(15, 11, 24, 0.9)';
@@ -119,8 +122,8 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
   if (!p) return;
 
   const isMobile = viewW < 640;
-  const size = isMobile ? 96 : 134;
-  const pad = isMobile ? 14 : 18;
+  const size = isMobile ? 84 : 134;
+  const pad = isMobile ? 10 : 18;
   const x0 = viewW - size - pad;
   const y0 = viewH - size - pad;
   const cx = x0 + size / 2;
