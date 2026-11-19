@@ -47,10 +47,7 @@ export {
   getDifficultyDef,
   getMapDef,
   purchaseMerchantOffer,
-<<<<<<< HEAD
-=======
   triggerUltimate,
->>>>>>> 0344d20bc49ebd36b432b8dcef4298e9181e89d4
   spawnEnemy,
   spawnParticles,
   spawnScatteredItems,
