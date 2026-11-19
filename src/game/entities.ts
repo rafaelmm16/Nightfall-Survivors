@@ -48,6 +48,8 @@ export class Player {
   public dashDirY = 0;
   public parryWindowTimer = 0;
   public parryFlashTimer = 0;
+  public grazeCooldown = 0;
+  public shield = 0;
   public furyBuffTimer = 0;
   public revivalsUsed = 0;
 
@@ -212,10 +214,29 @@ export class Player {
     return leveled;
   }
 
+  healWithShield(amount: number): void {
+    if (amount <= 0) return;
+    const missing = Math.max(0, this.maxHp - this.hp);
+    const toHp = Math.min(missing, amount);
+    this.hp += toHp;
+    const overflow = amount - toHp;
+    if (overflow > 0) {
+      const maxShield = Math.round(this.maxHp * 0.4);
+      this.shield = Math.min(maxShield, this.shield + Math.round(overflow * 0.65));
+    }
+  }
+
   takeDamage(amount: number): boolean {
     if (this.invulnTimer > 0) return false;
-    const reduced = Math.max(1, Math.round(amount - this.armor));
-    this.hp = Math.max(0, this.hp - reduced);
+    let reduced = Math.max(1, Math.round(amount - this.armor));
+    if (this.shield > 0) {
+      const absorbed = Math.min(this.shield, reduced);
+      this.shield -= absorbed;
+      reduced -= absorbed;
+    }
+    if (reduced > 0) {
+      this.hp = Math.max(0, this.hp - reduced);
+    }
     this.invulnTimer = 0.42;
     return true;
   }
@@ -304,6 +325,7 @@ export class Enemy {
   public xp: number;
   public isBoss: boolean;
   public isMiniBoss = false;
+  public enraged = false;
   public dead = false;
   public affix?: 'swift' | 'vampiric' | 'explosive';
   public attackCooldown = 3.5;

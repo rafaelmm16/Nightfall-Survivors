@@ -900,6 +900,39 @@ export function updateWeapons(
       if (wState.evolved && p.hp < p.maxHp && !(eng.curses ?? []).includes('no_heal')) {
         p.hp = Math.min(p.maxHp, p.hp + 2);
       }
+    } else if (id === 'celestial_lance') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 4;
+      const speed = stats.speed ?? 660;
+      const pierce = stats.pierce ?? 10;
+      const aoeRadius = (stats.aoeRadius ?? 115) * p.areaMult;
+      const sortedByHp = [...visibleEnemies].sort((a, b) => b.hp - a.hp);
+      const primary = sortedByHp[0];
+      const baseAngle = Math.atan2(primary.y - p.y, primary.x - p.x);
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.16;
+        const angle = baseAngle + spread;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 13,
+            damage: stats.damage,
+            pierce,
+            life: 1.4,
+            color: i % 2 === 0 ? '#fde047' : '#f43f5e',
+            weaponId: 'celestial_lance',
+            aoeRadius,
+            angle,
+          })
+        );
+      }
+      if (!(eng.curses ?? []).includes('no_heal')) {
+        p.healWithShield(3);
+      }
     }
   }
 }

@@ -36,6 +36,7 @@ import {
   spawnScatteredItems,
 } from "./spawner";
 import { buildChestReward, buildUpgradePool } from "./upgradePool";
+import { triggerUltimate } from "./ultimates";
 import { updateWeapons } from "./weapons";
 
 export {
@@ -43,6 +44,7 @@ export {
   buildUpgradePool,
   getDifficultyDef,
   getMapDef,
+  triggerUltimate,
   spawnEnemy,
   spawnParticles,
   spawnScatteredItems,
@@ -101,257 +103,6 @@ export function createInitialEngineState(
     ultCharge: 0,
     nextGoblinTime: 75,
   };
-}
-
-export function triggerUltimate(eng: EngineState): boolean {
-  const p = eng.player;
-  if (!p || eng.state !== "playing" || (eng.ultCharge ?? 0) < 100) return false;
-  eng.ultCharge = 0;
-  eng.enemyProjectiles = [];
-  if (eng.settings?.screenShake !== false) eng.screenShake = 14;
-  gameAudio.playChest();
-
-  const noHeal = (eng.curses ?? []).includes("no_heal");
-  const charId = p.charDef.id;
-  const ultInfo = p.charDef.ultimate;
-  const baseDmg = Math.round(185 * p.damageMult);
-
-  const damageRadius = (cx: number, cy: number, radius: number, dmg: number, knock = 300, slow = 0, burn = 0) => {
-    for (const e of eng.enemies) {
-      if (e.hp <= 0) continue;
-      const dx = e.x - cx;
-      const dy = e.y - cy;
-      const d = Math.hypot(dx, dy);
-      if (d <= radius) {
-        e.hp -= dmg;
-        e.hitFlash = 0.14;
-        if (slow > 0) e.slowTimer = Math.max(e.slowTimer, slow);
-        if (burn > 0) e.burnTimer = Math.max(e.burnTimer, burn);
-        if (!e.isBoss && knock > 0) {
-          const len = d || 1;
-          e.knockX += (dx / len) * knock;
-          e.knockY += (dy / len) * knock;
-        }
-      }
-    }
-  };
-
-  if (charId === "alaric") {
-    // 🩸 Tempestade Carmesim: 360° blood storm + life steal + 4s Fury
-    p.furyBuffTimer = Math.max(p.furyBuffTimer, 4.0);
-    p.invulnTimer = Math.max(p.invulnTimer, 1.0);
-    if (!noHeal) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.25));
-    eng.visualEffects.push({ kind: "whip", x: p.x, y: p.y, dir: 1, range: 260, evolved: true, life: 0.35, maxLife: 0.35 });
-    eng.visualEffects.push({ kind: "whip", x: p.x, y: p.y, dir: -1, range: 260, evolved: true, life: 0.35, maxLife: 0.35 });
-    eng.visualEffects.push({ kind: "explosion", x: p.x, y: p.y, radius: 320, evolved: true, life: 0.4, maxLife: 0.4 });
-    spawnParticles(eng, p.x, p.y, "#e11d48", 30, 260);
-    damageRadius(p.x, p.y, 330, Math.round(baseDmg * 1.15), 340);
-  } else if (charId === "lyra") {
-    // 🔮 Chuva de Cometas: 14 homing arcane comets + global magnet
-    p.invulnTimer = Math.max(p.invulnTimer, 1.0);
-    eng.visualEffects.push({ kind: "explosion", x: p.x, y: p.y, radius: 220, evolved: true, life: 0.35, maxLife: 0.35 });
-    spawnParticles(eng, p.x, p.y, "#c084fc", 26, 240);
-    for (let i = 0; i < 14; i++) {
-      const a = (Math.PI * 2 * i) / 14;
-      eng.projectiles.push(
-        new Projectile({
-          x: p.x,
-          y: p.y,
-          vx: Math.cos(a) * 460,
-          vy: Math.sin(a) * 460,
-          radius: 10,
-          damage: Math.round(95 * p.damageMult),
-          pierce: 4,
-          life: 1.8,
-          color: "#c084fc",
-          weaponId: "wand",
-          homing: true,
-        }),
-      );
-    }
-    for (const pk of eng.pickups) {
-      if (pk.kind.startsWith("xp_") || pk.kind === "gold") pk.magnetized = true;
-    }
-  } else if (charId === "gideon") {
-    // 🛡️ Bastião da Aurora: 3.5s invuln + Parry stance + +35% HP + golden shockwave
-    p.invulnTimer = Math.max(p.invulnTimer, 3.5);
-    p.parryWindowTimer = Math.max(p.parryWindowTimer, 3.5);
-    p.parryFlashTimer = 0.5;
-    if (!noHeal) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.35));
-    eng.visualEffects.push({ kind: "explosion", x: p.x, y: p.y, radius: 340, evolved: true, life: 0.45, maxLife: 0.45 });
-    spawnParticles(eng, p.x, p.y, "#fbbf24", 30, 260);
-    damageRadius(p.x, p.y, 340, baseDmg, 460, 2.0);
-  } else if (charId === "vesper") {
-    // 🗡️ Mil Adagas: 20 piercing shadow daggers + reset dash + 5s Fury
-    p.furyBuffTimer = Math.max(p.furyBuffTimer, 5.0);
-    p.dashCooldown = 0;
-    p.invulnTimer = Math.max(p.invulnTimer, 1.2);
-    spawnParticles(eng, p.x, p.y, "#06b6d4", 26, 260);
-    for (let i = 0; i < 20; i++) {
-      const a = (Math.PI * 2 * i) / 20;
-      eng.projectiles.push(
-        new Projectile({
-          x: p.x,
-          y: p.y,
-          vx: Math.cos(a) * 620,
-          vy: Math.sin(a) * 620,
-          radius: 9,
-          damage: Math.round(115 * p.damageMult),
-          pierce: 6,
-          life: 1.2,
-          color: "#22d3ee",
-          weaponId: "dagger",
-          angle: a,
-        }),
-      );
-    }
-  } else if (charId === "ignis") {
-    // ☄️ Cataclismo Vulcânico: 7 explosive meteors on nearby enemies + intense burn
-    p.invulnTimer = Math.max(p.invulnTimer, 1.0);
-    const targets = eng.enemies.filter((e) => e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= 440);
-    for (let i = 0; i < 7; i++) {
-      const t = targets.length > 0 ? targets[i % targets.length] : null;
-      const a = (Math.PI * 2 * i) / 7;
-      const mx = t ? t.x + (Math.random() - 0.5) * 30 : p.x + Math.cos(a) * 160;
-      const my = t ? t.y + (Math.random() - 0.5) * 30 : p.y + Math.sin(a) * 160;
-      eng.visualEffects.push({ kind: "explosion", x: mx, y: my, radius: 135, evolved: true, life: 0.4, maxLife: 0.4 });
-      spawnParticles(eng, mx, my, "#f97316", 12, 220);
-      damageRadius(mx, my, 140, Math.round(baseDmg * 1.1), 220, 0, 4.5);
-    }
-  } else if (charId === "aurelia") {
-    // ⚡ Julgamento Solar: giant holy slam + 5 divine lightnings + +30% HP
-    p.invulnTimer = Math.max(p.invulnTimer, 1.6);
-    if (!noHeal) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.3));
-    eng.visualEffects.push({ kind: "explosion", x: p.x, y: p.y, radius: 370, evolved: true, life: 0.45, maxLife: 0.45 });
-    spawnParticles(eng, p.x, p.y, "#eab308", 28, 250);
-    damageRadius(p.x, p.y, 370, baseDmg, 380, 1.5);
-    const strongest = [...eng.enemies]
-      .filter((e) => e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= 450)
-      .sort((a, b) => b.hp - a.hp)
-      .slice(0, 5);
-    for (const e of strongest) {
-      eng.visualEffects.push({ kind: "lightning", x: e.x, y: e.y, radius: 85, life: 0.3, maxLife: 0.3 });
-      damageRadius(e.x, e.y, 90, Math.round(baseDmg * 0.85), 140);
-    }
-  } else if (charId === "selene") {
-    // ❄️ Zero Temporal: freeze all enemies for 5.5s + 12 frost shards + global magnet
-    p.invulnTimer = Math.max(p.invulnTimer, 1.2);
-    eng.freezeTimer = Math.max(eng.freezeTimer ?? 0, 5.5);
-    eng.visualEffects.push({ kind: "explosion", x: p.x, y: p.y, radius: 340, evolved: true, life: 0.4, maxLife: 0.4 });
-    spawnParticles(eng, p.x, p.y, "#38bdf8", 30, 260);
-    for (let i = 0; i < 12; i++) {
-      const a = (Math.PI * 2 * i) / 12;
-      eng.projectiles.push(
-        new Projectile({
-          x: p.x,
-          y: p.y,
-          vx: Math.cos(a) * 480,
-          vy: Math.sin(a) * 480,
-          radius: 11,
-          damage: Math.round(105 * p.damageMult),
-          pierce: 4,
-          life: 1.5,
-          color: "#7dd3fc",
-          weaponId: "frost",
-          aoeRadius: 60,
-        }),
-      );
-    }
-    for (const pk of eng.pickups) {
-      if (pk.kind.startsWith("xp_") || pk.kind === "gold") pk.magnetized = true;
-    }
-  } else if (charId === "moros") {
-    // 🌙 Ceifa do Eclipse: 10 giant scythes + execute normal enemies below 45% HP
-    p.invulnTimer = Math.max(p.invulnTimer, 1.2);
-    spawnParticles(eng, p.x, p.y, "#c084fc", 28, 250);
-    for (const e of eng.enemies) {
-      if (e.hp > 0 && !e.isBoss && Math.hypot(e.x - p.x, e.y - p.y) <= 380 && e.hp <= e.maxHp * 0.45) {
-        e.hp = 0;
-        e.hitFlash = 0.15;
-      }
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = (Math.PI * 2 * i) / 10;
-      eng.projectiles.push(
-        new Projectile({
-          x: p.x,
-          y: p.y,
-          vx: Math.cos(a) * 430,
-          vy: Math.sin(a) * 430,
-          radius: 19,
-          damage: Math.round(135 * p.damageMult),
-          pierce: 99,
-          life: 1.5,
-          spin: 18,
-          color: "#e879f9",
-          weaponId: "scythe",
-        }),
-      );
-    }
-  } else if (charId === "kaelen") {
-    // ⛓️ Prisão do Abismo: chain up to 12 enemies + paralyze 3s + drain +20 HP
-    p.invulnTimer = Math.max(p.invulnTimer, 1.2);
-    if (!noHeal) p.hp = Math.min(p.maxHp, p.hp + 20);
-    spawnParticles(eng, p.x, p.y, "#0ea5e9", 26, 240);
-    const targets = eng.enemies
-      .filter((e) => e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= 440)
-      .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))
-      .slice(0, 12);
-    let prevX = p.x;
-    let prevY = p.y;
-    for (const e of targets) {
-      eng.visualEffects.push({
-        kind: "chain",
-        x: prevX,
-        y: prevY,
-        x2: e.x,
-        y2: e.y,
-        evolved: true,
-        life: 0.42,
-        maxLife: 0.42,
-      });
-      prevX = e.x;
-      prevY = e.y;
-      e.hp -= Math.round(baseDmg * 1.15);
-      e.hitFlash = 0.14;
-      e.slowTimer = Math.max(e.slowTimer, 3.0);
-    }
-  } else if (charId === "seraphina") {
-    // 🪞 Espelho Infinito: 16 homing bouncing astral blades + 4s Fury + 2.2s invuln
-    p.furyBuffTimer = Math.max(p.furyBuffTimer, 4.0);
-    p.invulnTimer = Math.max(p.invulnTimer, 2.2);
-    spawnParticles(eng, p.x, p.y, "#e879f9", 28, 250);
-    for (let i = 0; i < 16; i++) {
-      const a = (Math.PI * 2 * i) / 16;
-      eng.projectiles.push(
-        new Projectile({
-          x: p.x,
-          y: p.y,
-          vx: Math.cos(a) * 520,
-          vy: Math.sin(a) * 520,
-          radius: 10,
-          damage: Math.round(105 * p.damageMult),
-          pierce: 4,
-          life: 1.6,
-          color: i % 2 === 0 ? "#e879f9" : "#38bdf8",
-          weaponId: "mirror_blade",
-          homing: true,
-          bounce: true,
-        }),
-      );
-    }
-  } else {
-    p.furyBuffTimer = Math.max(p.furyBuffTimer, 3.0);
-    p.invulnTimer = Math.max(p.invulnTimer, 0.8);
-    eng.visualEffects.push({ kind: "explosion", x: p.x, y: p.y, radius: 340, evolved: true, life: 0.45, maxLife: 0.45 });
-    spawnParticles(eng, p.x, p.y, "#fde047", 28, 260);
-    damageRadius(p.x, p.y, 350, baseDmg, 320);
-  }
-
-  eng.floatingTexts.push(
-    new FloatingText(p.x, p.y - 34, `${ultInfo.icon} ${ultInfo.name.toUpperCase()}!`, p.charDef.color || "#fde047", 19),
-  );
-  return true;
 }
 
 export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boolean {
@@ -461,6 +212,10 @@ export function updateEngine(
   }
   if (eng.screenShake > 0)
     eng.screenShake = Math.max(0, eng.screenShake - dt * 28);
+  if (eng.screenFlash && eng.screenFlash.alpha > 0) {
+    eng.screenFlash.alpha = Math.max(0, eng.screenFlash.alpha - dt * 1.4);
+    if (eng.screenFlash.alpha <= 0.01) eng.screenFlash = null;
+  }
   if (eng.bannerTimer > 0) eng.bannerTimer -= dt;
   if ((eng.comboTimer ?? 0) > 0) {
     eng.comboTimer = (eng.comboTimer ?? 0) - dt;
@@ -496,6 +251,7 @@ export function updateEngine(
   if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
   if (p.parryWindowTimer > 0) p.parryWindowTimer = Math.max(0, p.parryWindowTimer - dt);
   if (p.parryFlashTimer > 0) p.parryFlashTimer = Math.max(0, p.parryFlashTimer - dt);
+  if (p.grazeCooldown > 0) p.grazeCooldown = Math.max(0, p.grazeCooldown - dt);
   if (p.furyBuffTimer > 0) p.furyBuffTimer = Math.max(0, p.furyBuffTimer - dt);
 
   if (p.dashTimer > 0) {
@@ -679,6 +435,49 @@ export function updateEngine(
     if (enemy.hp <= 0) {
       enemy.dead = true;
       p.kills++;
+
+      // ❄️ Elemental Shatter on slowed enemy death
+      if (enemy.slowTimer > 0 && eng.projectiles.length < 85) {
+        for (let sh = 0; sh < 3; sh++) {
+          const ang = (Math.PI * 2 * sh) / 3 + Math.random() * 0.4;
+          eng.projectiles.push(
+            new Projectile({
+              x: enemy.x,
+              y: enemy.y,
+              vx: Math.cos(ang) * 390,
+              vy: Math.sin(ang) * 390,
+              radius: 5,
+              damage: Math.round(28 * p.damageMult),
+              pierce: 2,
+              life: 0.55,
+              color: "#bae6fd",
+              weaponId: "frost",
+            }),
+          );
+        }
+      }
+
+      // 🔥 Elemental Ignite Spread on burning enemy death
+      if (enemy.burnTimer > 0) {
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: enemy.x,
+          y: enemy.y,
+          radius: 76,
+          life: 0.22,
+          maxLife: 0.22,
+        });
+        for (const other of eng.enemies) {
+          if (other === enemy || other.hp <= 0) continue;
+          const bdx = other.x - enemy.x;
+          const bdy = other.y - enemy.y;
+          if (bdx * bdx + bdy * bdy <= 78 * 78) {
+            other.burnTimer = Math.max(other.burnTimer, 2.5);
+            other.hp -= Math.round(22 * p.damageMult);
+            other.hitFlash = 0.08;
+          }
+        }
+      }
       if (p.arcanas.includes("harvest") && p.kills % 30 === 0) {
         if (!curses.includes("no_heal")) {
           p.hp = Math.min(p.maxHp, p.hp + 8);
@@ -1013,7 +812,7 @@ export function updateEngine(
         gameAudio.playGem();
         if (p.gainXp(Math.max(1, Math.round(pk.value * mapDef.xpMult * comboMult * eventRewardMult * curseXpMult)))) leveledUp = true;
       } else if (pk.kind === "heal") {
-        p.hp = Math.min(p.maxHp, p.hp + pk.value);
+        p.healWithShield(pk.value);
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 24, `+${pk.value} HP`, "#4ade80", 15),
         );

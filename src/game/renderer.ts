@@ -86,6 +86,18 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
 
   for (const e of eng.enemies) {
     if (e.x >= minX && e.x <= maxX && e.y >= minY && e.y <= maxY) {
+      if (e.isBoss && e.enraged) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+        ctx.lineWidth = 3;
+        const rPulse = e.radius + 10 + Math.sin(eng.elapsed * 12) * 3;
+        ctx.beginPath();
+        ctx.arc(e.x - camX, e.y - camY, rPulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
       if (e.isMiniBoss && e.affix) {
         const affixColor =
           e.affix === 'swift' ? '#38bdf8' : e.affix === 'vampiric' ? '#f43f5e' : '#f97316';
@@ -243,6 +255,20 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       ctx.restore();
     }
   }
+  // Dash Afterimage Ghosts
+  if (p.dashTimer > 0) {
+    const px = p.x - camX;
+    const py = p.y - camY;
+    ctx.save();
+    for (let g = 1; g <= 3; g++) {
+      ctx.globalAlpha = 0.28 - g * 0.07;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(px - p.dashDirX * g * 14, py - p.dashDirY * g * 14, 15 - g * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   p.draw(ctx, camX, camY, eng.elapsed);
 
   // Active Parry Stance & Perfect Parry Flash Dome
@@ -370,6 +396,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
   ctx.fillStyle = cachedVignetteGrad;
   ctx.fillRect(0, 0, viewW, viewH);
+
+  // Impact / Ultimate / Parry Screen Flash
+  if (eng.screenFlash && eng.screenFlash.alpha > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = eng.screenFlash.alpha;
+    ctx.fillStyle = eng.screenFlash.color;
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.restore();
+  }
 
   // Low-HP crimson heartbeat vignette
   if (p.hp > 0 && p.hp / p.maxHp < 0.32) {

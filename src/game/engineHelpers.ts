@@ -41,6 +41,7 @@ export function applyPlayerHazardDamage(
     p.parryWindowTimer = 0;
     p.parryFlashTimer = 0.45;
     p.dashCooldown *= 0.5;
+    eng.screenFlash = { color: isPerfectParry ? "#fde047" : "#38bdf8", alpha: isPerfectParry ? 0.28 : 0.18 };
     if (!(eng.curses || []).includes("no_heal")) {
       p.hp = Math.min(p.maxHp, p.hp + (isPerfectParry ? 8 : 5));
     }
@@ -196,7 +197,14 @@ export function updateShrines(
     if (!tooClose && Math.random() < dt * 0.14) {
       const ang = Math.random() * Math.PI * 2;
       const dist = 320 + Math.random() * 260;
-      const kinds: Array<"fury" | "heal" | "gold" | "chaos"> = ["fury", "heal", "gold", "chaos"];
+      const kinds: Array<"fury" | "heal" | "gold" | "chaos" | "magnet" | "overdrive"> = [
+        "fury",
+        "heal",
+        "gold",
+        "chaos",
+        "magnet",
+        "overdrive",
+      ];
       const kind = kinds[Math.floor(Math.random() * kinds.length)];
       eng.shrines.push({
         id: `shrine_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -239,11 +247,28 @@ export function updateShrines(
             eng.bannerTimer = 2.4;
           } else {
             const healAmt = Math.round(p.maxHp * 0.6);
-            p.hp = Math.min(p.maxHp, p.hp + healAmt);
+            p.healWithShield(healAmt);
             spawnParticles(eng, sh.x, sh.y, "#4ade80", 20, 210);
-            eng.bannerText = `💚 FONTE SAGRADA: +${healAmt} HP!`;
+            eng.bannerText = `💚 FONTE SAGRADA: +${healAmt} HP / Escudo!`;
             eng.bannerTimer = 2.4;
           }
+        } else if (sh.kind === "magnet") {
+          for (const pk of eng.pickups) {
+            if (pk.kind.startsWith("xp_") || pk.kind === "gold") pk.magnetized = true;
+          }
+          for (let g = 0; g < 3; g++) {
+            eng.pickups.push(new Pickup(sh.x + (g - 1) * 18, sh.y, "xp_purple", 12));
+          }
+          spawnParticles(eng, sh.x, sh.y, "#38bdf8", 22, 220);
+          eng.bannerText = "🧲 ALTAR MAGNÉTICO: Todo XP e Ouro atraídos!";
+          eng.bannerTimer = 2.4;
+        } else if (sh.kind === "overdrive") {
+          eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 40);
+          p.dashCooldown = 0;
+          p.furyBuffTimer = Math.max(p.furyBuffTimer, 8);
+          spawnParticles(eng, sh.x, sh.y, "#fde047", 24, 240);
+          eng.bannerText = "⚡ ALTAR DE SOBRECARGA: +40% Especial & Fúria!";
+          eng.bannerTimer = 2.6;
         } else if (sh.kind === "chaos") {
           const wIds = Object.keys(p.weapons) as WeaponId[];
           if (wIds.length > 0) {
@@ -313,6 +338,15 @@ export function updateBossHazards(
       enemyProjs.splice(i, 1);
       if (applyPlayerHazardDamage(eng, p, ep.damage, 7, spawnParticles, cb)) {
         return true;
+      }
+    } else if (d <= p.radius + ep.radius + 26 && p.grazeCooldown <= 0) {
+      p.grazeCooldown = 0.45;
+      p.dashCooldown = Math.max(0, p.dashCooldown - 0.3);
+      p.gold += 3;
+      eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 4);
+      spawnParticles(eng, p.x, p.y, "#38bdf8", 5, 110);
+      if (eng.floatingTexts.length < 40) {
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 26, "⚡ ESQUIVA! +3🪙", "#7dd3fc", 13));
       }
     }
   }

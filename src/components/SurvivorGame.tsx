@@ -120,6 +120,7 @@ export default function SurvivorGame() {
       charIcon: p.charDef.icon,
       hp: Math.max(0, Math.ceil(p.hp)),
       maxHp: p.maxHp,
+      shield: Math.round(p.shield),
       damageMult: p.damageMult,
       cooldownMult: p.cooldownMult,
       speed: Math.round(p.speed),

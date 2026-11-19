@@ -24,7 +24,8 @@ export type WeaponId =
   | 'chakram'
   | 'soul_vortex'
   | 'nova_pulse'
-  | 'blood_lance';
+  | 'blood_lance'
+  | 'celestial_lance';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
 export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';

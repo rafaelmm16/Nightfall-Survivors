@@ -26,6 +26,11 @@ export const SECRET_FUSION_RECIPES: Array<{
     ingredients: ["soul_chain", "mirror_blade"],
     desc: "Fusão Secreta: consome Corrente do Abismo e Dança das Mil Lâminas (libera 1 slot!).",
   },
+  {
+    id: "celestial_lance",
+    ingredients: ["nova_pulse", "blood_lance"],
+    desc: "Fusão Secreta: consome Supernova Cósmica e Empalador Eterno (libera 1 slot!).",
+  },
 ];
 
 export function buildUpgradePool(

@@ -146,6 +146,7 @@ export interface HudSnapshot {
   charIcon: string;
   hp: number;
   maxHp: number;
+  shield?: number;
   damageMult: number;
   cooldownMult: number;
   speed: number;
@@ -201,7 +202,7 @@ export interface Destructible {
 
 export interface MapShrine {
   id: string;
-  kind: 'fury' | 'heal' | 'gold' | 'chaos';
+  kind: 'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive';
   x: number;
   y: number;
   radius: number;
@@ -341,6 +342,7 @@ export interface EngineState {
   nextBossTime: number;
   bossCount: number;
   screenShake: number;
+  screenFlash?: { color: string; alpha: number } | null;
   orbAngle: number;
   bannerText: string;
   bannerTimer: number;

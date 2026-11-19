@@ -57,7 +57,11 @@ export function renderWorldEntities(
             ? '#4ade80'
             : sh.kind === 'chaos'
               ? '#c084fc'
-              : '#fbbf24';
+              : sh.kind === 'magnet'
+                ? '#38bdf8'
+                : sh.kind === 'overdrive'
+                  ? '#fde047'
+                  : '#fbbf24';
       const label =
         sh.kind === 'fury'
           ? '🔥 FÚRIA'
@@ -65,7 +69,11 @@ export function renderWorldEntities(
             ? '💚 CURA'
             : sh.kind === 'chaos'
               ? '🎲 CAOS'
-              : '🪙 OURO';
+              : sh.kind === 'magnet'
+                ? '🧲 ÍMÃ'
+                : sh.kind === 'overdrive'
+                  ? '⚡ CARGA'
+                  : '🪙 OURO';
       const pct = Math.min(1, sh.progress / sh.duration);
 
       ctx.save();

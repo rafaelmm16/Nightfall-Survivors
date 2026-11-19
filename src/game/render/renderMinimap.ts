@@ -81,8 +81,30 @@ export function drawOffscreenIndicators(
     extraTargets.push({
       x: sh.x,
       y: sh.y,
-      color: sh.kind === 'fury' ? '#f97316' : sh.kind === 'heal' ? '#4ade80' : sh.kind === 'chaos' ? '#c084fc' : '#fbbf24',
-      icon: sh.kind === 'fury' ? '🔥' : sh.kind === 'heal' ? '💚' : sh.kind === 'chaos' ? '🎲' : '🪙',
+      color:
+        sh.kind === 'fury'
+          ? '#f97316'
+          : sh.kind === 'heal'
+            ? '#4ade80'
+            : sh.kind === 'chaos'
+              ? '#c084fc'
+              : sh.kind === 'magnet'
+                ? '#38bdf8'
+                : sh.kind === 'overdrive'
+                  ? '#fde047'
+                  : '#fbbf24',
+      icon:
+        sh.kind === 'fury'
+          ? '🔥'
+          : sh.kind === 'heal'
+            ? '💚'
+            : sh.kind === 'chaos'
+              ? '🎲'
+              : sh.kind === 'magnet'
+                ? '🧲'
+                : sh.kind === 'overdrive'
+                  ? '⚡'
+                  : '🪙',
     });
   }
   for (const e of eng.enemies) {

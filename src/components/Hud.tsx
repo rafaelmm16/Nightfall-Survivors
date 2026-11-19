@@ -170,13 +170,29 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
               </span>
               <span className="hud-hp-text">
                 ❤️ {hud.hp}/{hud.maxHp}
+                {(hud.shield ?? 0) > 0 && (
+                  <span style={{ color: '#38bdf8', marginLeft: 4 }}>🛡️{hud.shield}</span>
+                )}
               </span>
             </div>
-            <div className="hud-hp-bar-bg">
+            <div className="hud-hp-bar-bg" style={{ position: 'relative' }}>
               <div
                 className="hud-hp-bar-fill"
                 style={{ width: `${Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100))}%` }}
               />
+              {(hud.shield ?? 0) > 0 && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    height: '100%',
+                    width: `${Math.min(100, ((hud.shield ?? 0) / Math.max(1, hud.maxHp)) * 100)}%`,
+                    background: 'linear-gradient(90deg, rgba(56,189,248,0.75), rgba(186,230,253,0.9))',
+                    borderRadius: 999,
+                  }}
+                />
+              )}
             </div>
           </div>
 
