@@ -6,7 +6,7 @@ import { EngineState } from './types';
 export type DamageEnemyFn = (
   enemy: Enemy,
   rawDamage: number,
-  weaponId?: WeaponId,
+  weaponId: WeaponId,
   knockDirX?: number,
   knockDirY?: number,
   knockForce?: number
@@ -84,7 +84,6 @@ export function updateWeapons(
         const radius = (stats.radius ?? 74) * p.areaMult;
         eng.visualEffects.push({ kind: 'aura', x: p.x, y: p.y, radius, life: 0.22, maxLife: 0.22 });
         const r2 = radius * radius;
-        const knock = wState.evolved ? 140 : wState.level >= 6 ? 95 : 45;
         for (const e of eng.enemies) {
           if (e.hp <= 0) continue;
           const dx = e.x - p.x;
@@ -92,7 +91,7 @@ export function updateWeapons(
           if (dx * dx + dy * dy <= r2) {
             e.slowTimer = 0.4;
             const len = Math.hypot(dx, dy) || 1;
-            damageEnemy(e, stats.damage, 'aura', dx / len, dy / len, knock);
+            damageEnemy(e, stats.damage, 'aura', dx / len, dy / len, 45);
           }
         }
       }
@@ -496,11 +495,7 @@ export function updateWeapons(
           y: ty,
           radius: aoeRadius,
           evolved: wState.evolved,
-<<<<<<< HEAD
-          color: wState.evolved ? '#38bdf8' : '#c084fc',
-=======
           style: 'arcane',
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
           life: 0.3,
           maxLife: 0.3,
         });

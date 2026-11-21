@@ -10,7 +10,6 @@ interface HudProps {
   hud: HudSnapshot;
   muted: boolean;
   isTouch: boolean;
-  isPlaying: boolean;
   onToggleMute: () => void;
   onTogglePause: () => void;
   onTriggerDash?: () => void;
@@ -18,17 +17,8 @@ interface HudProps {
   onJoystickMove: (x: number, y: number, active: boolean) => void;
 }
 
-<<<<<<< HEAD
-export function Hud({ hud, muted, isPlaying, onToggleMute, onTogglePause, onJoystickMove }: HudProps) {
-=======
 export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, onTriggerUlt, onJoystickMove }: HudProps) {
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
   useEffect(() => {
-    if (!isPlaying) {
-      onJoystickMove(0, 0, false);
-      return;
-    }
-
     let activeTouchId: number | null = null;
     let activePointerId: number | null = null;
     let originX = 0;
@@ -146,7 +136,6 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
     window.addEventListener('pointercancel', handlePointerUp);
 
     return () => {
-      resetDrag();
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
@@ -156,7 +145,7 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, on
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [isPlaying, onJoystickMove]);
+  }, [onJoystickMove]);
 
   return (
     <div id="hud">

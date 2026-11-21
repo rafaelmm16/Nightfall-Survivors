@@ -292,10 +292,7 @@ export interface VisualEffect {
   range?: number;
   radius?: number;
   evolved?: boolean;
-<<<<<<< HEAD
-=======
   style?: 'fire' | 'frost' | 'poison' | 'holy' | 'arcane' | 'blood' | 'star';
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
   color?: string;
   life: number;
   maxLife: number;
@@ -307,50 +304,6 @@ export interface HighScore {
   level: number;
 }
 
-<<<<<<< HEAD
-export interface CareerStats {
-  totalRuns: number;
-  totalKills: number;
-  totalTimeSec: number;
-  totalBosses: number;
-  bestLevel: number;
-}
-
-export interface PlayerSettings {
-  selectedCharId: string;
-  selectedDifficulty: DifficultyId;
-  selectedMode: GameMode;
-  muted: boolean;
-}
-
-export interface SavedRunState {
-  version: number;
-  savedAt: number;
-  charId: string;
-  difficulty: DifficultyId;
-  mode: GameMode;
-  elapsed: number;
-  nextBossTime: number;
-  bossCount: number;
-  nextMiniBossTime: number;
-  challengeCooldown: number;
-  activeChallenge: InGameChallenge | null;
-  pendingLevelUps: number;
-  player: {
-    x: number;
-    y: number;
-    hp: number;
-    level: number;
-    xp: number;
-    xpToNext: number;
-    kills: number;
-    gold: number;
-    facingX: number;
-    facingY: number;
-    weapons: Partial<Record<WeaponId, { level: number; damageDealt: number; evolved?: boolean }>>;
-    passives: Partial<Record<PassiveId, number>>;
-  };
-=======
 export type TalentId =
   | 'carnage_1'
   | 'carnage_2'
@@ -402,7 +355,6 @@ export interface EclipseArena {
   phase: 1 | 2 | 3;
   laserAngle: number;
   pillars: EclipsePillar[];
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 }
 
 export interface MetaProgress {
@@ -417,11 +369,7 @@ export interface MetaProgress {
   expeditionBuffs?: ExpeditionBuffId[];
   settings?: Partial<GameSettings>;
   daily?: DailyProgress;
-<<<<<<< HEAD
-  stats?: CareerStats;
-=======
   achievements?: AchievementProgress;
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 }
 
 export interface EngineState {
@@ -469,7 +417,6 @@ export interface EngineState {
   keys: Record<string, boolean>;
   joyVec: { x: number; y: number; active: boolean };
   upgradeChoices: UpgradeChoice[];
-  pendingLevelUps: number;
   hudTick: number;
   activeChallenge?: InGameChallenge | null;
   challengeCooldown?: number;
