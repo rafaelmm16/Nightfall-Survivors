@@ -1,531 +1,14 @@
-import { WEAPONS } from './data';
-import { drawPixelSpriteToCanvas, PixelSpriteDef } from './gameIconsData';
-import { getPickupSprite } from './sprites';
+import { AURA_SKINS, WEAPONS } from './data';
+import { renderParticlesAndTexts, renderVisualEffects } from './render/renderEffects';
+import { drawMinimap, drawOffscreenIndicators } from './render/renderMinimap';
+import { renderWorldEntities } from './render/renderWorldEntities';
 import { EngineState } from './types';
+import { drawBackground } from './worldBackground';
 
-function tileHash(c: number, r: number, salt = 0): number {
-  const x = Math.sin(c * 12.9898 + r * 78.233 + salt * 37.719) * 43758.5453;
-  return x - Math.floor(x);
-}
+export { drawBackground };
 
-function biomeValue(c: number, r: number): number {
-  const nx = Math.sin(c * 0.085 + r * 0.045) * 0.5 + Math.cos(c * 0.04 - r * 0.09) * 0.5;
-  return (nx + 1) * 0.5; // 0..1
-}
-
-function isRoadCol(c: number): boolean {
-  return Math.abs(c) % 11 === 0;
-}
-
-function isRoadRow(r: number): boolean {
-  return Math.abs(r) % 9 === 0;
-}
-
-function isSanctuaryTile(c: number, r: number): boolean {
-  return Math.abs(c) <= 2 && Math.abs(r) <= 2;
-}
-
-// 16x16 Pixel Art World Props
-const MAP_PROP_SPRITES: Record<string, PixelSpriteDef> = {
-  pillar: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      S: '#94a3b8',
-      s: '#64748b',
-      d: '#475569',
-      M: '#22c55e',
-      m: '#15803d',
-    },
-    rows: [
-      '....########....',
-      '...#SSSSSSSS#...',
-      '...#sddddddS#...',
-      '....#SSssSS#....',
-      '....#SMMssS#....',
-      '....#SmMssd#....',
-      '....#SSsssd#....',
-      '....#sSsssd#....',
-      '....#sSSssd#....',
-      '....#ssMMsd#....',
-      '....#ssmMsd#....',
-      '...#SSSSSSSS#...',
-      '..#SSssssssSS#..',
-      '..#dddddddddd#..',
-      '..############..',
-      '................',
-    ],
-  },
-  tombstone: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      G: '#94a3b8',
-      g: '#64748b',
-      d: '#334155',
-      W: '#cbd5e1',
-      M: '#4ade80',
-    },
-    rows: [
-      '.....######.....',
-      '....#GGGGGG#....',
-      '...#GGWWWWGG#...',
-      '...#GGGGGGGG#...',
-      '..#GGGg##gGGG#..',
-      '..#GG######GG#..',
-      '..#GGGg##gGGG#..',
-      '..#GGGg##gGGG#..',
-      '..#gggg##gggg#..',
-      '..#ggddddddgg#..',
-      '..#gddddddddg#..',
-      '.##MMddddddMM##.',
-      '.#MMMddddddMMM#.',
-      '.##############.',
-      '................',
-      '................',
-    ],
-  },
-  brazier: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      Y: '#fef08a',
-      O: '#f97316',
-      R: '#dc2626',
-      M: '#64748b',
-      d: '#334155',
-      G: '#fbbf24',
-    },
-    rows: [
-      '.......##.......',
-      '......#YY#......',
-      '.....#OYYO#.....',
-      '....#ROYYOR#....',
-      '....#RYYYYR#....',
-      '..############..',
-      '.#GGGGGGGGGGGG#.',
-      '.#dMMMMMMMMMMd#.',
-      '..##dMMMMMMd##..',
-      '....#dMMMMd#....',
-      '....#ddMMdd#....',
-      '...#MMMMMMMM#...',
-      '..#dddddddddd#..',
-      '..############..',
-      '................',
-      '................',
-    ],
-  },
-  tree: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      B: '#78350f',
-      b: '#451a03',
-      R: '#e11d48',
-      E: '#fbbf24',
-    },
-    rows: [
-      '.##..........##.',
-      '#BB#...##...#BB#',
-      '.#BB#.#BB#.#BB#.',
-      '..#BB##BB##BB#..',
-      '...##BBBBBB##...',
-      '....#BbBBbB#....',
-      '...#BB#EE#BB#...',
-      '....#B####B#....',
-      '....#BbbbbB#....',
-      '....#BBbbBB#....',
-      '...#BBBbbBBB#...',
-      '..#BBb#bb#bBB#..',
-      '.#bb#..##..#bb#.',
-      '.###........###.',
-      '................',
-      '................',
-    ],
-  },
-  obelisk: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      P: '#3b0764',
-      p: '#581c87',
-      C: '#38bdf8',
-      W: '#e0f2fe',
-      d: '#1e1b4b',
-    },
-    rows: [
-      '.......##.......',
-      '......#pp#......',
-      '.....#pCWp#.....',
-      '....#ppCCpp#....',
-      '....#pPWWPp#....',
-      '....#pPCCPp#....',
-      '....#ppWWpp#....',
-      '....#pPCCPp#....',
-      '....#dPPPPd#....',
-      '...#ddPPPPdd#...',
-      '..#dddPPPPddd#..',
-      '..############..',
-      '................',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-  mushrooms: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      C: '#38bdf8',
-      W: '#e0f2fe',
-      P: '#c084fc',
-      S: '#cbd5e1',
-    },
-    rows: [
-      '................',
-      '................',
-      '.....######.....',
-      '...##CCCCCC##...',
-      '..#CCWWCCCCWC#..',
-      '..#CCCCCCCCCC#..',
-      '..############..',
-      '.....#SSSS#.##..',
-      '..##.#SSSS#PWP#.',
-      '.#CW#.#SS##PPP#.',
-      '.####.#SS#.###..',
-      '..##..####..#S#.',
-      '............###.',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-  bones: {
-    w: 16,
-    h: 16,
-    palette: {
-      '#': '#090710',
-      W: '#f1f5f9',
-      G: '#94a3b8',
-    },
-    rows: [
-      '................',
-      '................',
-      '................',
-      '....######......',
-      '...#WWWWWW#.....',
-      '...#W#WW#W#.##..',
-      '...#WWWWWW#GWW#.',
-      '....#G##G##WW#..',
-      '..###WWWWWW##...',
-      '.#WWWGGGGWWW#...',
-      '..###....###....',
-      '................',
-      '................',
-      '................',
-      '................',
-      '................',
-    ],
-  },
-};
-
-const propCanvasCache = new Map<string, HTMLCanvasElement>();
-const groundTileCache = new Map<string, HTMLCanvasElement>();
-
-function getPropCanvas(id: string, size = 44): HTMLCanvasElement | null {
-  if (typeof document === 'undefined') return null;
-  const key = `${id}_${size}`;
-  const cached = propCanvasCache.get(key);
-  if (cached) return cached;
-
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d');
-  const def = MAP_PROP_SPRITES[id];
-  if (ctx && def) {
-    drawPixelSpriteToCanvas(ctx, def, size, 2);
-  }
-  propCanvasCache.set(key, c);
-  return c;
-}
-
-function getGroundTileCanvas(kind: string, variant: number): HTMLCanvasElement | null {
-  if (typeof document === 'undefined') return null;
-  const key = `${kind}_${variant}`;
-  const cached = groundTileCache.get(key);
-  if (cached) return cached;
-
-  const size = 96;
-  const grid = 24; // 24x24 crisp pixel art grid (each pixel = 4x4 screen px)
-  const px = size / grid;
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  ctx.imageSmoothingEnabled = false;
-
-  // Base fill per biome / tile kind
-  let base = '#181526';
-  let alt1 = '#1e1b2e';
-  let alt2 = '#14111f';
-  let detail = '#2a2440';
-
-  if (kind === 'sanctuary') {
-    base = '#231d36';
-    alt1 = '#2c2545';
-    alt2 = '#1b162b';
-    detail = '#d9aa63';
-  } else if (kind.startsWith('road')) {
-    base = '#2b2838';
-    alt1 = '#363247';
-    alt2 = '#211e2b';
-    detail = '#47425c';
-  } else if (kind === 'forest') {
-    base = '#131d24';
-    alt1 = '#17252e';
-    alt2 = '#0f171d';
-    detail = '#1e3a2f';
-  } else if (kind === 'blood') {
-    base = '#211321';
-    alt1 = '#2b182b';
-    alt2 = '#180d18';
-    detail = '#4a1d34';
-  }
-
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, size, size);
-
-  // Pixel-art dither & stone/grass texture
-  for (let gy = 0; gy < grid; gy++) {
-    for (let gx = 0; gx < grid; gx++) {
-      const h = tileHash(gx + variant * 31, gy + variant * 17, 3);
-      if (kind.startsWith('road')) {
-        // Cobblestone paver pattern (6x4 blocks)
-        const brickRow = Math.floor(gy / 4);
-        const offset = (brickRow % 2) * 3;
-        const isMortar = gy % 4 === 0 || (gx + offset) % 6 === 0;
-        if (isMortar) {
-          ctx.fillStyle = alt2;
-          ctx.fillRect(gx * px, gy * px, px, px);
-        } else if (h > 0.65) {
-          ctx.fillStyle = alt1;
-          ctx.fillRect(gx * px, gy * px, px, px);
-        } else if (h < 0.14) {
-          ctx.fillStyle = detail;
-          ctx.fillRect(gx * px, gy * px, px, px);
-        }
-      } else if (kind === 'sanctuary') {
-        const isBorder = gx === 0 || gy === 0 || gx === grid - 1 || gy === grid - 1;
-        if (isBorder) {
-          ctx.fillStyle = 'rgba(217, 170, 99, 0.28)';
-          ctx.fillRect(gx * px, gy * px, px, px);
-        } else if ((gx + gy) % 6 === 0 && h > 0.4) {
-          ctx.fillStyle = alt1;
-          ctx.fillRect(gx * px, gy * px, px, px);
-        }
-      } else {
-        if (h > 0.78) {
-          ctx.fillStyle = alt1;
-          ctx.fillRect(gx * px, gy * px, px, px);
-        } else if (h < 0.16) {
-          ctx.fillStyle = alt2;
-          ctx.fillRect(gx * px, gy * px, px, px);
-        } else if (h > 0.48 && h < 0.51) {
-          ctx.fillStyle = detail;
-          ctx.fillRect(gx * px, gy * px, px * 2, px);
-        }
-      }
-    }
-  }
-
-  // Road curb borders
-  if (kind === 'road_h') {
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(0, 0, size, px);
-    ctx.fillRect(0, size - px, size, px);
-  } else if (kind === 'road_v') {
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(0, 0, px, size);
-    ctx.fillRect(size - px, 0, px, size);
-  }
-
-  // Subtle pixel grass tufts or pebbles
-  if (!kind.startsWith('road') && kind !== 'sanctuary') {
-    const tuftX = Math.floor(tileHash(variant, 1, 9) * 16 + 3) * px;
-    const tuftY = Math.floor(tileHash(variant, 2, 9) * 16 + 3) * px;
-    ctx.fillStyle = kind === 'forest' ? '#22c55e44' : kind === 'blood' ? '#f43f5e38' : '#64748b44';
-    ctx.fillRect(tuftX, tuftY, px, px * 2);
-    ctx.fillRect(tuftX + px * 2, tuftY + px, px, px);
-  }
-
-  groundTileCache.set(key, c);
-  return c;
-}
-
-export function drawBackground(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  camX: number,
-  camY: number,
-  time = 0
-): void {
-  ctx.fillStyle = '#120f1d';
-  ctx.fillRect(0, 0, width, height);
-
-  const tile = 96;
-  const startCol = Math.floor(camX / tile) - 1;
-  const endCol = startCol + Math.ceil(width / tile) + 3;
-  const startRow = Math.floor(camY / tile) - 1;
-  const endRow = startRow + Math.ceil(height / tile) + 3;
-
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-
-  // Pass 1: Ground tiles
-  for (let r = startRow; r <= endRow; r++) {
-    const roadR = isRoadRow(r);
-    for (let c = startCol; c <= endCol; c++) {
-      const roadC = isRoadCol(c);
-      const sx = Math.round(c * tile - camX);
-      const sy = Math.round(r * tile - camY);
-      const hash = tileHash(c, r, 1);
-      const variant = Math.floor(hash * 6);
-
-      let kind = 'ruins';
-      if (isSanctuaryTile(c, r)) {
-        kind = 'sanctuary';
-      } else if (roadR && roadC) {
-        kind = 'road_cross';
-      } else if (roadR) {
-        kind = 'road_h';
-      } else if (roadC) {
-        kind = 'road_v';
-      } else {
-        const b = biomeValue(c, r);
-        kind = b > 0.64 ? 'forest' : b < 0.34 ? 'blood' : 'ruins';
-      }
-
-      const tileCanvas = getGroundTileCanvas(kind, variant);
-      if (tileCanvas) {
-        ctx.drawImage(tileCanvas, sx, sy);
-      }
-    }
-  }
-
-  // Central Spawn Sanctuary Runic Circle at (0, 0)
-  const originX = -camX;
-  const originY = -camY;
-  if (originX > -220 && originX < width + 220 && originY > -220 && originY < height + 220) {
-    ctx.save();
-    const pulse = 0.22 + Math.sin(time * 2.5) * 0.06;
-    ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(originX, originY, 118, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = `rgba(192, 132, 252, ${pulse * 0.9})`;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(originX, originY, 84, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Pass 2: Environmental Props, Torchlight & Landmarks
-  for (let r = startRow; r <= endRow; r++) {
-    const roadR = isRoadRow(r);
-    for (let c = startCol; c <= endCol; c++) {
-      const roadC = isRoadCol(c);
-      if (c === 0 && r === 0) continue; // Keep exact spawn point clear
-
-      const sx = Math.round(c * tile - camX);
-      const sy = Math.round(r * tile - camY);
-      const hash = tileHash(c, r, 1);
-      const subHash = tileHash(c, r, 2);
-      const cx = Math.round(sx + tile * 0.5 + (subHash - 0.5) * 22);
-      const cy = Math.round(sy + tile * 0.5 + (hash - 0.5) * 18);
-
-      // Corner braziers around spawn sanctuary or road intersections
-      const isSanctuaryCorner = Math.abs(c) === 2 && Math.abs(r) === 2;
-      const isRoadLamp = (roadR && !roadC && Math.abs(c) % 4 === 0 && hash > 0.45) || isSanctuaryCorner;
-
-      let propId: string | null = null;
-      let propSize = 44;
-
-      if (isRoadLamp) {
-        propId = 'brazier';
-        propSize = 42;
-      } else if (!roadR && !roadC && !isSanctuaryTile(c, r)) {
-        if (hash > 0.965) {
-          propId = 'obelisk';
-          propSize = 52;
-        } else if (hash > 0.935) {
-          propId = 'pillar';
-          propSize = 48;
-        } else if (hash > 0.9) {
-          propId = 'tombstone';
-          propSize = 42;
-        } else if (hash > 0.865) {
-          propId = 'tree';
-          propSize = 52;
-        } else if (hash < 0.032) {
-          propId = 'mushrooms';
-          propSize = 36;
-        } else if (hash < 0.068) {
-          propId = 'bones';
-          propSize = 36;
-        }
-      }
-
-      if (propId) {
-        // Ground shadow
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-        ctx.beginPath();
-        ctx.ellipse(cx, cy + propSize * 0.34, propSize * 0.34, propSize * 0.16, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Warm torchlight or arcane glow
-        if (propId === 'brazier') {
-          const flicker = Math.sin(time * 9 + c * 3.1 + r * 5.7) * 3;
-          const grad = ctx.createRadialGradient(cx, cy - 6, 4, cx, cy - 6, 56 + flicker);
-          grad.addColorStop(0, 'rgba(251, 146, 60, 0.26)');
-          grad.addColorStop(0.5, 'rgba(245, 158, 11, 0.09)');
-          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(cx, cy - 6, 56 + flicker, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (propId === 'obelisk' || propId === 'mushrooms') {
-          const glowR = propId === 'obelisk' ? 48 : 30;
-          const grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowR);
-          grad.addColorStop(0, 'rgba(56, 189, 248, 0.2)');
-          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        const sp = getPropCanvas(propId, propSize);
-        if (sp) {
-          ctx.drawImage(sp, Math.round(cx - sp.width / 2), Math.round(cy - sp.height / 2));
-        }
-      }
-    }
-  }
-
-  ctx.restore();
-}
+let cachedVignetteKey = '';
+let cachedVignetteGrad: CanvasGradient | null = null;
 
 export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, eng: EngineState): void {
   const viewW = canvas.clientWidth || window.innerWidth || canvas.width;
@@ -538,7 +21,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       viewH,
       performance.now() * 0.02,
       performance.now() * 0.01,
-      performance.now() * 0.001
+      performance.now() * 0.001,
+      eng.mapId
     );
     return;
   }
@@ -548,12 +32,28 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   const camX = p.x - viewW / 2 + shakeX;
   const camY = p.y - viewH / 2 + shakeY;
 
-  drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed);
+  drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed, eng.mapId);
+
+  if (eng.mapId === 'volcano') {
+    ctx.fillStyle = 'rgba(185, 28, 28, 0.14)';
+    ctx.fillRect(0, 0, viewW, viewH);
+  } else if (eng.mapId === 'glacier') {
+    ctx.fillStyle = 'rgba(14, 116, 144, 0.16)';
+    ctx.fillRect(0, 0, viewW, viewH);
+  } else if (eng.mapId === 'swamp') {
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+
+  if (eng.nightEvent?.kind === 'blood_moon') {
+    ctx.fillStyle = 'rgba(153, 27, 27, 0.16)';
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
 
   if (p.weapons.aura) {
     const aState = p.weapons.aura;
     const aStats = WEAPONS.aura.getStats(aState.level, aState.evolved);
-    const r = aStats.radius ?? 74;
+    const r = (aStats.radius ?? 74) * p.areaMult;
     const px = p.x - camX;
     const py = p.y - camY;
     ctx.save();
@@ -581,6 +81,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   const minY = camY - 70;
   const maxY = camY + viewH + 70;
 
+<<<<<<< HEAD
   for (const pk of eng.pickups) {
     if (pk.x >= minX && pk.x <= maxX && pk.y >= minY && pk.y <= maxY) {
       pk.draw(ctx, camX, camY, eng.elapsed);
@@ -709,10 +210,48 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     }
     ctx.restore();
   }
+=======
+  renderWorldEntities(ctx, camX, camY, minX, maxX, minY, maxY, eng);
+  renderVisualEffects(ctx, camX, camY, eng);
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 
   for (const e of eng.enemies) {
     if (e.x >= minX && e.x <= maxX && e.y >= minY && e.y <= maxY) {
+      if (e.isBoss && e.enraged) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+        ctx.lineWidth = 3;
+        const rPulse = e.radius + 10 + Math.sin(eng.elapsed * 12) * 3;
+        ctx.beginPath();
+        ctx.arc(e.x - camX, e.y - camY, rPulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (e.isMiniBoss && e.affix) {
+        const affixColor =
+          e.affix === 'swift' ? '#38bdf8' : e.affix === 'vampiric' ? '#f43f5e' : '#f97316';
+        ctx.save();
+        ctx.strokeStyle = affixColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(e.x - camX, e.y - camY, e.radius + 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       e.draw(ctx, camX, camY, eng.elapsed);
+      if ((eng.freezeTimer ?? 0) > 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(e.x - camX, e.y - camY, e.radius + 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
   for (const proj of eng.projectiles) {
@@ -743,20 +282,251 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     }
     ctx.restore();
   }
+  if (eng.telegraphs && eng.telegraphs.length > 0) {
+    for (const t of eng.telegraphs) {
+      const tx = t.x - camX;
+      const ty = t.y - camY;
+      const progress = Math.max(0, Math.min(1, 1 - t.timeLeft / t.maxTime));
+      ctx.save();
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      ctx.beginPath();
+      ctx.arc(tx, ty, t.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+      ctx.beginPath();
+      ctx.arc(tx, ty, t.radius * progress, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.arc(tx, ty, t.radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  if (eng.enemyProjectiles && eng.enemyProjectiles.length > 0) {
+    for (const ep of eng.enemyProjectiles) {
+      const ex = ep.x - camX;
+      const ey = ep.y - camY;
+      ctx.save();
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+      ctx.beginPath();
+      ctx.arc(ex, ey, ep.radius * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = ep.color;
+      ctx.beginPath();
+      ctx.arc(ex, ey, ep.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef2f2';
+      ctx.beginPath();
+      ctx.arc(ex, ey, ep.radius * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  const auraId = eng.settings?.auraSkin;
+  if (auraId && auraId !== 'default') {
+    const skin = AURA_SKINS.find((s) => s.id === auraId);
+    if (skin) {
+      const ax = p.x - camX;
+      const ay = p.y - camY + 3;
+      const baseR = 25 + Math.sin(eng.elapsed * 4) * 2;
+      ctx.save();
+
+      // Inner soft radial halo
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = skin.color;
+      ctx.beginPath();
+      ctx.arc(ax, ay, baseR + 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Outer rotating rune ring
+      ctx.globalAlpha = 0.72 + Math.sin(eng.elapsed * 5) * 0.18;
+      ctx.strokeStyle = skin.color;
+      ctx.lineWidth = 2.4;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(eng.elapsed * 1.4);
+      if (auraId === 'spectral' || auraId === 'void' || auraId === 'celestial') {
+        ctx.setLineDash([8, 6]);
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, baseR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Secondary counter-rotating sigil for higher-tier auras
+      if (auraId === 'gold' || auraId === 'void' || auraId === 'celestial') {
+        ctx.rotate(-eng.elapsed * 2.8);
+        ctx.setLineDash([4, 7]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, baseR + 6, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Orbiting sparks / stars around the player
+      const orbCount = auraId === 'celestial' ? 5 : auraId === 'gold' || auraId === 'void' ? 4 : 3;
+      const orbSpeed = auraId === 'crimson' ? 3.2 : 2.4;
+      ctx.fillStyle = skin.color;
+      ctx.globalAlpha = 0.9;
+      for (let i = 0; i < orbCount; i++) {
+        const ang = eng.elapsed * orbSpeed + (i * Math.PI * 2) / orbCount;
+        const ox = ax + Math.cos(ang) * (baseR + 3);
+        const oy = ay + Math.sin(ang) * (baseR + 3);
+        ctx.beginPath();
+        ctx.arc(ox, oy, auraId === 'celestial' ? 3.2 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  // Dash Afterimage Ghosts
+  if (p.dashTimer > 0) {
+    const px = p.x - camX;
+    const py = p.y - camY;
+    ctx.save();
+    for (let g = 1; g <= 3; g++) {
+      ctx.globalAlpha = 0.28 - g * 0.07;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(px - p.dashDirX * g * 14, py - p.dashDirY * g * 14, 15 - g * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   p.draw(ctx, camX, camY, eng.elapsed);
+
+  // Co-op Player 2 rendering
+  if (eng.coOpMode && eng.player2 && eng.player2.hp > 0) {
+    const p2 = eng.player2;
+    p2.draw(ctx, camX, camY, eng.elapsed);
+    ctx.save();
+    ctx.font = '800 10px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText('P2', p2.x - camX, p2.y - camY - 24);
+    ctx.restore();
+  }
+
+  // Active Parry Stance & Perfect Parry Flash Dome
+  if (p.parryWindowTimer > 0 || p.parryFlashTimer > 0) {
+    const px = p.x - camX;
+    const py = p.y - camY;
+    const isFlash = p.parryFlashTimer > 0;
+    const r = isFlash ? 34 + (0.45 - p.parryFlashTimer) * 40 : 28;
+    ctx.save();
+    ctx.globalAlpha = isFlash ? Math.min(1, p.parryFlashTimer * 2.2) : 0.72;
+    ctx.strokeStyle = isFlash ? '#fde047' : '#38bdf8';
+    ctx.fillStyle = isFlash ? 'rgba(253, 224, 71, 0.16)' : 'rgba(56, 189, 248, 0.14)';
+    ctx.lineWidth = isFlash ? 3.5 : 2.2;
+    ctx.beginPath();
+    for (let s = 0; s < 6; s++) {
+      const ang = (Math.PI / 3) * s + eng.elapsed * 2.5;
+      const hx = px + Math.cos(ang) * r;
+      const hy = py + Math.sin(ang) * r;
+      if (s === 0) ctx.moveTo(hx, hy);
+      else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  const famLvl = p.passives.familiar || 0;
+  if (famLvl > 0) {
+    const famAngle = eng.elapsed * 2.4;
+    const wx = eng.familiarPos ? eng.familiarPos.x : p.x + Math.cos(famAngle) * 62;
+    const wy = eng.familiarPos ? eng.familiarPos.y : p.y + Math.sin(famAngle) * 62;
+    const fx = wx - camX;
+    const fy = wy - camY;
+    const wing = Math.sin(eng.elapsed * 18) * 6;
+    const isAscended = famLvl >= 5;
+    ctx.save();
+    // Subtle ethereal tether back to player
+    ctx.strokeStyle = isAscended ? 'rgba(253, 224, 71, 0.22)' : 'rgba(192, 132, 252, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(p.x - camX, p.y - camY);
+    ctx.lineTo(fx, fy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Outer arcane glow
+    ctx.fillStyle = isAscended ? 'rgba(250, 204, 21, 0.32)' : 'rgba(168, 85, 247, 0.34)';
+    ctx.beginPath();
+    ctx.arc(fx, fy, isAscended ? 18 : 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isAscended) {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 15 + Math.sin(eng.elapsed * 8) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Flapping spectral wings
+    ctx.strokeStyle = isAscended ? '#fde047' : '#e879f9';
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(fx - 12, fy - wing);
+    ctx.lineTo(fx, fy);
+    ctx.lineTo(fx + 12, fy - wing);
+    ctx.stroke();
+
+    // Crow body & glowing eye
+    ctx.fillStyle = isAscended ? '#f59e0b' : '#c084fc';
+    ctx.beginPath();
+    ctx.arc(fx, fy, isAscended ? 7.5 : 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = isAscended ? '#ffffff' : '#fde047';
+    ctx.beginPath();
+    ctx.arc(fx + 2.5, fy - 1, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
   if (p.weapons.orbs) {
     const oState = p.weapons.orbs;
     const oStats = WEAPONS.orbs.getStats(oState.level, oState.evolved);
     const count = oStats.count ?? 2;
-    const radius = oStats.radius ?? 78;
+    const radius = (oStats.radius ?? 78) * p.areaMult;
+    const px = p.x - camX;
+    const py = p.y - camY;
+    ctx.save();
+    // Subtle orbital path ring
+    ctx.strokeStyle = oState.evolved ? 'rgba(251, 191, 36, 0.2)' : 'rgba(192, 132, 252, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.arc(px, py, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
     for (let i = 0; i < count; i++) {
       const a = eng.orbAngle + (i * Math.PI * 2) / count;
-      const ox = p.x + Math.cos(a) * radius - camX;
-      const oy = p.y + Math.sin(a) * radius - camY;
-      ctx.fillStyle = oState.evolved ? 'rgba(251, 191, 36, 0.28)' : 'rgba(168, 85, 247, 0.28)';
+      const ox = px + Math.cos(a) * radius;
+      const oy = py + Math.sin(a) * radius;
+      // Curved orbital wake behind each orb
+      ctx.strokeStyle = oState.evolved ? 'rgba(251, 191, 36, 0.55)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = oState.evolved ? 6 : 4.5;
+      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(ox, oy, oState.evolved ? 17 : 15, 0, Math.PI * 2);
+      ctx.arc(px, py, radius, a - 0.55, a);
+      ctx.stroke();
+
+      ctx.fillStyle = oState.evolved ? 'rgba(251, 191, 36, 0.32)' : 'rgba(168, 85, 247, 0.32)';
+      ctx.beginPath();
+      ctx.arc(ox, oy, oState.evolved ? 18 : 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = oState.evolved ? '#f59e0b' : '#c084fc';
       ctx.beginPath();
@@ -764,35 +534,58 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+      ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
   }
 
-  for (const pt of eng.particles) {
-    if (pt.x >= minX && pt.x <= maxX && pt.y >= minY && pt.y <= maxY) {
-      pt.draw(ctx, camX, camY);
-    }
-  }
-  for (const ft of eng.floatingTexts) {
-    if (ft.x >= minX && ft.x <= maxX && ft.y >= minY && ft.y <= maxY) {
-      ft.draw(ctx, camX, camY);
-    }
-  }
+  renderParticlesAndTexts(ctx, camX, camY, minX, maxX, minY, maxY, eng);
 
-  const grad = ctx.createRadialGradient(
-    viewW / 2,
-    viewH / 2,
-    40,
-    viewW / 2,
-    viewH / 2,
-    Math.max(viewW, viewH) * 0.78
-  );
-  grad.addColorStop(0, 'rgba(255, 220, 150, 0.08)');
-  grad.addColorStop(0.45, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, 'rgba(0,0,0,0.32)');
-  ctx.fillStyle = grad;
+  const vigKey = `${viewW}x${viewH}`;
+  if (!cachedVignetteGrad || cachedVignetteKey !== vigKey) {
+    cachedVignetteKey = vigKey;
+    const grad = ctx.createRadialGradient(
+      viewW / 2,
+      viewH / 2,
+      40,
+      viewW / 2,
+      viewH / 2,
+      Math.max(viewW, viewH) * 0.78
+    );
+    grad.addColorStop(0, 'rgba(255, 220, 150, 0.08)');
+    grad.addColorStop(0.45, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.32)');
+    cachedVignetteGrad = grad;
+  }
+  ctx.fillStyle = cachedVignetteGrad;
   ctx.fillRect(0, 0, viewW, viewH);
+
+  // Impact / Ultimate / Parry Screen Flash
+  if (eng.screenFlash && eng.screenFlash.alpha > 0.01) {
+    ctx.save();
+    ctx.globalAlpha = eng.screenFlash.alpha;
+    ctx.fillStyle = eng.screenFlash.color;
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.restore();
+  }
+
+  // Low-HP crimson heartbeat vignette
+  if (p.hp > 0 && p.hp / p.maxHp < 0.32) {
+    const pulse = 0.14 + Math.abs(Math.sin(eng.elapsed * 6.5)) * 0.18;
+    const dangerGrad = ctx.createRadialGradient(
+      viewW / 2,
+      viewH / 2,
+      Math.min(viewW, viewH) * 0.3,
+      viewW / 2,
+      viewH / 2,
+      Math.max(viewW, viewH) * 0.72
+    );
+    dangerGrad.addColorStop(0, 'rgba(225, 29, 72, 0)');
+    dangerGrad.addColorStop(1, `rgba(225, 29, 72, ${pulse.toFixed(2)})`);
+    ctx.fillStyle = dangerGrad;
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
 
   // Off-screen Chest & Boss Directional Pointers
   if (eng.state !== 'menu') {
@@ -810,7 +603,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     const boxH = isMobile ? 32 : 40;
     const bx = viewW / 2 - boxW / 2;
     const hasBoss = eng.enemies.some((e) => e.isBoss && e.hp > 0);
-    const by = hasBoss ? (isMobile ? 126 : 146) : isMobile ? 96 : 92;
+    const by = hasBoss ? (isMobile ? 148 : 146) : isMobile ? 112 : 92;
 
     const bgGrad = ctx.createLinearGradient(bx, by, bx + boxW, by);
     bgGrad.addColorStop(0, 'rgba(12, 10, 18, 0.1)');
@@ -836,6 +629,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     drawMinimap(ctx, viewW, viewH, eng);
   }
 }
+<<<<<<< HEAD
 
 function drawOffscreenIndicators(
   ctx: CanvasRenderingContext2D,
@@ -1073,3 +867,5 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
   ctx.fillText('MAPA', cx, y0 + 11);
   ctx.restore();
 }
+=======
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e

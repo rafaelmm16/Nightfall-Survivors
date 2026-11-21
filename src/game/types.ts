@@ -1,10 +1,112 @@
 import { Enemy, FloatingText, Particle, Pickup, Player, Projectile } from './entities';
-import { DifficultyId, PassiveId, PermUpgradeId, WeaponId } from './data';
+import { AchievementDef, ArcanaId, CurseId, DifficultyId, MapId, PassiveId, PermUpgradeId, WeaponId } from './data';
 
-export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'paused' | 'gameover';
-export type GameMode = 'timed' | 'infinite';
+export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'merchant' | 'paused' | 'gameover';
+export type GameMode = 'timed' | 'infinite' | 'boss_rush' | 'hyper' | 'daily_seed';
+export type AuraSkinId = 'default' | 'crimson' | 'gold' | 'spectral' | 'void' | 'emerald' | 'celestial';
+export type TrailSkinId = 'none' | 'embers' | 'frost' | 'void_mist' | 'golden_sparks' | 'blood_steps';
+export type DamageStyleId = 'classic' | 'neon' | 'gold_royal' | 'crimson_crit';
+export type ExpeditionBuffId =
+  | 'fury_elixir'
+  | 'arcane_seed'
+  | 'fortune_charm'
+  | 'iron_aegis'
+  | 'midas_crown'
+  | 'swift_boots'
+  | 'phoenix_feather'
+  | 'titan_blade';
+
+export interface ExpeditionBuffDef {
+  id: ExpeditionBuffId;
+  name: string;
+  icon: string;
+  cost: number;
+  description: string;
+}
+
+export const EXPEDITION_BUFFS: ExpeditionBuffDef[] = [
+  {
+    id: 'fury_elixir',
+    name: 'Elixir de Fúria',
+    icon: '🔥',
+    cost: 150,
+    description: '+20% Dano Global durante toda a próxima expedição.',
+  },
+  {
+    id: 'arcane_seed',
+    name: 'Semente Suprema',
+    icon: '⚡',
+    cost: 200,
+    description: 'Comece com +50% de carga na Supernova Astral e +1 Reroll extra.',
+  },
+  {
+    id: 'fortune_charm',
+    name: 'Amuleto da Fortuna',
+    icon: '💎',
+    cost: 180,
+    description: '+35% XP e +35% Ouro ganhos durante toda a próxima expedição.',
+  },
+  {
+    id: 'iron_aegis',
+    name: 'Égide de Ferro',
+    icon: '🛡️',
+    cost: 160,
+    description: '+40 HP Máximo e +2 de Armadura na próxima expedição.',
+  },
+  {
+    id: 'midas_crown',
+    name: 'Coroa de Midas',
+    icon: '👑',
+    cost: 170,
+    description: 'Comece com 150 🪙 na partida (ativa Poder de Midas + ouro para poções/rerolls).',
+  },
+  {
+    id: 'swift_boots',
+    name: 'Elixir de Vento',
+    icon: '🥾',
+    cost: 140,
+    description: '+18% Velocidade de Movimento e -25% recarga do Dash na próxima expedição.',
+  },
+  {
+    id: 'phoenix_feather',
+    name: 'Pena da Fênix',
+    icon: '🪶',
+    cost: 240,
+    description: 'Concede +1 Ressurreição automática extra na próxima expedição.',
+  },
+  {
+    id: 'titan_blade',
+    name: 'Lâmina Titânica',
+    icon: '⚔️',
+    cost: 220,
+    description: '+30% de Área de Efeito e +12% de Chance Crítica na próxima expedição.',
+  },
+];
+
+export interface GameSettings {
+  musicVol: number;
+  sfxVol: number;
+  showDamageNumbers: boolean;
+  screenShake: boolean;
+  reducedParticles: boolean;
+  auraSkin: AuraSkinId;
+  trailSkin?: TrailSkinId;
+  damageStyle?: DamageStyleId;
+}
+
+export const DEFAULT_SETTINGS: GameSettings = {
+  musicVol: 0.35,
+  sfxVol: 0.85,
+  showDamageNumbers: true,
+  screenShake: true,
+  reducedParticles: false,
+  auraSkin: 'default',
+  trailSkin: 'none',
+  damageStyle: 'classic',
+};
 
 export const TIMED_MODE_DURATION = 600; // 10 minutos em segundos
+export const HYPER_MODE_DURATION = 300; // 5 minutos em segundos
 
 export interface ChestRewardItem {
   title: string;
@@ -13,6 +115,7 @@ export interface ChestRewardItem {
   isEvolution: boolean;
   kind?: 'weapon' | 'passive';
   itemId?: WeaponId | PassiveId;
+  fusionConsume?: WeaponId[];
 }
 
 export interface ChestReward {
@@ -32,6 +135,7 @@ export interface UpgradeChoice {
   nextLevel: number;
   isNew: boolean;
   isEvolution?: boolean;
+  fusionConsume?: WeaponId[];
   name: string;
   icon: string;
   desc: string;
@@ -42,6 +146,7 @@ export interface HudSnapshot {
   charIcon: string;
   hp: number;
   maxHp: number;
+  shield?: number;
   damageMult: number;
   cooldownMult: number;
   speed: number;
@@ -56,15 +161,80 @@ export interface HudSnapshot {
   boss: { name: string; hpPercent: number } | null;
   difficulty: DifficultyId;
   mode: GameMode;
+  mapId?: MapId;
+  curses?: CurseId[];
+  arcanas?: ArcanaId[];
   worldDestroyed?: boolean;
   activeChallenge?: InGameChallenge | null;
+  dashCooldown?: number;
+  furyTimer?: number;
+  freezeTimer?: number;
+  revivalsLeft?: number;
+  combo?: number;
+  comboTimer?: number;
+  ultCharge?: number;
+  nightEvent?: NightEvent | null;
+  armor?: number;
+  regen?: number;
+  critChance?: number;
+  parryChance?: number;
+  areaMult?: number;
+  xpMult?: number;
+  goldMult?: number;
+}
+
+export interface NightEvent {
+  kind: 'blood_moon' | 'swarm' | 'arcane_storm';
+  title: string;
+  icon: string;
+  timeLeft: number;
+  duration: number;
+}
+
+export interface Destructible {
+  id: string;
+  kind: 'urn' | 'crate';
+  x: number;
+  y: number;
+  radius: number;
+  hp: number;
+}
+
+export interface MapShrine {
+  id: string;
+  kind: 'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive';
+  x: number;
+  y: number;
+  radius: number;
+  progress: number;
+  duration: number;
+}
+
+export interface BiomeZone {
+  id: string;
+  kind: 'magma' | 'frost' | 'acid' | 'spirit';
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+}
+
+export interface RunHistoryEntry {
+  date: string;
+  charName: string;
+  mapName: string;
+  elapsed: number;
+  kills: number;
+  level: number;
+  gold: number;
 }
 
 export interface InGameChallenge {
   id: string;
   title: string;
   icon: string;
-  kind: 'kills' | 'survive' | 'boss' | 'gold' | 'no_hit';
+  kind: 'kills' | 'survive' | 'boss' | 'gold' | 'no_hit' | 'destructibles' | 'shrine';
   target: number;
   progress: number;
   timeLeft: number;
@@ -79,14 +249,53 @@ export interface DailyProgress {
   claimed: string[];
 }
 
-export interface VisualEffect {
-  kind: 'whip' | 'lightning' | 'aura' | 'explosion';
+export interface AchievementProgress {
+  claimed: string[];
+  stats: {
+    totalKills: number;
+    totalBosses: number;
+    totalEvos: number;
+    maxElapsed: number;
+    maxCombo?: number;
+    maxLevel?: number;
+    curseSurvived?: number;
+  };
+}
+
+export interface EnemyProjectile {
   x: number;
   y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  damage: number;
+  life: number;
+  color: string;
+}
+
+export interface GroundTelegraph {
+  x: number;
+  y: number;
+  radius: number;
+  timeLeft: number;
+  maxTime: number;
+  damage: number;
+}
+
+export interface VisualEffect {
+  kind: 'whip' | 'lightning' | 'aura' | 'explosion' | 'chain';
+  x: number;
+  y: number;
+  x2?: number;
+  y2?: number;
   dir?: number;
   range?: number;
   radius?: number;
   evolved?: boolean;
+<<<<<<< HEAD
+=======
+  style?: 'fire' | 'frost' | 'poison' | 'holy' | 'arcane' | 'blood' | 'star';
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
   color?: string;
   life: number;
   maxLife: number;
@@ -98,6 +307,7 @@ export interface HighScore {
   level: number;
 }
 
+<<<<<<< HEAD
 export interface CareerStats {
   totalRuns: number;
   totalKills: number;
@@ -140,6 +350,59 @@ export interface SavedRunState {
     weapons: Partial<Record<WeaponId, { level: number; damageDealt: number; evolved?: boolean }>>;
     passives: Partial<Record<PassiveId, number>>;
   };
+=======
+export type TalentId =
+  | 'carnage_1'
+  | 'carnage_2'
+  | 'carnage_key'
+  | 'bastion_1'
+  | 'bastion_2'
+  | 'bastion_key'
+  | 'arcane_1'
+  | 'arcane_2'
+  | 'arcane_key';
+
+export type MerchantOfferId =
+  | 'explosive_crits'
+  | 'cosmic_magnet'
+  | 'blood_pact'
+  | 'guaranteed_chest'
+  | 'supreme_elixir';
+
+export interface MerchantOffer {
+  id: MerchantOfferId;
+  name: string;
+  icon: string;
+  cost: number;
+  description: string;
+  bought?: boolean;
+}
+
+export interface WanderingMerchant {
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+  offers: MerchantOffer[];
+}
+
+export interface EclipsePillar {
+  x: number;
+  y: number;
+  radius: number;
+  hp: number;
+  maxHp: number;
+}
+
+export interface EclipseArena {
+  cx: number;
+  cy: number;
+  radius: number;
+  phase: 1 | 2 | 3;
+  laserAngle: number;
+  pillars: EclipsePillar[];
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 }
 
 export interface MetaProgress {
@@ -147,19 +410,49 @@ export interface MetaProgress {
   permUpgrades: Partial<Record<PermUpgradeId, number>>;
   unlockedChars: string[];
   unlockedWeapons: WeaponId[];
+  unlockedAuras?: AuraSkinId[];
+  unlockedTrails?: TrailSkinId[];
+  unlockedDamageStyles?: DamageStyleId[];
+  unlockedTalents?: TalentId[];
+  expeditionBuffs?: ExpeditionBuffId[];
+  settings?: Partial<GameSettings>;
   daily?: DailyProgress;
+<<<<<<< HEAD
   stats?: CareerStats;
+=======
+  achievements?: AchievementProgress;
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 }
 
 export interface EngineState {
   state: GameState;
   difficulty: DifficultyId;
   mode: GameMode;
+  mapId?: MapId;
+  curses?: CurseId[];
+  arcanas?: ArcanaId[];
+  settings?: GameSettings;
+  freezeTimer?: number;
+  maxCombo?: number;
   worldDestroyed?: boolean;
   godMode?: boolean;
   player: Player | null;
+  player2?: Player | null;
+  coOpMode?: boolean;
+  dailyMutators?: string[];
+  unlockedTalents?: TalentId[];
+  merchant?: WanderingMerchant | null;
+  nextMerchantTime?: number;
+  eclipseArena?: EclipseArena | null;
+  finalBossSpawned?: boolean;
+  finalBossDefeated?: boolean;
+  echoBuffTimer?: number;
+  parryHasteTimer?: number;
+  relics?: string[];
   enemies: Enemy[];
   projectiles: Projectile[];
+  enemyProjectiles?: EnemyProjectile[];
+  telegraphs?: GroundTelegraph[];
   pickups: Pickup[];
   particles: Particle[];
   floatingTexts: FloatingText[];
@@ -169,6 +462,7 @@ export interface EngineState {
   nextBossTime: number;
   bossCount: number;
   screenShake: number;
+  screenFlash?: { color: string; alpha: number } | null;
   orbAngle: number;
   bannerText: string;
   bannerTimer: number;
@@ -180,6 +474,22 @@ export interface EngineState {
   activeChallenge?: InGameChallenge | null;
   challengeCooldown?: number;
   nextMiniBossTime?: number;
+  rerollsLeft?: number;
+  paidRerollsUsed?: number;
+  banishesLeft?: number;
+  banishedIds?: string[];
+  shrines?: MapShrine[];
+  biomeZones?: BiomeZone[];
+  familiarTimer?: number;
+  familiarPos?: { x: number; y: number };
+  familiarShots?: number;
+  destructibles?: Destructible[];
+  nightEvent?: NightEvent | null;
+  nextNightEventTime?: number;
+  comboCount?: number;
+  comboTimer?: number;
+  ultCharge?: number;
+  nextGoblinTime?: number;
 }
 
 export function getUpgradeCost(baseCost: number, costStep: number, currentLvl: number): number {
@@ -190,5 +500,35 @@ export function formatTime(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export function getAchievementValue(ach: AchievementDef, meta: MetaProgress): number {
+  const stats = meta.achievements?.stats ?? {
+    totalKills: 0,
+    totalBosses: 0,
+    totalEvos: 0,
+    maxElapsed: 0,
+  };
+  switch (ach.kind) {
+    case 'totalKills':
+      return stats.totalKills;
+    case 'totalBosses':
+      return stats.totalBosses;
+    case 'totalEvos':
+      return stats.totalEvos;
+    case 'maxElapsed':
+      return stats.maxElapsed;
+    case 'maxCombo':
+      return stats.maxCombo ?? 0;
+    case 'unlockedWeapons':
+      return meta.unlockedWeapons.length;
+    case 'maxLevel':
+      return stats.maxLevel ?? 0;
+    case 'curseSurvived':
+      return stats.curseSurvived ?? 0;
+    case 'totalGold':
+    default:
+      return meta.totalGold;
+  }
 }
 

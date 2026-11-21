@@ -1,0 +1,322 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ACHIEVEMENTS,
+  CHARACTERS,
+  CURSES,
+  DEFAULT_UNLOCKED_WEAPONS,
+  getDailyChallengesForDate,
+  getWeaponStats,
+  WEAPONS,
+} from '../data';
+import { getDailySeedConfig } from '../dailySeed';
+import { buildChestReward, buildUpgradePool, createInitialEngineState, purchaseMerchantOffer, triggerUltimate } from '../engine';
+import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
+import { applyPlayerHazardDamage } from '../engineHelpers';
+import { Enemy, Player } from '../entities';
+import { EnemySpatialGrid } from '../spatialGrid';
+import { getDefaultMeta, importSaveData } from '../storage';
+import { ENEMY_TYPES } from '../data';
+import { getAchievementValue } from '../types';
+
+describe('Survivor Game Core Logic', () => {
+  it('scales weapon stats beyond max level in infinite mode', () => {
+    const base = getWeaponStats('whip', 8, false);
+    const over = getWeaponStats('whip', 12, false);
+    expect(over.damage).toBeGreaterThan(base.damage);
+    if (base.cooldown !== undefined && over.cooldown !== undefined) {
+      expect(over.cooldown).toBeLessThanOrEqual(base.cooldown);
+    }
+  });
+
+  it('offers evolution in buildUpgradePool when weapon is max level and passive is owned', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const charDef = CHARACTERS[0];
+    const player = new Player(charDef, {});
+    const startW = charDef.startWeapon;
+    const def = WEAPONS[startW];
+    player.weapons[startW] = { level: def.maxLevel, timer: 0, damageDealt: 0, evolved: false };
+    player.passives[def.evolution.passive] = 1;
+    eng.player = player;
+
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    const evo = pool.find((c) => c.kind === 'weapon' && c.id === startW && c.isEvolution);
+    expect(evo).toBeDefined();
+    expect(evo?.name).toBe(def.evolution.name);
+  });
+
+  it('excludes banished items from buildUpgradePool', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.player = new Player(CHARACTERS[0], {});
+    eng.banishedIds = ['passive:boots', 'weapon:wand'];
+
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    expect(pool.some((c) => c.kind === 'passive' && c.id === 'boots')).toBe(false);
+    expect(pool.some((c) => c.kind === 'weapon' && c.id === 'wand')).toBe(false);
+  });
+
+  it('generates deterministic daily challenges for a given date', () => {
+    const a = getDailyChallengesForDate('2026-11-16');
+    const b = getDailyChallengesForDate('2026-11-16');
+    expect(a).toHaveLength(3);
+    expect(a.map((c) => c.id)).toEqual(b.map((c) => c.id));
+  });
+
+  it('rejects invalid save JSON and accepts valid save JSON', () => {
+    expect(importSaveData('not-json')).toBeNull();
+    const valid = importSaveData(
+      JSON.stringify({ meta: { totalGold: 420, unlockedChars: ['alaric'], unlockedWeapons: ['whip'] } })
+    );
+    expect(valid).not.toBeNull();
+    expect(valid?.totalGold).toBe(420);
+  });
+
+  it('reduces dash cooldown and boosts area with dash and area passives', () => {
+    const player = new Player(CHARACTERS[0], {});
+    expect(player.dashCooldownDuration).toBe(4);
+    expect(player.areaMult).toBe(1);
+
+    player.addPassive('dash');
+    player.addPassive('area');
+    expect(player.dashCooldownDuration).toBeLessThan(4);
+    expect(player.areaMult).toBeCloseTo(1.15);
+  });
+
+  it('revives the player instead of game over when revival passive is owned', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.addPassive('revival');
+    player.hp = 10;
+    eng.player = player;
+
+    const isGameOver = applyPlayerHazardDamage(
+      eng,
+      player,
+      50,
+      5,
+      () => {},
+      { onClearInputs: () => {}, onGameOver: () => {} }
+    );
+
+    expect(isGameOver).toBe(false);
+    expect(player.revivalsUsed).toBe(1);
+    expect(player.hp).toBe(Math.round(player.maxHp * 0.5));
+    expect(player.invulnTimer).toBeGreaterThan(0);
+  });
+
+  it('offers secret fusion thermo_orb when fireball and frost are both evolved', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.weapons.fireball = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.frost = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    eng.player = player;
+
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    const fusion = pool.find((c) => c.id === 'thermo_orb');
+    expect(fusion).toBeDefined();
+    expect(fusion?.fusionConsume).toEqual(['fireball', 'frost']);
+  });
+
+  it('offers secret fusions crimson_reap and eclipse_nova when prerequisites are evolved', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.weapons.whip = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.scythe = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.totem = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.lightning = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.soul_chain = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.mirror_blade = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    eng.player = player;
+
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    const crimson = pool.find((c) => c.id === 'crimson_reap');
+    const eclipse = pool.find((c) => c.id === 'eclipse_nova');
+    const vortex = pool.find((c) => c.id === 'soul_vortex');
+    expect(crimson?.fusionConsume).toEqual(['whip', 'scythe']);
+    expect(eclipse?.fusionConsume).toEqual(['totem', 'lightning']);
+    expect(vortex?.fusionConsume).toEqual(['soul_chain', 'mirror_blade']);
+  });
+
+  it('builds a chest reward with gold, heal, and valid items', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.player = new Player(CHARACTERS[0], {});
+    const reward = buildChestReward(eng, DEFAULT_UNLOCKED_WEAPONS, 1);
+    expect(reward.gold).toBeGreaterThanOrEqual(50);
+    expect(reward.heal).toBe(40);
+    expect(reward.items.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('computes achievement progress via getAchievementValue', () => {
+    const meta = getDefaultMeta();
+    meta.totalGold = 500;
+    meta.achievements = {
+      claimed: [],
+      stats: { totalKills: 300, totalBosses: 2, totalEvos: 1, maxElapsed: 120, maxCombo: 210 },
+    };
+    const comboAch = ACHIEVEMENTS.find((a) => a.id === 'ach_combo_200')!;
+    const goldAch = ACHIEVEMENTS.find((a) => a.id === 'ach_gold_1000')!;
+    expect(getAchievementValue(comboAch, meta)).toBe(210);
+    expect(getAchievementValue(goldAch, meta)).toBe(500);
+  });
+
+  it('scales xpToNext steeply on level up and stores selected curses', () => {
+    const player = new Player(CHARACTERS[0], {});
+    const initialXpReq = player.xpToNext;
+    player.gainXp(initialXpReq);
+    expect(player.level).toBe(2);
+    expect(player.xpToNext).toBeGreaterThan(initialXpReq);
+
+    const eng = createInitialEngineState('normal', 'hyper', 'swamp', [CURSES[0].id, CURSES[2].id]);
+    expect(eng.curses).toEqual(['frenzy', 'no_heal']);
+    expect(eng.mode).toBe('hyper');
+    expect(eng.mapId).toBe('swamp');
+  });
+
+  it('validates and sanitizes save backups with zod in importSaveData', () => {
+    expect(importSaveData('invalid json')).toBeNull();
+    expect(importSaveData(JSON.stringify({ wrong: true }))).toBeNull();
+
+    const valid = importSaveData(
+      JSON.stringify({
+        meta: {
+          totalGold: 999,
+          permUpgrades: { might: 3 },
+          unlockedChars: ['alaric', 'aurelia'],
+          unlockedWeapons: ['whip', 'chakram'],
+        },
+      })
+    );
+    expect(valid).not.toBeNull();
+    expect(valid?.totalGold).toBe(999);
+    expect(valid?.unlockedChars).toContain('aurelia');
+    expect(valid?.unlockedWeapons).toContain('chakram');
+  });
+
+  it('queries nearby enemies accurately using EnemySpatialGrid', () => {
+    const grid = new EnemySpatialGrid();
+    const near = new Enemy(ENEMY_TYPES.bat, 100, 100, 1, 1, 1);
+    const far = new Enemy(ENEMY_TYPES.bat, 1200, 1200, 1, 1, 1);
+    grid.build([near, far]);
+
+    const results: Enemy[] = [];
+    grid.queryRadius(110, 110, 80, results);
+    expect(results).toContain(near);
+    expect(results).not.toContain(far);
+  });
+
+  it('triggers Perfect Parry during dash parryWindowTimer and reflects projectiles', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.hp = 60;
+    player.parryWindowTimer = 0.3;
+    eng.player = player;
+    eng.enemyProjectiles = [
+      { x: 30, y: 0, vx: -100, vy: 0, radius: 8, damage: 15, life: 2, color: '#f43f5e' },
+    ];
+
+    const isGameOver = applyPlayerHazardDamage(
+      eng,
+      player,
+      40,
+      5,
+      () => {},
+      { onClearInputs: () => {}, onGameOver: () => {} }
+    );
+
+    expect(isGameOver).toBe(false);
+    expect(player.hp).toBeGreaterThan(60); // Healed on Perfect Parry
+    expect(eng.enemyProjectiles.length).toBe(0); // Reflected
+    expect(eng.projectiles.length).toBe(1); // Counter-bolt spawned
+    expect(eng.ultCharge).toBeGreaterThan(0);
+  });
+
+  it('executes distinct character-specific Ultimates for Selene, Gideon, and Vesper', () => {
+    const seleneDef = CHARACTERS.find((c) => c.id === 'selene')!;
+    const engS = createInitialEngineState('normal', 'timed', 'glacier');
+    engS.state = 'playing';
+    engS.player = new Player(seleneDef, {});
+    engS.ultCharge = 100;
+    expect(triggerUltimate(engS)).toBe(true);
+    expect(engS.freezeTimer).toBeGreaterThanOrEqual(5.5);
+    expect(engS.projectiles.length).toBe(12);
+
+    const vesperDef = CHARACTERS.find((c) => c.id === 'vesper')!;
+    const engV = createInitialEngineState('normal', 'timed', 'graveyard');
+    engV.state = 'playing';
+    engV.player = new Player(vesperDef, {});
+    engV.player.dashCooldown = 3;
+    engV.ultCharge = 100;
+    expect(triggerUltimate(engV)).toBe(true);
+    expect(engV.player.dashCooldown).toBe(0);
+    expect(engV.projectiles.length).toBe(20);
+  });
+
+  it('scales Player damageMult with Midas Power and exposes nova_pulse / blood_lance stats', () => {
+    const player = new Player(CHARACTERS[0], {});
+    const baseDmg = player.damageMult;
+    player.gold = 500; // +15% Midas bonus
+    expect(player.damageMult).toBeCloseTo(baseDmg * 1.15);
+
+    const novaStats = getWeaponStats('nova_pulse', 8, true);
+    const lanceStats = getWeaponStats('blood_lance', 8, true);
+    expect(novaStats.count).toBe(8);
+    expect(lanceStats.pierce).toBe(10);
+  });
+
+  it('converts excess healing into temporary shield and offers 5th secret fusion celestial_lance', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.hp = player.maxHp;
+    player.healWithShield(40);
+    expect(player.shield).toBeGreaterThan(0);
+
+    const prevHp = player.hp;
+    const prevShield = player.shield;
+    player.takeDamage(10);
+    expect(player.shield).toBeLessThan(prevShield);
+    expect(player.hp).toBe(prevHp);
+
+    player.weapons.nova_pulse = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    player.weapons.blood_lance = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    eng.player = player;
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    const fusion = pool.find((c) => c.id === 'celestial_lance');
+    expect(fusion).toBeDefined();
+    expect(fusion?.fusionConsume).toEqual(['nova_pulse', 'blood_lance']);
+  });
+  it('generates deterministic Daily Seed runs and spawns Final Boss Eclipse Arena phases', () => {
+    const d1 = getDailySeedConfig('2026-11-19');
+    const d2 = getDailySeedConfig('2026-11-19');
+    expect(d1).toEqual(d2);
+    expect(d1.mutators.length).toBe(2);
+
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.player = new Player(CHARACTERS[0], {});
+    spawnFinalEclipseBoss(eng);
+    expect(eng.eclipseArena).toBeDefined();
+    expect(eng.enemies.some((e) => e.type.id === 'boss_eclipse')).toBe(true);
+
+    // Drop boss to 50% HP -> triggers Phase 2 with 3 Obsidian Pillars
+    const boss = eng.enemies.find((e) => e.type.id === 'boss_eclipse')!;
+    boss.hp = boss.maxHp * 0.5;
+    updateEclipseArena(eng, 0.016, { onClearInputs: () => {}, onGameOver: () => {} });
+    expect(eng.eclipseArena?.phase).toBe(2);
+    expect(eng.eclipseArena?.pillars.length).toBe(3);
+
+    // Test Wandering Merchant purchase
+    eng.player.gold = 100;
+    eng.merchant = {
+      x: 0,
+      y: 0,
+      radius: 34,
+      life: 30,
+      maxLife: 45,
+      offers: [
+        { id: 'explosive_crits', name: 'Crítico Explosivo', icon: '💥', cost: 65, description: '' },
+      ],
+    };
+    const res = purchaseMerchantOffer(eng, 'explosive_crits');
+    expect(res.bought).toBe(true);
+    expect(eng.player.gold).toBe(35);
+    expect(eng.relics).toContain('explosive_crits');
+  });
+});

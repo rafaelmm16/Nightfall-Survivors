@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 export type WeaponId =
   | 'whip'
   | 'wand'
@@ -1250,3 +1251,9 @@ export function getDailyChallengesForDate(dateKey: string): DailyChallengeDef[] 
   return picked;
 }
 
+=======
+export * from './catalog/types';
+export * from './catalog/weapons';
+export * from './catalog/enemies';
+export * from './catalog/progression';
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e

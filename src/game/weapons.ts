@@ -24,21 +24,40 @@ export function updateWeapons(
   eng: EngineState,
   dt: number,
   damageEnemy: DamageEnemyFn,
-  spawnParticles: SpawnParticlesFn
+  spawnParticles: SpawnParticlesFn,
+  viewW = 1280,
+  viewH = 720
 ): void {
   const p = eng.player;
   if (!p) return;
-  const cdMult = p.cooldownMult;
+  const maxTargetX = Math.min(440, viewW * 0.5 + 16);
+  const maxTargetY = Math.min(380, viewH * 0.5 + 16);
+  const visibleEnemies = eng.enemies.filter(
+    (e) => e.hp > 0 && Math.abs(e.x - p.x) <= maxTargetX && Math.abs(e.y - p.y) <= maxTargetY
+  );
+  const rageLvl = p.passives.rage_charm || 0;
+  const comboBonus = rageLvl > 0 ? Math.min(0.45, (eng.comboCount ?? 0) * 0.002 * rageLvl) : 0;
+  const hyperCd = eng.mode === 'hyper' ? 0.8 : 1;
+  const echoCd = (eng.echoBuffTimer ?? 0) > 0 ? 0.6 : 1;
+  const parryHasteCd = (eng.parryHasteTimer ?? 0) > 0 ? 0.7 : 1;
+  const dailyHasteCd = (eng.dailyMutators ?? []).includes('arcane_haste') ? 0.7 : 1;
+  const cdMult = (p.cooldownMult * hyperCd * echoCd * parryHasteCd * dailyHasteCd) / (1 + comboBonus);
+
+  const bonusCount = p.arcanas.includes('multishot') ? 1 : 0;
 
   for (const [id, wState] of Object.entries(p.weapons) as Array<
     [WeaponId, NonNullable<(typeof p.weapons)[WeaponId]>]
   >) {
-    const stats = getWeaponStats(id, wState.level, wState.evolved);
+    const rawStats = getWeaponStats(id, wState.level, wState.evolved);
+    const stats =
+      bonusCount > 0 && rawStats.count !== undefined && id !== 'orbs'
+        ? { ...rawStats, count: rawStats.count + bonusCount }
+        : rawStats;
 
     if (id === 'orbs') {
       eng.orbAngle += (stats.rotSpeed ?? 2.6) * dt;
       const count = stats.count ?? 2;
-      const radius = stats.radius ?? 78;
+      const radius = (stats.radius ?? 78) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const a = eng.orbAngle + (i * Math.PI * 2) / count;
         const ox = p.x + Math.cos(a) * radius;
@@ -62,7 +81,7 @@ export function updateWeapons(
       wState.timer -= dt;
       if (wState.timer <= 0) {
         wState.timer = (stats.interval ?? 0.5) * cdMult;
-        const radius = stats.radius ?? 74;
+        const radius = (stats.radius ?? 74) * p.areaMult;
         eng.visualEffects.push({ kind: 'aura', x: p.x, y: p.y, radius, life: 0.22, maxLife: 0.22 });
         const r2 = radius * radius;
         const knock = wState.evolved ? 140 : wState.level >= 6 ? 95 : 45;
@@ -88,7 +107,7 @@ export function updateWeapons(
       gameAudio.playShoot('whip');
       const dir = p.facingX >= 0 ? 1 : -1;
       const dirs = stats.bothSides ? [dir, -dir] : [dir];
-      const range = stats.range ?? 135;
+      const range = (stats.range ?? 135) * p.areaMult;
       let healed = false;
       for (const d of dirs) {
         eng.visualEffects.push({
@@ -117,8 +136,7 @@ export function updateWeapons(
         }
       }
     } else if (id === 'wand') {
-      const sorted = eng.enemies
-        .filter((e) => e.hp > 0)
+      const sorted = visibleEnemies
         .map((e) => ({ e, d2: (e.x - p.x) ** 2 + (e.y - p.y) ** 2 }))
         .sort((a, b) => a.d2 - b.d2);
       if (sorted.length === 0) continue;
@@ -213,13 +231,13 @@ export function updateWeapons(
         );
       }
     } else if (id === 'fireball') {
-      if (eng.enemies.length === 0) continue;
+      if (visibleEnemies.length === 0) continue;
       gameAudio.playShoot('axe');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 340;
       const aoeRadius = stats.aoeRadius ?? 56;
       for (let i = 0; i < count; i++) {
-        const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
+        const target = visibleEnemies[Math.floor(Math.random() * visibleEnemies.length)];
         const angle = Math.atan2(target.y - p.y, target.x - p.x);
         eng.projectiles.push(
           new Projectile({
@@ -238,16 +256,11 @@ export function updateWeapons(
         );
       }
     } else if (id === 'lightning') {
-      const candidates = eng.enemies.filter((e) => {
-        if (e.hp <= 0) return false;
-        const dx = e.x - p.x;
-        const dy = e.y - p.y;
-        return dx * dx + dy * dy <= 420 * 420;
-      });
+      const candidates = visibleEnemies;
       if (candidates.length === 0) continue;
       gameAudio.playShoot('lightning');
       const count = stats.count ?? 1;
-      const aoeRadius = stats.aoeRadius ?? 46;
+      const aoeRadius = (stats.aoeRadius ?? 46) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const target = candidates[Math.floor(Math.random() * candidates.length)];
         const tx = target.x;
@@ -267,7 +280,7 @@ export function updateWeapons(
         }
       }
     } else if (id === 'hammer') {
-      const aoeRadius = stats.aoeRadius ?? 90;
+      const aoeRadius = (stats.aoeRadius ?? 90) * p.areaMult;
       const count = stats.count ?? 1;
       gameAudio.playShoot('whip');
       for (let i = 0; i < count; i++) {
@@ -281,6 +294,7 @@ export function updateWeapons(
           y: ty,
           radius: aoeRadius,
           evolved: wState.evolved,
+          style: 'holy',
           life: 0.28,
           maxLife: 0.28,
         });
@@ -300,15 +314,14 @@ export function updateWeapons(
         }
       }
     } else if (id === 'scythe') {
-      if (eng.enemies.length === 0) continue;
+      if (visibleEnemies.length === 0) continue;
       gameAudio.playShoot('axe');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 380;
       const pierce = stats.pierce ?? 4;
-      let nearest = eng.enemies[0];
+      let nearest = visibleEnemies[0];
       let bestDist = Infinity;
-      for (const e of eng.enemies) {
-        if (e.hp <= 0) continue;
+      for (const e of visibleEnemies) {
         const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
         if (d < bestDist) {
           bestDist = d;
@@ -336,14 +349,14 @@ export function updateWeapons(
         );
       }
     } else if (id === 'frost') {
-      if (eng.enemies.length === 0) continue;
+      if (visibleEnemies.length === 0) continue;
       gameAudio.playShoot('wand');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 440;
       const pierce = stats.pierce ?? 2;
       const aoeRadius = stats.aoeRadius ?? 0;
       for (let i = 0; i < count; i++) {
-        const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
+        const target = visibleEnemies[Math.floor(Math.random() * visibleEnemies.length)];
         const angle = Math.atan2(target.y - p.y, target.x - p.x);
         eng.projectiles.push(
           new Projectile({
@@ -404,13 +417,13 @@ export function updateWeapons(
         );
       }
     } else if (id === 'poison') {
-      if (eng.enemies.length === 0) continue;
+      if (visibleEnemies.length === 0) continue;
       gameAudio.playShoot('wand');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 340;
-      const aoeRadius = stats.aoeRadius ?? 64;
+      const aoeRadius = (stats.aoeRadius ?? 64) * p.areaMult;
       for (let i = 0; i < count; i++) {
-        const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
+        const target = visibleEnemies[Math.floor(Math.random() * visibleEnemies.length)];
         const angle = Math.atan2(target.y - p.y, target.x - p.x) + (Math.random() - 0.5) * 0.25;
         eng.projectiles.push(
           new Projectile({
@@ -468,16 +481,11 @@ export function updateWeapons(
         );
       }
     } else if (id === 'meteor') {
-      const candidates = eng.enemies.filter((e) => {
-        if (e.hp <= 0) return false;
-        const dx = e.x - p.x;
-        const dy = e.y - p.y;
-        return dx * dx + dy * dy <= 460 * 460;
-      });
+      const candidates = visibleEnemies;
       if (candidates.length === 0) continue;
       gameAudio.playShoot('lightning');
       const count = stats.count ?? 1;
-      const aoeRadius = stats.aoeRadius ?? 68;
+      const aoeRadius = (stats.aoeRadius ?? 68) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const target = candidates[Math.floor(Math.random() * candidates.length)];
         const tx = target.x + (Math.random() - 0.5) * 24;
@@ -488,7 +496,11 @@ export function updateWeapons(
           y: ty,
           radius: aoeRadius,
           evolved: wState.evolved,
+<<<<<<< HEAD
           color: wState.evolved ? '#38bdf8' : '#c084fc',
+=======
+          style: 'arcane',
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
           life: 0.3,
           maxLife: 0.3,
         });
@@ -506,6 +518,432 @@ export function updateWeapons(
             damageEnemy(e, stats.damage, 'meteor', dx / dist, dy / dist, 180);
           }
         }
+      }
+    } else if (id === 'crossbow') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('wand');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 580;
+      const pierce = stats.pierce ?? 2;
+      let nearest = visibleEnemies[0];
+      let bestDist = Infinity;
+      for (const e of visibleEnemies) {
+        const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = e;
+        }
+      }
+      const baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.14;
+        const angle = baseAngle + spread;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 9 : 7,
+            damage: stats.damage,
+            pierce,
+            life: 1.5,
+            color: wState.evolved ? '#fde047' : '#38bdf8',
+            weaponId: 'dagger',
+            angle,
+          })
+        );
+      }
+    } else if (id === 'totem') {
+      const aoeRadius = (stats.aoeRadius ?? 96) * p.areaMult;
+      gameAudio.playShoot('totem');
+      eng.visualEffects.push({
+        kind: 'explosion',
+        x: p.x,
+        y: p.y,
+        radius: aoeRadius,
+        evolved: wState.evolved,
+        style: 'holy',
+        life: 0.35,
+        maxLife: 0.35,
+      });
+      if (eng.particles.length < 140) {
+        spawnParticles(p.x, p.y, wState.evolved ? '#fef08a' : '#f59e0b', 10, 200);
+      }
+      const r2 = aoeRadius * aoeRadius;
+      for (const e of eng.enemies) {
+        if (e.hp <= 0) continue;
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        if (dx * dx + dy * dy <= r2) {
+          const dist = Math.hypot(dx, dy) || 1;
+          damageEnemy(e, stats.damage, 'totem', dx / dist, dy / dist, 240);
+        }
+      }
+    } else if (id === 'thermo_orb') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 4;
+      const speed = stats.speed ?? 470;
+      const aoeRadius = (stats.aoeRadius ?? 105) * p.areaMult;
+      for (let i = 0; i < count; i++) {
+        const target = visibleEnemies[Math.floor(Math.random() * visibleEnemies.length)];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x);
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 14,
+            damage: stats.damage,
+            pierce: stats.pierce ?? 4,
+            life: 1.7,
+            color: i % 2 === 0 ? '#f97316' : '#38bdf8',
+            weaponId: 'thermo_orb',
+            aoeRadius,
+          })
+        );
+      }
+    } else if (id === 'crimson_reap') {
+      gameAudio.playShoot('whip');
+      const count = stats.count ?? 4;
+      const speed = stats.speed ?? 490;
+      const pierce = stats.pierce ?? 8;
+      const baseAngle = Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < count; i++) {
+        const angle = baseAngle + (Math.PI * 2 * i) / count;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 17,
+            damage: stats.damage,
+            pierce,
+            life: 1.4,
+            spin: 16,
+            color: '#fb7185',
+            weaponId: 'scythe',
+          })
+        );
+      }
+    } else if (id === 'soul_chain') {
+      const alive = visibleEnemies;
+      if (alive.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const maxJumps = stats.count ?? 3;
+      const jumpRange = (stats.range ?? 155) * p.areaMult;
+      let current: Enemy | null = null;
+      let bestDist = Infinity;
+      for (const e of alive) {
+        const d = Math.hypot(e.x - p.x, e.y - p.y);
+        if (d < bestDist && d < 520) {
+          bestDist = d;
+          current = e;
+        }
+      }
+      if (!current) continue;
+      const hit = new Set<Enemy>();
+      let prevX = p.x;
+      let prevY = p.y;
+      for (let j = 0; j < maxJumps && current; j++) {
+        hit.add(current);
+        const targetX = current.x;
+        const targetY = current.y;
+        eng.visualEffects.push({
+          kind: 'chain',
+          x: prevX,
+          y: prevY,
+          x2: targetX,
+          y2: targetY,
+          evolved: wState.evolved,
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        prevX = targetX;
+        prevY = targetY;
+        damageEnemy(current, stats.damage, 'soul_chain', 0, 0, 40);
+        spawnParticles(targetX, targetY, wState.evolved ? '#e879f9' : '#38bdf8', 7, 130);
+        let nextTarget: Enemy | null = null;
+        let nextDist = jumpRange;
+        for (const cand of alive) {
+          if (hit.has(cand) || cand.hp <= 0) continue;
+          const d = Math.hypot(cand.x - current.x, cand.y - current.y);
+          if (d <= nextDist) {
+            nextDist = d;
+            nextTarget = cand;
+          }
+        }
+        current = nextTarget;
+      }
+    } else if (id === 'mirror_blade') {
+      const alive = eng.enemies.filter((e) => e.hp > 0);
+      if (alive.length === 0) continue;
+      gameAudio.playShoot('wand');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 450;
+      const pierce = stats.pierce ?? 1;
+      for (let i = 0; i < count; i++) {
+        const target = alive[i % alive.length];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x) + (Math.random() - 0.5) * 0.25;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 11 : 8,
+            damage: stats.damage,
+            pierce,
+            life: 2.0,
+            color: wState.evolved ? '#fde047' : '#c084fc',
+            weaponId: 'mirror_blade',
+            homing: true,
+          })
+        );
+      }
+    } else if (id === 'eclipse_nova') {
+      gameAudio.playShoot('lightning');
+      const aoeRadius = (stats.aoeRadius ?? 145) * p.areaMult;
+      const count = stats.count ?? 3;
+      eng.visualEffects.push({
+        kind: 'explosion',
+        x: p.x,
+        y: p.y,
+        radius: aoeRadius,
+        evolved: true,
+        life: 0.35,
+        maxLife: 0.35,
+      });
+      spawnParticles(p.x, p.y, '#fde047', 12, 180);
+      for (const e of eng.enemies) {
+        if (e.hp <= 0) continue;
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= aoeRadius + e.radius) {
+          const len = d || 1;
+          damageEnemy(e, stats.damage, 'eclipse_nova', -dx / len, -dy / len, 90);
+        }
+      }
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + eng.elapsed;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(a) * 320,
+            vy: Math.sin(a) * 320,
+            radius: 14,
+            damage: Math.round(stats.damage * 0.7),
+            pierce: 6,
+            life: 1.1,
+            color: '#a855f7',
+            weaponId: 'eclipse_nova',
+            aoeRadius: 70 * p.areaMult,
+          })
+        );
+      }
+    } else if (id === 'chakram') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('axe');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 440;
+      const pierce = stats.pierce ?? 3;
+      for (let i = 0; i < count; i++) {
+        const target = visibleEnemies[i % visibleEnemies.length];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x) + (i - (count - 1) / 2) * 0.25;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 14 : 11,
+            damage: stats.damage,
+            pierce,
+            life: 2.3,
+            spin: 22,
+            color: wState.evolved ? '#fde047' : '#f97316',
+            weaponId: 'chakram',
+            bounce: true,
+          })
+        );
+      }
+    } else if (id === 'soul_vortex') {
+      const alive = visibleEnemies;
+      if (alive.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 5;
+      const speed = stats.speed ?? 540;
+      const pierce = stats.pierce ?? 6;
+      for (let i = 0; i < count; i++) {
+        const target = alive[i % alive.length];
+        const angle = Math.atan2(target.y - p.y, target.x - p.x) + (i - (count - 1) / 2) * 0.22;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 12,
+            damage: stats.damage,
+            pierce,
+            life: 2.1,
+            color: i % 2 === 0 ? '#38bdf8' : '#e879f9',
+            weaponId: 'soul_vortex',
+            homing: true,
+            bounce: true,
+          })
+        );
+      }
+      // Also chain abyssal lightning across up to 4 closest enemies
+      let current: Enemy | null = alive[0];
+      const hit = new Set<Enemy>();
+      let prevX = p.x;
+      let prevY = p.y;
+      for (let j = 0; j < 4 && current; j++) {
+        hit.add(current);
+        const targetX = current.x;
+        const targetY = current.y;
+        eng.visualEffects.push({
+          kind: 'chain',
+          x: prevX,
+          y: prevY,
+          x2: targetX,
+          y2: targetY,
+          evolved: true,
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        prevX = targetX;
+        prevY = targetY;
+        damageEnemy(current, Math.round(stats.damage * 0.65), 'soul_vortex', 0, 0, 50);
+        let nextTarget: Enemy | null = null;
+        let nextDist = (stats.range ?? 220) * p.areaMult;
+        for (const cand of alive) {
+          if (hit.has(cand) || cand.hp <= 0) continue;
+          const d = Math.hypot(cand.x - current.x, cand.y - current.y);
+          if (d <= nextDist) {
+            nextDist = d;
+            nextTarget = cand;
+          }
+        }
+        current = nextTarget;
+      }
+    } else if (id === 'nova_pulse') {
+      const aoeRadius = (stats.aoeRadius ?? 92) * p.areaMult;
+      const count = stats.count ?? 4;
+      const speed = stats.speed ?? 410;
+      const pierce = stats.pierce ?? 2;
+      gameAudio.playShoot('totem');
+      eng.visualEffects.push({
+        kind: 'explosion',
+        x: p.x,
+        y: p.y,
+        radius: aoeRadius,
+        evolved: wState.evolved,
+        style: 'star',
+        life: 0.32,
+        maxLife: 0.32,
+      });
+      if (eng.particles.length < 150) {
+        spawnParticles(p.x, p.y, wState.evolved ? '#fde047' : '#38bdf8', 10, 210);
+      }
+      const r2 = aoeRadius * aoeRadius;
+      for (const e of visibleEnemies) {
+        const dx = e.x - p.x;
+        const dy = e.y - p.y;
+        if (dx * dx + dy * dy <= r2) {
+          const dist = Math.hypot(dx, dy) || 1;
+          damageEnemy(e, stats.damage, 'nova_pulse', dx / dist, dy / dist, 150);
+        }
+      }
+      const rotOffset = Math.floor(eng.elapsed * 2) % 2 === 0 ? 0 : Math.PI / count;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + rotOffset;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 10 : 7,
+            damage: Math.round(stats.damage * 0.78),
+            pierce,
+            life: 1.25,
+            spin: 12,
+            color: wState.evolved ? '#fde047' : '#7dd3fc',
+            weaponId: 'nova_pulse',
+          })
+        );
+      }
+    } else if (id === 'blood_lance') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('whip');
+      const count = stats.count ?? 1;
+      const speed = stats.speed ?? 580;
+      const pierce = stats.pierce ?? 4;
+      // Prioritize highest HP target (Boss / MiniBoss / Tank)
+      const sortedByHp = [...visibleEnemies].sort((a, b) => b.hp - a.hp);
+      const primary = sortedByHp[0];
+      const baseAngle = Math.atan2(primary.y - p.y, primary.x - p.x);
+      for (let i = 0; i < count; i++) {
+        const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.14;
+        const angle = baseAngle + spread;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 12 : 8,
+            damage: stats.damage,
+            pierce,
+            life: 1.3,
+            color: wState.evolved ? '#f43f5e' : '#e11d48',
+            weaponId: 'blood_lance',
+            angle,
+          })
+        );
+      }
+      if (wState.evolved && p.hp < p.maxHp && !(eng.curses ?? []).includes('no_heal')) {
+        p.hp = Math.min(p.maxHp, p.hp + 2);
+      }
+    } else if (id === 'celestial_lance') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 4;
+      const speed = stats.speed ?? 660;
+      const pierce = stats.pierce ?? 10;
+      const aoeRadius = (stats.aoeRadius ?? 115) * p.areaMult;
+      const sortedByHp = [...visibleEnemies].sort((a, b) => b.hp - a.hp);
+      const primary = sortedByHp[0];
+      const baseAngle = Math.atan2(primary.y - p.y, primary.x - p.x);
+      for (let i = 0; i < count; i++) {
+        const spread = (i - (count - 1) / 2) * 0.16;
+        const angle = baseAngle + spread;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: 13,
+            damage: stats.damage,
+            pierce,
+            life: 1.4,
+            color: i % 2 === 0 ? '#fde047' : '#f43f5e',
+            weaponId: 'celestial_lance',
+            aoeRadius,
+            angle,
+          })
+        );
+      }
+      if (!(eng.curses ?? []).includes('no_heal')) {
+        p.healWithShield(3);
       }
     }
   }

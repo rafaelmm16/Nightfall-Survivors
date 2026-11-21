@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { CHARACTERS, DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
-import { formatTime, HudSnapshot, TIMED_MODE_DURATION } from '@/game/types';
+import { Pause, Volume2, VolumeX } from 'lucide-react';
+import { CHARACTERS, CURSES, DIFFICULTIES, MAPS, PASSIVES, WEAPONS } from '@/game/data';
+import { formatTime, HudSnapshot, HYPER_MODE_DURATION, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
 
 interface HudProps {
@@ -12,10 +13,16 @@ interface HudProps {
   isPlaying: boolean;
   onToggleMute: () => void;
   onTogglePause: () => void;
+  onTriggerDash?: () => void;
+  onTriggerUlt?: () => void;
   onJoystickMove: (x: number, y: number, active: boolean) => void;
 }
 
+<<<<<<< HEAD
 export function Hud({ hud, muted, isPlaying, onToggleMute, onTogglePause, onJoystickMove }: HudProps) {
+=======
+export function Hud({ hud, muted, onToggleMute, onTogglePause, onTriggerDash, onTriggerUlt, onJoystickMove }: HudProps) {
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
   useEffect(() => {
     if (!isPlaying) {
       onJoystickMove(0, 0, false);
@@ -162,41 +169,67 @@ export function Hud({ hud, muted, isPlaying, onToggleMute, onTogglePause, onJoys
         <div id="hud-left">
           <div className="hud-hp-card">
             <div className="hud-hp-header">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span className="hud-char-label">
                 <GameIcon
                   kind="char"
                   id={CHARACTERS.find((c) => c.name === hud.charName)?.id || 'alaric'}
                   color={CHARACTERS.find((c) => c.name === hud.charName)?.color || '#fef3c7'}
-                  size={18}
+                  size={16}
                 />
-                {hud.charName}
+                <span className="hud-char-name">{hud.charName}</span>
+                <span className="hud-mobile-lvl">NV {hud.level}</span>
               </span>
-              <span>
-                ❤️ {hud.hp} / {hud.maxHp}
+              <span className="hud-hp-text">
+                ❤️ {hud.hp}/{hud.maxHp}
+                {(hud.shield ?? 0) > 0 && (
+                  <span style={{ color: '#38bdf8', marginLeft: 4 }}>🛡️{hud.shield}</span>
+                )}
               </span>
             </div>
-            <div className="hud-hp-bar-bg">
+            <div className="hud-hp-bar-bg" style={{ position: 'relative' }}>
               <div
                 className="hud-hp-bar-fill"
                 style={{ width: `${Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100))}%` }}
               />
+              {(hud.shield ?? 0) > 0 && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    height: '100%',
+                    width: `${Math.min(100, ((hud.shield ?? 0) / Math.max(1, hud.maxHp)) * 100)}%`,
+                    background: 'linear-gradient(90deg, rgba(56,189,248,0.75), rgba(186,230,253,0.9))',
+                    borderRadius: 999,
+                  }}
+                />
+              )}
             </div>
           </div>
 
           <div id="inventory-panel">
             <div className="inv-row">
-              {Array.from({ length: 6 }).map((_, i) => {
+              {Array.from({ length: Math.max(6, hud.weapons.length) }).map((_, i) => {
                 const w = hud.weapons[i];
                 const wDef = w ? WEAPONS[w.id] : null;
+                const canEvolve = Boolean(
+                  w &&
+                    wDef &&
+                    !w.evolved &&
+                    w.level >= wDef.maxLevel &&
+                    hud.passives.some((ps) => ps.id === wDef.evolution.passive)
+                );
                 return (
                   <div
                     key={`w-${i}`}
-                    className={`inv-slot ${w ? 'filled' : ''} ${w?.evolved ? 'evolved' : ''}`}
+                    className={`inv-slot ${w ? 'filled' : ''} ${w?.evolved ? 'evolved' : ''} ${canEvolve ? 'evo-ready' : ''}`}
                     title={
                       w && wDef
-                        ? w.evolved
-                          ? `${wDef.evolution.name} (EVOLUÍDA)`
-                          : `${wDef.name} (Nv ${w.level})`
+                        ? `${w.evolved ? `${wDef.evolution.name} (★ EVOLUÍDA)` : `${wDef.name} (Nv.${w.level}/${wDef.maxLevel})`}${
+                            canEvolve ? ' • ⚡ Pronta para evoluir no próximo Baú/Level-Up!' : ''
+                          }\n💥 Dano acumulado: ${w.damageDealt.toLocaleString('pt-BR')} (${Math.round(
+                            w.damageDealt / Math.max(1, hud.elapsed)
+                          )} DPS)\n🔗 Passivo de Evolução: ${PASSIVES[wDef.evolution.passive]?.name || ''}`
                         : 'Slot de Arma vazio'
                     }
                   >
@@ -205,10 +238,10 @@ export function Hud({ hud, muted, isPlaying, onToggleMute, onTogglePause, onJoys
                         <GameIcon
                           kind="weapon"
                           id={w.id}
-                          color={w.evolved ? '#fde047' : '#e2e8f0'}
+                          color={w.evolved ? '#fde047' : canEvolve ? '#fbbf24' : '#e2e8f0'}
                           size={22}
                         />
-                        <span className="inv-slot-lvl">{w.evolved ? '★' : w.level}</span>
+                        <span className="inv-slot-lvl">{w.evolved ? '★' : canEvolve ? '⚡' : w.level}</span>
                       </>
                     )}
                   </div>
@@ -216,13 +249,17 @@ export function Hud({ hud, muted, isPlaying, onToggleMute, onTogglePause, onJoys
               })}
             </div>
             <div className="inv-row">
-              {Array.from({ length: 6 }).map((_, i) => {
+              {Array.from({ length: Math.max(6, hud.passives.length) }).map((_, i) => {
                 const ps = hud.passives[i];
                 return (
                   <div
                     key={`p-${i}`}
                     className={`inv-slot ${ps ? 'filled' : ''}`}
-                    title={ps ? `${PASSIVES[ps.id].name} (Nv ${ps.level})` : 'Slot Passivo vazio'}
+                    title={
+                      ps
+                        ? `${PASSIVES[ps.id].name} (Nv.${ps.level}/${PASSIVES[ps.id].maxLevel})\n${PASSIVES[ps.id].description}`
+                        : 'Slot Passivo vazio'
+                    }
                   >
                     {ps && (
                       <>
@@ -241,23 +278,100 @@ export function Hud({ hud, muted, isPlaying, onToggleMute, onTogglePause, onJoys
           <div id="timer-display">
             {hud.mode === 'timed'
               ? `⏳ ${formatTime(Math.max(0, TIMED_MODE_DURATION - hud.elapsed))}`
-              : `♾️ ${formatTime(hud.elapsed)}`}
+              : hud.mode === 'hyper'
+                ? `⚡ ${formatTime(Math.max(0, HYPER_MODE_DURATION - hud.elapsed))}`
+                : hud.mode === 'boss_rush'
+                  ? `👑 ${formatTime(hud.elapsed)}`
+                  : `♾️ ${formatTime(hud.elapsed)}`}
           </div>
           <div id="wave-display">
-            Horda {Math.floor(hud.elapsed / 30) + 1} •{' '}
+            {(MAPS.find((m) => m.id === hud.mapId) || MAPS[0]).icon} Horda {Math.floor(hud.elapsed / 30) + 1} •{' '}
             {(DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1]).name}
           </div>
         </div>
 
         <div id="stats-panel">
-          <div className="stat-pill">💀 {hud.kills}</div>
-          <div className="stat-pill">🪙 {hud.gold}</div>
-          <button className="icon-btn" onClick={onToggleMute} title="Som (M)">
-            {muted ? '🔇' : '🔊'}
-          </button>
-          <button className="icon-btn" onClick={onTogglePause} title="Pausar (ESC)">
-            ⏸
-          </button>
+          <div className="hud-status-pills">
+            {hud.nightEvent && (
+              <div className="stat-pill" style={{ borderColor: '#ef4444', color: '#fca5a5' }} title={hud.nightEvent.title}>
+                {hud.nightEvent.icon} {Math.ceil(hud.nightEvent.timeLeft)}s
+              </div>
+            )}
+            {(hud.revivalsLeft ?? 0) > 0 && (
+              <div className="stat-pill" style={{ borderColor: '#f43f5e', color: '#fda4af' }} title="Ressurreições restantes">
+                🔥 x{hud.revivalsLeft}
+              </div>
+            )}
+            {(hud.parryChance ?? 0) > 0 && (
+              <div
+                className="stat-pill hud-hide-xs"
+                style={{ borderColor: '#38bdf8', color: '#bae6fd' }}
+                title="Chance de Aparar (Parry) golpes e contra-atacar com onda de choque (350% ATQ)"
+              >
+                ⚔️ Parry {hud.parryChance}%
+              </div>
+            )}
+            {(hud.furyTimer ?? 0) > 0 && (
+              <div className="stat-pill" style={{ borderColor: '#f97316', color: '#fdba74' }}>
+                🔥 {Math.ceil(hud.furyTimer ?? 0)}s
+              </div>
+            )}
+            {(hud.freezeTimer ?? 0) > 0 && (
+              <div className="stat-pill" style={{ borderColor: '#38bdf8', color: '#bae6fd' }}>
+                ⏳ {Math.ceil(hud.freezeTimer ?? 0)}s
+              </div>
+            )}
+            {hud.curses && hud.curses.length > 0 && (
+              <div className="stat-pill hud-hide-xs" style={{ borderColor: '#e11d48', color: '#fda4af' }} title="Maldições Ativas">
+                {hud.curses.map((cId) => CURSES.find((c) => c.id === cId)?.icon).join(' ')}
+              </div>
+            )}
+          </div>
+          <div className="hud-primary-controls">
+            <button
+              type="button"
+              className="stat-pill hud-ability-btn"
+              onClick={onTriggerUlt}
+              title={(() => {
+                const ch = CHARACTERS.find((c) => c.name === hud.charName);
+                return ch
+                  ? `${ch.ultimate.icon} ${ch.ultimate.name} (Q ou E): ${ch.ultimate.description}`
+                  : 'Especial (Q ou E)';
+              })()}
+              style={{
+                cursor: (hud.ultCharge ?? 0) >= 100 ? 'pointer' : 'default',
+                borderColor: (hud.ultCharge ?? 0) >= 100 ? '#fbbf24' : undefined,
+                color: (hud.ultCharge ?? 0) >= 100 ? '#fde047' : '#94a3b8',
+                boxShadow: (hud.ultCharge ?? 0) >= 100 ? '0 0 12px rgba(251, 191, 36, 0.45)' : undefined,
+              }}
+            >
+              {(CHARACTERS.find((c) => c.name === hud.charName)?.ultimate.icon ?? '⚡')}{' '}
+              {(hud.ultCharge ?? 0) >= 100
+                ? (CHARACTERS.find((c) => c.name === hud.charName)?.ultimate.name.toUpperCase() ?? 'SUPREMO')
+                : `${Math.floor(hud.ultCharge ?? 0)}%`}
+            </button>
+            <button
+              type="button"
+              className="stat-pill hud-ability-btn"
+              onClick={onTriggerDash}
+              title="Esquiva / Dash (Espaço ou Shift)"
+              style={{
+                cursor: 'pointer',
+                borderColor: (hud.dashCooldown ?? 0) <= 0 ? '#38bdf8' : undefined,
+                color: (hud.dashCooldown ?? 0) <= 0 ? '#7dd3fc' : '#94a3b8',
+              }}
+            >
+              💨 {(hud.dashCooldown ?? 0) <= 0 ? 'Dash' : `${(hud.dashCooldown ?? 0).toFixed(1)}s`}
+            </button>
+            <div className="stat-pill">💀 {hud.kills}</div>
+            <div className="stat-pill">🪙 {hud.gold}</div>
+            <button className="icon-btn" onClick={onToggleMute} title="Som (M)" aria-label="Alternar som">
+              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+            <button className="icon-btn" onClick={onTogglePause} title="Pausar (ESC)" aria-label="Pausar jogo">
+              <Pause size={16} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -300,6 +414,95 @@ export function Hud({ hud, muted, isPlaying, onToggleMute, onTogglePause, onJoys
           </div>
         </div>
       )}
+
+      <div className="hud-mobile-abilities">
+        <button
+          type="button"
+          className="stat-pill"
+          onClick={onTriggerDash}
+          style={{
+            borderColor: (hud.dashCooldown ?? 0) <= 0 ? '#38bdf8' : undefined,
+            color: (hud.dashCooldown ?? 0) <= 0 ? '#7dd3fc' : '#94a3b8',
+          }}
+        >
+          💨 {(hud.dashCooldown ?? 0) <= 0 ? 'Dash' : `${(hud.dashCooldown ?? 0).toFixed(1)}s`}
+        </button>
+        <button
+          type="button"
+          className="stat-pill"
+          onClick={onTriggerUlt}
+          style={{
+            borderColor: (hud.ultCharge ?? 0) >= 100 ? '#fbbf24' : undefined,
+            color: (hud.ultCharge ?? 0) >= 100 ? '#fde047' : '#94a3b8',
+            boxShadow: (hud.ultCharge ?? 0) >= 100 ? '0 0 12px rgba(251, 191, 36, 0.45)' : undefined,
+          }}
+        >
+          {(CHARACTERS.find((c) => c.name === hud.charName)?.ultimate.icon ?? '⚡')}{' '}
+          {(hud.ultCharge ?? 0) >= 100 ? 'ULT!' : `${Math.floor(hud.ultCharge ?? 0)}%`}
+        </button>
+      </div>
+
+      {(hud.combo ?? 0) >= 5 && (() => {
+        const combo = hud.combo ?? 0;
+        const timerPct = Math.max(0, Math.min(100, ((hud.comboTimer ?? 0) / 3.8) * 100));
+        const mult = combo >= 400 ? 2.0 : combo >= 200 ? 1.5 : combo >= 80 ? 1.25 : combo >= 25 ? 1.1 : 1;
+        const dmgBonus = combo >= 400 ? 25 : combo >= 200 ? 18 : combo >= 80 ? 10 : combo >= 25 ? 5 : 0;
+        const tierColor =
+          combo >= 400
+            ? '#e879f9'
+            : combo >= 200
+              ? '#f43f5e'
+              : combo >= 80
+                ? '#f59e0b'
+                : combo >= 25
+                  ? '#fbbf24'
+                  : '#cbd5e1';
+        return (
+          <div
+            className="hud-combo-badge"
+            style={{
+              borderColor: tierColor,
+              boxShadow: `0 0 18px ${tierColor}44`,
+              flexDirection: 'column',
+              gap: 3,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span className="hud-combo-count" style={{ color: tierColor }}>
+                🔥 {combo}x <span className="hud-hide-xs">ABATES</span>
+              </span>
+              {mult > 1 && (
+                <span
+                  className="hud-combo-mult"
+                  style={{
+                    background: `${tierColor}28`,
+                  }}
+                >
+                  ×{mult.toFixed(2)} <span className="hud-hide-xs">XP/🪙 • +{dmgBonus}% ATQ</span>
+                </span>
+              )}
+            </div>
+            <div
+              style={{
+                width: '100%',
+                height: 3,
+                borderRadius: 999,
+                background: 'rgba(255,255,255,0.12)',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  width: `${timerPct}%`,
+                  height: '100%',
+                  background: tierColor,
+                  transition: 'width 0.08s linear',
+                }}
+              />
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

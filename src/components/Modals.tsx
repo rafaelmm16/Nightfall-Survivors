@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 'use client';
 
 import React from 'react';
@@ -408,3 +409,9 @@ export function ChestModal({
   );
 }
 
+=======
+export { ChestModal } from './modals/ChestModal';
+export { GameOverModal } from './modals/GameOverModal';
+export { LevelUpModal } from './modals/LevelUpModal';
+export { PauseModal } from './modals/PauseModal';
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e

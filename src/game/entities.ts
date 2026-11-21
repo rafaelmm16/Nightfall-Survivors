@@ -1,5 +1,6 @@
-import { CharacterDef, EnemyTypeDef, PASSIVES, PassiveId, PermUpgradeId, WEAPONS, WeaponId } from './data';
+import { ArcanaId, CharacterDef, EnemyTypeDef, PASSIVES, PassiveId, PermUpgradeId, WEAPONS, WeaponId } from './data';
 import { getEnemySprite, getPickupSprite, getPlayerSprite, getWeaponSprite } from './sprites';
+import { ExpeditionBuffId } from './types';
 
 export interface WeaponState {
   level: number;
@@ -28,6 +29,10 @@ export class Player {
   public baseXpMult: number;
   public baseCritChance: number;
   public baseGoldMult: number;
+  public baseParryChance: number;
+  public baseAreaMult: number;
+  public initialUltCharge: number;
+  public baseDashCdMult: number;
 
   public level = 1;
   public xp = 0;
@@ -37,9 +42,21 @@ export class Player {
 
   public invulnTimer = 0;
   public walkAnim = 0;
+  public dashTimer = 0;
+  public dashCooldown = 0;
+  public dashDirX = 1;
+  public dashDirY = 0;
+  public parryWindowTimer = 0;
+  public parryFlashTimer = 0;
+  public grazeCooldown = 0;
+  public shield = 0;
+  public furyBuffTimer = 0;
+  public revivalsUsed = 0;
 
   public weapons: Partial<Record<WeaponId, WeaponState>> = {};
   public passives: Partial<Record<PassiveId, number>> = {};
+  public arcanas: ArcanaId[] = [];
+  public expeditionBuffs: ExpeditionBuffId[] = [];
 
   constructor(charDef: CharacterDef, permUpgrades: Partial<Record<PermUpgradeId, number>> = {}) {
     this.charDef = charDef;
@@ -52,6 +69,10 @@ export class Player {
     const armorPermLvl = permUpgrades.armorPerm || 0;
     const wisdomLvl = permUpgrades.wisdom || 0;
     const fortuneLvl = permUpgrades.fortune || 0;
+    const parryPermLvl = permUpgrades.parryPerm || 0;
+    const blastPermLvl = permUpgrades.blastPerm || 0;
+    const ultPermLvl = permUpgrades.ultPerm || 0;
+    const dashPermLvl = permUpgrades.dashPerm || 0;
 
     this.baseMaxHp = charDef.stats.maxHp + vitalityLvl * 15;
     this.maxHp = this.baseMaxHp;
@@ -65,18 +86,27 @@ export class Player {
     this.baseXpMult = 1 + wisdomLvl * 0.06;
     this.baseCritChance = 0.04 + fortuneLvl * 0.04;
     this.baseGoldMult = 1 + fortuneLvl * 0.06;
+    this.baseParryChance = parryPermLvl * 0.04;
+    this.baseAreaMult = 1 + blastPermLvl * 0.06;
+    this.initialUltCharge = Math.min(100, ultPermLvl * 15);
+    this.baseDashCdMult = Math.pow(0.92, dashPermLvl);
 
     this.addWeapon(charDef.startWeapon);
   }
 
   get speed(): number {
     const boots = this.passives.boots || 0;
-    return this.baseSpeed * (1 + boots * 0.12);
+    const expSwift = this.expeditionBuffs.includes('swift_boots') ? 1.18 : 1;
+    return this.baseSpeed * (1 + boots * 0.12) * expSwift;
   }
 
   get damageMult(): number {
     const gauntlet = this.passives.gauntlet || 0;
-    return this.baseDamageMult * (1 + gauntlet * 0.15);
+    const fury = this.furyBuffTimer > 0 ? 1.4 : 1;
+    const windArcana = this.arcanas.includes('wind_fury') ? 1.25 : 1;
+    const expFury = this.expeditionBuffs.includes('fury_elixir') ? 1.2 : 1;
+    const midasBonus = 1 + Math.min(0.3, Math.floor(this.gold / 100) * 0.03);
+    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana * expFury * midasBonus;
   }
 
   get cooldownMult(): number {
@@ -96,22 +126,46 @@ export class Player {
 
   get armor(): number {
     const armorLvl = this.passives.armor || 0;
-    return this.baseArmor + armorLvl * 3;
+    const expArmor = this.expeditionBuffs.includes('iron_aegis') ? 2 : 0;
+    return this.baseArmor + armorLvl * 3 + expArmor;
   }
 
   get critChance(): number {
     const cloverLvl = this.passives.clover || 0;
-    return Math.min(0.85, this.baseCritChance + cloverLvl * 0.1);
+    const expCrit = this.expeditionBuffs.includes('titan_blade') ? 0.12 : 0;
+    return Math.min(0.85, this.baseCritChance + cloverLvl * 0.1 + expCrit);
   }
 
   get xpMult(): number {
     const crownLvl = this.passives.crown || 0;
-    return this.baseXpMult * (1 + crownLvl * 0.12);
+    const expFortune = this.expeditionBuffs.includes('fortune_charm') ? 1.35 : 1;
+    return this.baseXpMult * (1 + crownLvl * 0.12) * expFortune;
   }
 
   get goldBonusMult(): number {
     const cloverLvl = this.passives.clover || 0;
-    return this.baseGoldMult * (1 + cloverLvl * 0.1);
+    const expFortune = this.expeditionBuffs.includes('fortune_charm') ? 1.35 : 1;
+    return this.baseGoldMult * (1 + cloverLvl * 0.1) * expFortune;
+  }
+
+  get areaMult(): number {
+    const cataclysm = this.arcanas.includes('cataclysm') ? 1.28 : 1;
+    const expTitan = this.expeditionBuffs.includes('titan_blade') ? 1.3 : 1;
+    return this.baseAreaMult * (1 + (this.passives.area || 0) * 0.15) * cataclysm * expTitan;
+  }
+
+  get parryChance(): number {
+    return Math.min(0.6, this.baseParryChance + (this.passives.parry_shield || 0) * 0.07);
+  }
+
+  get dashCooldownDuration(): number {
+    const lvl = this.passives.dash || 0;
+    const expSwift = this.expeditionBuffs.includes('swift_boots') ? 0.75 : 1;
+    return Math.max(0.95, 4.0 * Math.pow(0.85, lvl) * this.baseDashCdMult * expSwift);
+  }
+
+  get dashPowerMult(): number {
+    return 1 + (this.passives.dash || 0) * 0.1;
   }
 
   recalcMaxHp(healDiff = false): void {
@@ -154,16 +208,47 @@ export class Player {
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level++;
+<<<<<<< HEAD
       this.xpToNext = Math.floor(8 + this.level * 5 + Math.pow(this.level, 1.35) * 1.6);
       levelsGained++;
+=======
+      this.xpToNext = Math.floor(10 + this.level * 9 + Math.pow(this.level, 1.55) * 3.4);
+      leveled = true;
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
     }
     return levelsGained;
   }
 
+<<<<<<< HEAD
   takeDamage(amount: number): number {
     if (this.invulnTimer > 0) return 0;
     const reduced = Math.max(1, Math.round(amount - this.armor));
     this.hp = Math.max(0, this.hp - reduced);
+=======
+  healWithShield(amount: number): void {
+    if (amount <= 0) return;
+    const missing = Math.max(0, this.maxHp - this.hp);
+    const toHp = Math.min(missing, amount);
+    this.hp += toHp;
+    const overflow = amount - toHp;
+    if (overflow > 0) {
+      const maxShield = Math.round(this.maxHp * 0.4);
+      this.shield = Math.min(maxShield, this.shield + Math.round(overflow * 0.65));
+    }
+  }
+
+  takeDamage(amount: number): boolean {
+    if (this.invulnTimer > 0) return false;
+    let reduced = Math.max(1, Math.round(amount - this.armor));
+    if (this.shield > 0) {
+      const absorbed = Math.min(this.shield, reduced);
+      this.shield -= absorbed;
+      reduced -= absorbed;
+    }
+    if (reduced > 0) {
+      this.hp = Math.max(0, this.hp - reduced);
+    }
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
     this.invulnTimer = 0.42;
     return reduced;
   }
@@ -181,11 +266,37 @@ export class Player {
     ctx.ellipse(0, 16, 15, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Fury golden aura when buff is active
+    if (this.furyBuffTimer > 0) {
+      const pulse = 1 + Math.sin(time * 14) * 0.12;
+      const fGrad = ctx.createRadialGradient(0, 2, 4, 0, 2, 26 * pulse);
+      fGrad.addColorStop(0, 'rgba(251, 146, 60, 0.42)');
+      fGrad.addColorStop(0.65, 'rgba(245, 158, 11, 0.18)');
+      fGrad.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = fGrad;
+      ctx.beginPath();
+      ctx.arc(0, 2, 26 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const sprite = getPlayerSprite(this.charDef);
+    // Dash ghost afterimages
+    if (this.dashTimer > 0 && sprite) {
+      for (let g = 2; g >= 1; g--) {
+        ctx.save();
+        ctx.globalAlpha = g === 1 ? 0.38 : 0.2;
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(-this.dashDirX * g * 13, -this.dashDirY * g * 13 + bob);
+        ctx.scale(this.facingX >= 0 ? 1 : -1, 1);
+        ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+        ctx.restore();
+      }
+    }
+
     if (this.invulnTimer > 0 && Math.floor(time * 24) % 2 === 0) {
       ctx.globalAlpha = 0.45;
     }
 
-    const sprite = getPlayerSprite(this.charDef);
     if (sprite) {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
@@ -226,9 +337,15 @@ export class Enemy {
   public xp: number;
   public isBoss: boolean;
   public isMiniBoss = false;
+  public enraged = false;
+  public dead = false;
+  public affix?: 'swift' | 'vampiric' | 'explosive';
+  public attackCooldown = 3.5;
 
   public hitFlash = 0;
   public slowTimer = 0;
+  public burnTimer = 0;
+  public poisonTimer = 0;
   public knockX = 0;
   public knockY = 0;
   public orbHitCooldown = 0;
@@ -304,16 +421,45 @@ export class Enemy {
       ctx.fillRect(bx, by, bw * Math.max(0, this.hp / this.maxHp), bh);
     }
 
+    if (this.type.id === 'treasure_goblin') {
+      const gPulse = 1 + Math.sin(time * 10) * 0.15;
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+      ctx.beginPath();
+      ctx.arc(sx, sy + bounceY, (this.radius + 7) * gPulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (this.burnTimer > 0) {
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
+      ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(sx, sy + bounceY, this.radius + 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (this.poisonTimer > 0) {
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.24)';
+      ctx.strokeStyle = 'rgba(163, 230, 53, 0.8)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(sx, sy + bounceY, this.radius + 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     if (this.hitFlash > 0) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
       ctx.beginPath();
       ctx.arc(sx, sy + bounceY, this.radius + 3, 0, Math.PI * 2);
       ctx.fill();
     } else if (this.slowTimer > 0) {
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.7)';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(sx, sy + bounceY, this.radius + 2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
     }
 
@@ -347,6 +493,8 @@ export class Projectile {
   public spin: number;
   public aoeRadius: number;
   public angle = 0;
+  public homing = false;
+  public bounce = false;
   public hitSet = new Set<Enemy>();
   private hasReversed = false;
 
@@ -367,6 +515,8 @@ export class Projectile {
     spin?: number;
     aoeRadius?: number;
     angle?: number;
+    homing?: boolean;
+    bounce?: boolean;
   }) {
     this.x = opts.x;
     this.y = opts.y;
@@ -384,6 +534,8 @@ export class Projectile {
     this.spin = opts.spin ?? 0;
     this.aoeRadius = opts.aoeRadius ?? 0;
     this.angle = opts.angle ?? 0;
+    this.homing = opts.homing ?? false;
+    this.bounce = opts.bounce ?? false;
   }
 
   update(dt: number): void {
@@ -405,29 +557,192 @@ export class Projectile {
     const sx = this.x - camX;
     const sy = this.y - camY;
     const flightAngle = Math.atan2(this.vy, this.vx);
+    const speed = Math.hypot(this.vx, this.vy);
+    const isSpinningBlade =
+      this.weaponId === 'axe' ||
+      this.weaponId === 'scythe' ||
+      this.weaponId === 'crimson_reap' ||
+      this.weaponId === 'boomerang' ||
+      this.weaponId === 'chakram';
+    const isPiercingLance =
+      this.weaponId === 'dagger' ||
+      this.weaponId === 'spear' ||
+      this.weaponId === 'crossbow' ||
+      this.weaponId === 'blood_lance' ||
+      this.weaponId === 'celestial_lance';
+    const isCometOrb =
+      this.weaponId === 'fireball' ||
+      this.weaponId === 'thermo_orb' ||
+      this.weaponId === 'eclipse_nova';
+
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.translate(sx, sy);
 
-    // Subtle glow behind projectile
-    ctx.fillStyle = `${this.color}33`;
-    ctx.beginPath();
-    ctx.arc(0, 0, this.radius * 1.35, 0, Math.PI * 2);
-    ctx.fill();
+    // 1) Archetype-specific attack telegraph & motion trail
+    if (isPiercingLance) {
+      ctx.save();
+      ctx.rotate(flightAngle);
+      const trailLen = Math.min(54, Math.max(22, speed * 0.075));
+      const grad = ctx.createLinearGradient(0, 0, -trailLen, 0);
+      grad.addColorStop(0, `${this.color}dd`);
+      grad.addColorStop(0.5, `${this.color}66`);
+      grad.addColorStop(1, `${this.color}00`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 1.2, 0);
+      ctx.lineTo(-trailLen, -this.radius * 0.65);
+      ctx.lineTo(-trailLen * 0.75, 0);
+      ctx.lineTo(-trailLen, this.radius * 0.65);
+      ctx.closePath();
+      ctx.fill();
 
-    if (
-      this.weaponId === 'axe' ||
-      this.weaponId === 'scythe' ||
-      this.weaponId === 'hammer' ||
-      this.weaponId === 'boomerang' ||
-      this.weaponId === 'poison'
-    ) {
+      // Bright piercing shock-cone at tip
+      ctx.strokeStyle = '#ffffffcc';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 0.3, -this.radius * 0.7);
+      ctx.lineTo(this.radius * 1.35, 0);
+      ctx.lineTo(this.radius * 0.3, this.radius * 0.7);
+      ctx.stroke();
+      ctx.restore();
+    } else if (isSpinningBlade) {
+      // Sweeping circular motion-blur slash arcs showing exact cutting radius
+      ctx.save();
+      ctx.strokeStyle = `${this.color}aa`;
+      ctx.lineWidth = Math.max(3, this.radius * 0.32);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.28, this.angle - 1.7, this.angle + 0.3);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff88';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.15, this.angle - 0.9, this.angle + 0.25);
+      ctx.stroke();
+      ctx.restore();
+    } else if (isCometOrb) {
+      // Fiery / cosmic comet tail + bright core aura
+      ctx.save();
+      ctx.rotate(flightAngle);
+      const tailLen = Math.min(48, this.radius * 3.4);
+      const grad = ctx.createLinearGradient(0, 0, -tailLen, 0);
+      grad.addColorStop(0, `${this.color}cc`);
+      grad.addColorStop(0.55, `${this.color}55`);
+      grad.addColorStop(1, `${this.color}00`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 0.5, -this.radius * 0.95);
+      ctx.lineTo(-tailLen, 0);
+      ctx.lineTo(this.radius * 0.5, this.radius * 0.95);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = `${this.color}44`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (this.weaponId === 'frost') {
+      // Sharp crystalline ice diamond trail
+      ctx.save();
+      ctx.rotate(flightAngle);
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 1.5, 0);
+      ctx.lineTo(-this.radius * 2.2, -this.radius * 0.7);
+      ctx.lineTo(-this.radius * 1.2, 0);
+      ctx.lineTo(-this.radius * 2.2, this.radius * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (this.weaponId === 'poison') {
+      // Bubbling toxic aura
+      ctx.fillStyle = 'rgba(132, 204, 22, 0.35)';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(190, 242, 100, 0.8)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.35, this.angle, this.angle + Math.PI * 1.8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (this.weaponId === 'nova_pulse') {
+      // Rotating 4-point star flare
+      ctx.save();
+      ctx.rotate(this.angle);
+      ctx.fillStyle = `${this.color}99`;
+      ctx.beginPath();
+      for (let p = 0; p < 8; p++) {
+        const a = (Math.PI * p) / 4;
+        const rad = p % 2 === 0 ? this.radius * 2.1 : this.radius * 0.75;
+        if (p === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (this.weaponId === 'mirror_blade' || this.weaponId === 'soul_vortex') {
+      // Homing spectral ribbon trail
+      ctx.strokeStyle = `${this.color}99`;
+      ctx.lineWidth = Math.max(3, this.radius * 0.65);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-this.vx * 0.055, -this.vy * 0.055);
+      ctx.stroke();
+      ctx.fillStyle = `${this.color}44`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Default clean streak + glow
+      ctx.strokeStyle = `${this.color}66`;
+      ctx.lineWidth = Math.max(2.5, this.radius * 0.75);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-this.vx * 0.038, -this.vy * 0.038);
+      ctx.stroke();
+
+      ctx.fillStyle = `${this.color}38`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (this.weaponId === 'wand') {
+      ctx.rotate(flightAngle);
+      ctx.fillStyle = `${this.color}48`;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `${this.color}99`;
+      ctx.beginPath();
+      ctx.ellipse(-this.radius * 1.1, 0, this.radius * 1.35, this.radius * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(this.radius * 0.2, 0, this.radius * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if (isSpinningBlade || this.weaponId === 'hammer' || this.weaponId === 'poison' || this.weaponId === 'nova_pulse') {
       ctx.rotate(this.angle);
     } else {
       ctx.rotate(flightAngle + Math.PI / 4);
     }
 
-    const size = Math.max(22, Math.round(this.radius * 2.4));
+    const size = Math.max(24, Math.round(this.radius * 2.5));
     const sp = getWeaponSprite(this.weaponId, size);
     if (sp) {
       ctx.drawImage(sp, -sp.width / 2, -sp.height / 2);
@@ -448,7 +763,9 @@ export type PickupKind =
   | 'magnet'
   | 'chest'
   | 'gold'
-  | 'nuke';
+  | 'nuke'
+  | 'freeze_all'
+  | 'frenzy_orb';
 
 export class Pickup {
   public x: number;
@@ -472,9 +789,26 @@ export class Pickup {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     if (this.kind === 'chest') {
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+      const pulse = 1 + Math.sin(time * 6) * 0.14;
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
       ctx.beginPath();
-      ctx.arc(sx, sy, 18, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 20 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else if (this.kind === 'nuke' || this.kind === 'freeze_all' || this.kind === 'frenzy_orb' || this.kind === 'magnet') {
+      const auraCol =
+        this.kind === 'freeze_all'
+          ? 'rgba(56, 189, 248, 0.28)'
+          : this.kind === 'frenzy_orb'
+            ? 'rgba(249, 115, 22, 0.28)'
+            : this.kind === 'magnet'
+              ? 'rgba(168, 85, 247, 0.26)'
+              : 'rgba(250, 204, 21, 0.28)';
+      ctx.fillStyle = auraCol;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 15 + Math.sin(time * 7 + this.bobSeed) * 2, 0, Math.PI * 2);
       ctx.fill();
     }
     const sp = getPickupSprite(this.kind);
@@ -549,15 +883,18 @@ export class FloatingText {
 
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
     const alpha = Math.max(0, this.life / this.maxLife);
+    const popScale = 1 + Math.sin((1 - alpha) * Math.PI) * 0.22;
     ctx.save();
+    ctx.translate(this.x - camX, this.y - camY);
+    ctx.scale(popScale, popScale);
     ctx.globalAlpha = alpha;
     ctx.font = `900 ${this.size}px "Segoe UI", sans-serif`;
     ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.lineWidth = 3;
-    ctx.strokeText(this.text, this.x - camX, this.y - camY);
+    ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+    ctx.lineWidth = 3.2;
+    ctx.strokeText(this.text, 0, 0);
     ctx.fillStyle = this.color;
-    ctx.fillText(this.text, this.x - camX, this.y - camY);
+    ctx.fillText(this.text, 0, 0);
     ctx.restore();
   }
 }

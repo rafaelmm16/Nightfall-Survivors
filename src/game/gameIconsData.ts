@@ -1,6 +1,10 @@
-// 16-bit Pixel Art Sprite & Asset Library (Vampire Survivors / Retro RPG style)
-// All sprites are 16x16 pixel grids rendered with crisp-edges (no blurring).
+import { CHARACTER_SPRITES } from './icons/characterSprites';
+import { drawPixelSpriteToCanvas, PixelSpriteDef, pixelSpriteToSvgBody } from './icons/core';
+import { ENEMY_SPRITES } from './icons/enemySprites';
+import { PASSIVE_SPRITES, PICKUP_SPRITES, UPGRADE_SPRITES } from './icons/itemSprites';
+import { WEAPON_SPRITES } from './icons/weaponSprites';
 
+<<<<<<< HEAD
 export interface PixelSpriteDef {
   w: number;
   h: number;
@@ -1444,6 +1448,18 @@ export const PICKUP_SPRITES: Record<string, PixelSpriteDef> = {
       '................',
     ],
   },
+=======
+export type { PixelSpriteDef };
+export {
+  CHARACTER_SPRITES,
+  drawPixelSpriteToCanvas,
+  ENEMY_SPRITES,
+  PASSIVE_SPRITES,
+  PICKUP_SPRITES,
+  pixelSpriteToSvgBody,
+  UPGRADE_SPRITES,
+  WEAPON_SPRITES,
+>>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 };
 
 export const CHARACTER_ICON_BODIES: Record<string, string> = Object.fromEntries(
