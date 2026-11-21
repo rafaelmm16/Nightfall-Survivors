@@ -603,6 +603,7 @@ export const ENEMY_SPRITES: Record<string, PixelSpriteDef> = {
       r: '#9f1239',
       D: '#1e1b2e',
       Y: '#fde047',
+      y: '#d97706',
       P: '#e2e8f0',
     },
     rows: [

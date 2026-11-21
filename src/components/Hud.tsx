@@ -9,13 +9,19 @@ interface HudProps {
   hud: HudSnapshot;
   muted: boolean;
   isTouch: boolean;
+  isPlaying: boolean;
   onToggleMute: () => void;
   onTogglePause: () => void;
   onJoystickMove: (x: number, y: number, active: boolean) => void;
 }
 
-export function Hud({ hud, muted, onToggleMute, onTogglePause, onJoystickMove }: HudProps) {
+export function Hud({ hud, muted, isPlaying, onToggleMute, onTogglePause, onJoystickMove }: HudProps) {
   useEffect(() => {
+    if (!isPlaying) {
+      onJoystickMove(0, 0, false);
+      return;
+    }
+
     let activeTouchId: number | null = null;
     let activePointerId: number | null = null;
     let originX = 0;
@@ -133,6 +139,7 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onJoystickMove }:
     window.addEventListener('pointercancel', handlePointerUp);
 
     return () => {
+      resetDrag();
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('touchend', handleTouchEnd);
@@ -142,7 +149,7 @@ export function Hud({ hud, muted, onToggleMute, onTogglePause, onJoystickMove }:
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
     };
-  }, [onJoystickMove]);
+  }, [isPlaying, onJoystickMove]);
 
   return (
     <div id="hud">

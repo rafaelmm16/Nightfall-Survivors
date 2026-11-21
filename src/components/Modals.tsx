@@ -288,9 +288,6 @@ export function GameOverModal({
           <h3>Dano por Arma</h3>
           {sorted.map((w) => {
             const def = WEAPONS[w.id];
-            const label = w.evolved
-              ? `${def.evolution.icon} ${def.evolution.name} (★)`
-              : `${def.icon} ${def.name} (Nv ${w.level})`;
             return (
               <div key={w.id} className="dmg-item">
                 <div className="dmg-row">

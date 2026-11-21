@@ -687,17 +687,18 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       const ex = fx.x - camX;
       const ey = fx.y - camY;
       const er = (fx.radius ?? 60) * (1.12 - alpha * 0.35);
+      const baseColor = fx.color ?? (fx.evolved ? '#fef08a' : '#fb923c');
       ctx.globalAlpha = alpha * 0.78;
       const eGrad = ctx.createRadialGradient(ex, ey, 4, ex, ey, er);
-      eGrad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
-      eGrad.addColorStop(0.6, 'rgba(249, 115, 22, 0.35)');
-      eGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      eGrad.addColorStop(0, `${baseColor}99`);
+      eGrad.addColorStop(0.6, `${baseColor}55`);
+      eGrad.addColorStop(1, `${baseColor}00`);
       ctx.fillStyle = eGrad;
       ctx.beginPath();
       ctx.arc(ex, ey, er, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = fx.evolved ? '#fef08a' : '#fb923c';
+      ctx.strokeStyle = baseColor;
       ctx.lineWidth = 3.5 * alpha;
       ctx.stroke();
       ctx.strokeStyle = '#ffffff';
@@ -1005,6 +1006,14 @@ function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH: number
     } else if (pk.kind === 'heal') {
       ctx.fillStyle = '#4ade80';
       ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+    } else if (pk.kind === 'nuke') {
+      ctx.fillStyle = '#f43f5e';
+      ctx.beginPath();
+      ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1;
+      ctx.stroke();
     } else if (pk.kind === 'gold') {
       ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
       ctx.fillRect(mx - 1, my - 1, 2, 2);

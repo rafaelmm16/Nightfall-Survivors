@@ -87,6 +87,7 @@ export interface VisualEffect {
   range?: number;
   radius?: number;
   evolved?: boolean;
+  color?: string;
   life: number;
   maxLife: number;
 }
@@ -97,12 +98,57 @@ export interface HighScore {
   level: number;
 }
 
+export interface CareerStats {
+  totalRuns: number;
+  totalKills: number;
+  totalTimeSec: number;
+  totalBosses: number;
+  bestLevel: number;
+}
+
+export interface PlayerSettings {
+  selectedCharId: string;
+  selectedDifficulty: DifficultyId;
+  selectedMode: GameMode;
+  muted: boolean;
+}
+
+export interface SavedRunState {
+  version: number;
+  savedAt: number;
+  charId: string;
+  difficulty: DifficultyId;
+  mode: GameMode;
+  elapsed: number;
+  nextBossTime: number;
+  bossCount: number;
+  nextMiniBossTime: number;
+  challengeCooldown: number;
+  activeChallenge: InGameChallenge | null;
+  pendingLevelUps: number;
+  player: {
+    x: number;
+    y: number;
+    hp: number;
+    level: number;
+    xp: number;
+    xpToNext: number;
+    kills: number;
+    gold: number;
+    facingX: number;
+    facingY: number;
+    weapons: Partial<Record<WeaponId, { level: number; damageDealt: number; evolved?: boolean }>>;
+    passives: Partial<Record<PassiveId, number>>;
+  };
+}
+
 export interface MetaProgress {
   totalGold: number;
   permUpgrades: Partial<Record<PermUpgradeId, number>>;
   unlockedChars: string[];
   unlockedWeapons: WeaponId[];
   daily?: DailyProgress;
+  stats?: CareerStats;
 }
 
 export interface EngineState {
@@ -129,6 +175,7 @@ export interface EngineState {
   keys: Record<string, boolean>;
   joyVec: { x: number; y: number; active: boolean };
   upgradeChoices: UpgradeChoice[];
+  pendingLevelUps: number;
   hudTick: number;
   activeChallenge?: InGameChallenge | null;
   challengeCooldown?: number;

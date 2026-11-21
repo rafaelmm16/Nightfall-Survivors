@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   CHARACTERS,
   DIFFICULTIES,
@@ -14,7 +14,7 @@ import {
   WeaponId,
 } from '@/game/data';
 import { getTodayKey } from '@/game/storage';
-import { formatTime, GameMode, getUpgradeCost, HighScore, MetaProgress } from '@/game/types';
+import { formatTime, GameMode, getUpgradeCost, HighScore, MetaProgress, SavedRunState } from '@/game/types';
 import { GameIcon } from './GameIcon';
 
 interface MainMenuProps {
@@ -26,7 +26,12 @@ interface MainMenuProps {
   onSelectMode: (mode: GameMode) => void;
   meta: MetaProgress;
   highScore: HighScore | null;
+  savedRun: SavedRunState | null;
   onStartGame: () => void;
+  onResumeRun: () => void;
+  onDiscardRun: () => void;
+  onExportSave: () => void;
+  onImportSave: (json: string) => void;
   onBuyUpgrade: (id: PermUpgradeId) => void;
   onRefundAll: () => void;
   onBuyCharacter: (id: string) => void;
@@ -48,7 +53,12 @@ export function MainMenu({
   onSelectMode,
   meta,
   highScore,
+  savedRun,
   onStartGame,
+  onResumeRun,
+  onDiscardRun,
+  onExportSave,
+  onImportSave,
   onBuyUpgrade,
   onRefundAll,
   onBuyCharacter,
@@ -63,6 +73,7 @@ export function MainMenu({
   const [menuTab, setMenuTab] = useState<'play' | 'shop' | 'daily' | 'codex' | 'bestiary'>('play');
   const [shopSection, setShopSection] = useState<'blessings' | 'unlocks'>('blessings');
   const [secretClicks, setSecretClicks] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const todayKey = getTodayKey();
   const dailyChallenges = getDailyChallengesForDate(todayKey);
@@ -210,6 +221,43 @@ export function MainMenu({
           <div className="mm-play-grid">
             {/* Left Column: Roster Selection & Expedition Settings */}
             <div className="mm-play-left">
+              {savedRun && (() => {
+                const runChar = CHARACTERS.find((c) => c.id === savedRun.charId) || CHARACTERS[0];
+                const runDiff = DIFFICULTIES.find((d) => d.id === savedRun.difficulty) || DIFFICULTIES[1];
+                return (
+                  <section className="mm-resume-banner">
+                    <div className="mm-resume-info">
+                      <div className="mm-resume-avatar" style={{ borderColor: runChar.color }}>
+                        <GameIcon kind="char" id={runChar.id} size={32} />
+                      </div>
+                      <div>
+                        <span className="mm-section-tag">💾 PARTIDA SALVA AUTOMATICAMENTE</span>
+                        <strong>
+                          {runChar.name} • Nv {savedRun.player.level} • {formatTime(savedRun.elapsed)}
+                        </strong>
+                        <small>
+                          💀 {savedRun.player.kills} abates • 🪙 {savedRun.player.gold} • {runDiff.icon}{' '}
+                          {runDiff.name} ({savedRun.mode === 'timed' ? '10 min' : 'Infinito'})
+                        </small>
+                      </div>
+                    </div>
+                    <div className="mm-resume-actions">
+                      <button type="button" className="btn-primary mm-resume-btn" onClick={onResumeRun}>
+                        ▶ CONTINUAR
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary mm-discard-btn"
+                        onClick={onDiscardRun}
+                        title="Descartar partida salva"
+                      >
+                        ✖
+                      </button>
+                    </div>
+                  </section>
+                );
+              })()}
+
               <section className="mm-card-box mm-roster-box">
                 <div className="mm-box-header">
                   <div>
@@ -424,6 +472,43 @@ export function MainMenu({
                   {selectedMode === 'timed' ? '10 Minutos' : 'Modo Infinito'}
                 </small>
               </button>
+
+              <div className="mm-save-strip">
+                <span className="mm-save-status" title="Todo o progresso e partida ativa são salvos automaticamente no navegador">
+                  💾 Save Local{meta.stats && meta.stats.totalRuns > 0 ? ` • ${meta.stats.totalRuns} partidas` : ''}
+                </span>
+                <div className="mm-save-btns">
+                  <button type="button" className="mm-mini-save-btn" onClick={onExportSave} title="Baixar backup .json">
+                    ⬇️ Backup
+                  </button>
+                  <button
+                    type="button"
+                    className="mm-mini-save-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                    title="Restaurar backup .json"
+                  >
+                    ⬆️ Importar
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') {
+                          onImportSave(reader.result);
+                        }
+                      };
+                      reader.readAsText(file);
+                      e.target.value = '';
+                    }}
+                  />
+                </div>
+              </div>
             </aside>
           </div>
         )}

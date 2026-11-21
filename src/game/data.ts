@@ -570,13 +570,13 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       '+30% de dano e maior alcance.',
       '-15% tempo de recarga.',
       '+1 martelo por disparo.',
-      'Atravessa mais inimigos.',
+      'Onda de choque +25% maior.',
       '+35% de dano.',
       'Salva de 4 martelos esmagadores.',
     ],
     getStats(lvl, evolved = false) {
       if (evolved) {
-        return { damage: 120, cooldown: 0.95, count: 6, pierce: 8, speed: 360 };
+        return { damage: 120, cooldown: 0.95, count: 6, aoeRadius: 128 };
       }
       let count = 1;
       if (lvl >= 2) count++;
@@ -586,8 +586,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
         damage: 34 + lvl * 9,
         cooldown: Math.max(0.85, 1.6 - (lvl >= 4 ? 0.25 : 0)),
         count,
-        pierce: 3 + (lvl >= 6 ? 3 : 0),
-        speed: 310 + lvl * 10,
+        aoeRadius: 82 + (lvl >= 3 ? 22 : 0) + (lvl >= 6 ? 24 : 0),
       };
     },
   },

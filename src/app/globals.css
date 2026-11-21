@@ -1168,7 +1168,10 @@ body {
   border: 1px solid rgba(245, 158, 11, 0.2);
   padding: 4px 8px;
   border-radius: 7px;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 /* Bestiary View */
@@ -4025,6 +4028,110 @@ body {
     font-size: 12.5px;
   }
 }
+
+/* Saved Run Resume Banner & Local Backup Strip */
+.mm-resume-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(251, 191, 36, 0.72);
+  background: linear-gradient(90deg, rgba(66, 32, 6, 0.62), rgba(22, 16, 36, 0.94));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 18px rgba(251, 191, 36, 0.16);
+  flex-wrap: wrap;
+}
+
+.mm-resume-info {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.mm-resume-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  border: 1.5px solid;
+  background: rgba(10, 8, 18, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.mm-resume-info strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.mm-resume-info small {
+  display: block;
+  font-size: 11px;
+  color: #fde68a;
+}
+
+.mm-resume-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.mm-resume-btn {
+  padding: 8px 15px;
+  font-size: 12.5px;
+}
+
+.mm-discard-btn {
+  padding: 8px 11px;
+  font-size: 12px;
+}
+
+.mm-save-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.mm-save-status {
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.mm-save-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mm-mini-save-btn {
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(18, 15, 30, 0.85);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.14s, color 0.14s;
+}
+
+.mm-mini-save-btn:hover {
+  border-color: rgba(217, 170, 99, 0.65);
+  color: #fde68a;
+}
+
 
 
 

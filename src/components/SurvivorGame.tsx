@@ -12,7 +12,22 @@ import {
   updateEngine,
 } from '@/game/engine';
 import { renderGame } from '@/game/renderer';
-import { getDefaultMeta, getTodayKey, loadHighScore, loadMeta, saveHighScoreIfBetter, saveMeta } from '@/game/storage';
+import {
+  clearActiveRun,
+  exportAllSaveData,
+  getDefaultMeta,
+  getDefaultStats,
+  getTodayKey,
+  importAllSaveData,
+  loadActiveRun,
+  loadHighScore,
+  loadMeta,
+  loadSettings,
+  saveActiveRun,
+  saveHighScoreIfBetter,
+  saveMeta,
+  saveSettings,
+} from '@/game/storage';
 import {
   ChestReward,
   EngineState,
@@ -22,6 +37,7 @@ import {
   HighScore,
   HudSnapshot,
   MetaProgress,
+  SavedRunState,
   UpgradeChoice,
 } from '@/game/types';
 import { Hud } from './Hud';
@@ -46,16 +62,24 @@ export default function SurvivorGame() {
   const [chestReward, setChestReward] = useState<ChestReward | null>(null);
   const [devMode, setDevMode] = useState(false);
   const [godMode, setGodMode] = useState(false);
+  const [savedRun, setSavedRun] = useState<SavedRunState | null>(null);
+  const settingsLoadedRef = useRef(false);
+
+  const showToast = useCallback((msg: string) => {
+    setUnlockToast(msg);
+    if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
+    unlockToastTimerRef.current = setTimeout(() => setUnlockToast(null), 4000);
+  }, []);
 
   const [hud, setHud] = useState<HudSnapshot>({
-    charName: 'Kael, o Andarilho',
-    charIcon: '⚔️',
-    hp: 100,
-    maxHp: 100,
-    damageMult: 1,
+    charName: 'Alaric',
+    charIcon: '🧛',
+    hp: 110,
+    maxHp: 110,
+    damageMult: 1.15,
     cooldownMult: 1,
-    speed: 205,
-    pickupRadius: 85,
+    speed: 185,
+    pickupRadius: 72,
     level: 1,
     xpPercent: 0,
     elapsed: 0,
@@ -74,6 +98,48 @@ export default function SurvivorGame() {
     const eng = engRef.current;
     eng.keys = {};
     eng.joyVec = { x: 0, y: 0, active: false };
+  }, []);
+
+  const persistActiveRun = useCallback(() => {
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p || eng.state === 'menu' || eng.state === 'gameover' || p.hp <= 0) return;
+
+    const weapons: SavedRunState['player']['weapons'] = {};
+    for (const [id, w] of Object.entries(p.weapons) as Array<[WeaponId, NonNullable<(typeof p.weapons)[WeaponId]>]>) {
+      weapons[id] = { level: w.level, damageDealt: w.damageDealt, evolved: w.evolved };
+    }
+
+    const snapshot: SavedRunState = {
+      version: 1,
+      savedAt: Date.now(),
+      charId: p.charDef.id,
+      difficulty: eng.difficulty,
+      mode: eng.mode,
+      elapsed: eng.elapsed,
+      nextBossTime: Number.isFinite(eng.nextBossTime) ? eng.nextBossTime : eng.elapsed + 45,
+      bossCount: eng.bossCount,
+      nextMiniBossTime: eng.nextMiniBossTime ?? eng.elapsed + 35,
+      challengeCooldown: eng.challengeCooldown ?? 30,
+      activeChallenge: eng.activeChallenge ? { ...eng.activeChallenge } : null,
+      pendingLevelUps: eng.pendingLevelUps ?? 0,
+      player: {
+        x: p.x,
+        y: p.y,
+        hp: p.hp,
+        level: p.level,
+        xp: p.xp,
+        xpToNext: p.xpToNext,
+        kills: p.kills,
+        gold: p.gold,
+        facingX: p.facingX,
+        facingY: p.facingY,
+        weapons,
+        passives: { ...p.passives },
+      },
+    };
+    saveActiveRun(snapshot);
+    setSavedRun(snapshot);
   }, []);
 
   const syncHud = useCallback((activeBoss: Enemy | null = null) => {
@@ -150,6 +216,8 @@ export default function SurvivorGame() {
   const startGame = useCallback(
     (charId: string, diffId: DifficultyId, modeId: GameMode) => {
       gameAudio.init();
+      clearActiveRun();
+      setSavedRun(null);
       const charDef = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
       const fresh = createInitialEngineState(diffId, modeId);
       fresh.state = 'playing';
@@ -166,32 +234,107 @@ export default function SurvivorGame() {
 
       clearInputs();
       setUpgradeChoices([]);
+      setChestReward(null);
       setGameState('playing');
       syncHud(null);
+      persistActiveRun();
     },
-    [clearInputs, godMode, syncHud]
+    [clearInputs, godMode, persistActiveRun, syncHud]
   );
+
+  const resumeSavedRun = useCallback(() => {
+    const run = loadActiveRun();
+    if (!run) {
+      setSavedRun(null);
+      return;
+    }
+    gameAudio.init();
+    const charDef = CHARACTERS.find((c) => c.id === run.charId) || CHARACTERS[0];
+    const restored = createInitialEngineState(run.difficulty, run.mode);
+    restored.state = 'playing';
+    restored.godMode = godMode;
+    restored.elapsed = run.elapsed;
+    restored.nextBossTime = run.nextBossTime;
+    restored.bossCount = run.bossCount;
+    restored.nextMiniBossTime = run.nextMiniBossTime;
+    restored.challengeCooldown = run.challengeCooldown;
+    restored.activeChallenge = run.activeChallenge ? { ...run.activeChallenge } : null;
+    restored.pendingLevelUps = run.pendingLevelUps ?? 0;
+
+    const p = new Player(charDef, metaRef.current.permUpgrades);
+    p.x = run.player.x;
+    p.y = run.player.y;
+    p.level = run.player.level;
+    p.xp = run.player.xp;
+    p.xpToNext = run.player.xpToNext;
+    p.kills = run.player.kills;
+    p.gold = run.player.gold;
+    p.facingX = run.player.facingX;
+    p.facingY = run.player.facingY;
+    p.weapons = {};
+    for (const [id, w] of Object.entries(run.player.weapons) as Array<
+      [WeaponId, { level: number; damageDealt: number; evolved?: boolean }]
+    >) {
+      if (w && WEAPONS[id]) {
+        p.weapons[id] = { level: w.level, timer: 0.15, damageDealt: w.damageDealt, evolved: w.evolved };
+      }
+    }
+    if (Object.keys(p.weapons).length === 0) {
+      p.addWeapon(charDef.startWeapon);
+    }
+    p.passives = { ...run.player.passives };
+    p.recalcMaxHp(false);
+    p.hp = Math.max(1, Math.min(p.maxHp, run.player.hp));
+    p.invulnTimer = 1.5;
+
+    restored.player = p;
+    engRef.current = restored;
+
+    const viewW = window.innerWidth;
+    const viewH = window.innerHeight;
+    for (let i = 0; i < 4; i++) {
+      spawnEnemy(restored, viewW, viewH);
+    }
+    spawnScatteredItems(restored, 10, 220, 760);
+
+    clearInputs();
+    setUpgradeChoices([]);
+    setChestReward(null);
+    setGameState('playing');
+    syncHud(null);
+  }, [clearInputs, godMode, syncHud]);
+
+  const discardSavedRun = useCallback(() => {
+    clearActiveRun();
+    setSavedRun(null);
+  }, []);
 
   const togglePause = useCallback(() => {
     const eng = engRef.current;
+    const activeBoss = eng.enemies.find((e) => e.isBoss && e.hp > 0) ?? null;
     if (eng.state === 'playing') {
+      persistActiveRun();
       eng.state = 'paused';
       clearInputs();
       setGameState('paused');
-      syncHud(null);
+      syncHud(activeBoss);
     } else if (eng.state === 'paused') {
       eng.state = 'playing';
       clearInputs();
       setGameState('playing');
-      syncHud(null);
+      syncHud(activeBoss);
     }
-  }, [clearInputs, syncHud]);
+  }, [clearInputs, persistActiveRun, syncHud]);
 
   const backToMenu = useCallback(() => {
+    persistActiveRun();
     engRef.current.state = 'menu';
+    engRef.current.player = null;
+    setChestReward(null);
+    setUpgradeChoices([]);
     clearInputs();
     setGameState('menu');
-  }, [clearInputs]);
+  }, [clearInputs, persistActiveRun]);
 
   const applyUpgradeChoice = useCallback(
     (index: number) => {
@@ -215,9 +358,46 @@ export default function SurvivorGame() {
       eng.state = 'playing';
       clearInputs();
       setGameState('playing');
-      syncHud(null);
+      const activeBoss = eng.enemies.find((e) => e.isBoss && e.hp > 0) ?? null;
+      syncHud(activeBoss);
+      persistActiveRun();
     },
-    [clearInputs, godMode, syncHud]
+    [clearInputs, persistActiveRun, syncHud]
+  );
+
+  const handleExportSave = useCallback(() => {
+    persistActiveRun();
+    const json = exportAllSaveData();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nightfall-survivors-save-${getTodayKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('💾 Backup salvo no dispositivo!');
+  }, [persistActiveRun, showToast]);
+
+  const handleImportSave = useCallback(
+    (jsonText: string) => {
+      const imported = importAllSaveData(jsonText);
+      if (!imported) {
+        showToast('❌ Arquivo de save inválido');
+        return;
+      }
+      metaRef.current = imported.meta;
+      setMeta(imported.meta);
+      setHighScore(imported.highScore);
+      setSelectedCharId(imported.settings.selectedCharId);
+      setSelectedDifficulty(imported.settings.selectedDifficulty);
+      setSelectedMode(imported.settings.selectedMode);
+      setMuted(imported.settings.muted);
+      gameAudio.muted = imported.settings.muted;
+      setSavedRun(imported.activeRun);
+      gameAudio.playChest();
+      showToast('✅ Save restaurado com sucesso!');
+    },
+    [showToast]
   );
 
   const handleToggleMute = useCallback(() => {
@@ -416,6 +596,8 @@ export default function SurvivorGame() {
     metaRef.current = fresh;
     setMeta(fresh);
     saveMeta(fresh);
+    clearActiveRun();
+    setSavedRun(null);
     setSelectedCharId('alaric');
   }, []);
 
@@ -450,6 +632,10 @@ export default function SurvivorGame() {
     if (p && chestReward) {
       p.hp = Math.min(p.maxHp, p.hp + chestReward.heal);
       p.gold += chestReward.gold;
+      if (eng.activeChallenge?.kind === 'gold') {
+        eng.activeChallenge.progress += chestReward.gold;
+      }
+      handleDailyProgress({ gold: chestReward.gold });
       const allowInf = eng.mode === 'infinite';
       for (const item of chestReward.items) {
         if (item.kind === 'weapon' && item.itemId) {
@@ -468,16 +654,20 @@ export default function SurvivorGame() {
     engRef.current.state = 'playing';
     clearInputs();
     setGameState('playing');
-    syncHud(null);
-  }, [chestReward, clearInputs, syncHud]);
+    const activeBoss = engRef.current.enemies.find((e) => e.isBoss && e.hp > 0) ?? null;
+    syncHud(activeBoss);
+    persistActiveRun();
+  }, [chestReward, clearInputs, handleDailyProgress, persistActiveRun, syncHud]);
 
   const skipChestModal = useCallback(() => {
     setChestReward(null);
     engRef.current.state = 'playing';
     clearInputs();
     setGameState('playing');
-    syncHud(null);
-  }, [clearInputs, syncHud]);
+    const activeBoss = engRef.current.enemies.find((e) => e.isBoss && e.hp > 0) ?? null;
+    syncHud(activeBoss);
+    persistActiveRun();
+  }, [clearInputs, persistActiveRun, syncHud]);
 
   const devSpawnBoss = useCallback(() => {
     const eng = engRef.current;
@@ -520,10 +710,33 @@ export default function SurvivorGame() {
   }, []);
 
   useEffect(() => {
+    if (!settingsLoadedRef.current) return;
+    saveSettings({
+      selectedCharId,
+      selectedDifficulty,
+      selectedMode,
+      muted,
+    });
+  }, [muted, selectedCharId, selectedDifficulty, selectedMode]);
+
+  useEffect(() => {
     setHighScore(loadHighScore());
     const loadedMeta = loadMeta();
     metaRef.current = loadedMeta;
     setMeta(loadedMeta);
+    setSavedRun(loadActiveRun());
+
+    const loadedSettings = loadSettings();
+    setSelectedCharId(
+      loadedMeta.unlockedChars.includes(loadedSettings.selectedCharId)
+        ? loadedSettings.selectedCharId
+        : 'alaric'
+    );
+    setSelectedDifficulty(loadedSettings.selectedDifficulty);
+    setSelectedMode(loadedSettings.selectedMode);
+    setMuted(loadedSettings.muted);
+    gameAudio.muted = loadedSettings.muted;
+    settingsLoadedRef.current = true;
     setIsTouch(
       'ontouchstart' in window ||
         navigator.maxTouchPoints > 0 ||
@@ -589,6 +802,10 @@ export default function SurvivorGame() {
         if (eng.state === 'playing' || eng.state === 'paused') {
           togglePause();
         }
+      } else if (e.code === 'KeyM') {
+        if (eng.state !== 'menu') {
+          handleToggleMute();
+        }
       }
     };
 
@@ -612,7 +829,15 @@ export default function SurvivorGame() {
     };
 
     const handleVisibilityChange = () => {
-      if (document.hidden) clearInputs();
+      if (document.hidden) {
+        persistActiveRun();
+        clearInputs();
+      }
+    };
+
+    const handlePageHide = () => {
+      persistActiveRun();
+      clearInputs();
     };
 
     const handleContextMenu = (e: MouseEvent) => {
@@ -627,10 +852,12 @@ export default function SurvivorGame() {
     window.addEventListener('blur', clearInputs);
     window.addEventListener('focus', clearInputs);
     window.addEventListener('contextmenu', handleContextMenu);
-    window.addEventListener('pagehide', clearInputs);
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('beforeunload', handlePageHide);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     let lastTime = performance.now();
+    let lastAutoSave = performance.now();
     let rafId = 0;
 
     const frame = (now: number) => {
@@ -648,28 +875,43 @@ export default function SurvivorGame() {
           onSyncHud: syncHud,
           onDailyProgress: handleDailyProgress,
           onLevelUp: (choices) => {
+            persistActiveRun();
             setUpgradeChoices(choices);
             setGameState('levelup');
           },
           onChestOpen: (reward) => {
+            persistActiveRun();
             setChestReward(reward);
             setGameState('chest');
           },
           onGameOver: (elapsed, kills, level, gold) => {
+            clearActiveRun();
+            setSavedRun(null);
             setHighScore(saveHighScoreIfBetter(elapsed, kills, level));
-            if (gold > 0) {
-              const updated: MetaProgress = {
-                ...metaRef.current,
-                totalGold: metaRef.current.totalGold + gold,
-              };
-              metaRef.current = updated;
-              setMeta(updated);
-              saveMeta(updated);
-            }
+            const prevStats = metaRef.current.stats ?? getDefaultStats();
+            const updated: MetaProgress = {
+              ...metaRef.current,
+              totalGold: metaRef.current.totalGold + Math.max(0, gold),
+              stats: {
+                totalRuns: prevStats.totalRuns + 1,
+                totalKills: prevStats.totalKills + kills,
+                totalTimeSec: prevStats.totalTimeSec + Math.floor(elapsed),
+                totalBosses: prevStats.totalBosses + eng.bossCount,
+                bestLevel: Math.max(prevStats.bestLevel, level),
+              },
+            };
+            metaRef.current = updated;
+            setMeta(updated);
+            saveMeta(updated);
             syncHud(null);
             setGameState('gameover');
           },
         });
+
+        if (now - lastAutoSave >= 5000) {
+          lastAutoSave = now;
+          persistActiveRun();
+        }
       }
 
       renderGame(ctx, canvas, eng);
@@ -689,10 +931,21 @@ export default function SurvivorGame() {
       window.removeEventListener('blur', clearInputs);
       window.removeEventListener('focus', clearInputs);
       window.removeEventListener('contextmenu', handleContextMenu);
-      window.removeEventListener('pagehide', clearInputs);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('beforeunload', handlePageHide);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [applyUpgradeChoice, clearInputs, grantUnlock, handleDailyProgress, syncHud, toggleDevMode, togglePause]);
+  }, [
+    applyUpgradeChoice,
+    clearInputs,
+    grantUnlock,
+    handleDailyProgress,
+    handleToggleMute,
+    persistActiveRun,
+    syncHud,
+    toggleDevMode,
+    togglePause,
+  ]);
 
   return (
     <div
@@ -703,7 +956,9 @@ export default function SurvivorGame() {
 
       {unlockToast && (
         <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-5 py-2.5 rounded-xl bg-amber-500/95 text-slate-950 font-black text-sm shadow-2xl border border-amber-200/70 animate-bounce">
-          🔓 DESBLOQUEADO: {unlockToast}
+          {unlockToast.startsWith('💾') || unlockToast.startsWith('✅') || unlockToast.startsWith('❌')
+            ? unlockToast
+            : `🔓 DESBLOQUEADO: ${unlockToast}`}
         </div>
       )}
 
@@ -712,6 +967,7 @@ export default function SurvivorGame() {
           hud={hud}
           muted={muted}
           isTouch={isTouch}
+          isPlaying={gameState === 'playing'}
           onToggleMute={handleToggleMute}
           onTogglePause={togglePause}
           onJoystickMove={handleJoystickMove}
@@ -728,7 +984,12 @@ export default function SurvivorGame() {
           onSelectMode={setSelectedMode}
           meta={meta}
           highScore={highScore}
+          savedRun={savedRun}
           onStartGame={() => startGame(selectedCharId, selectedDifficulty, selectedMode)}
+          onResumeRun={resumeSavedRun}
+          onDiscardRun={discardSavedRun}
+          onExportSave={handleExportSave}
+          onImportSave={handleImportSave}
           onBuyUpgrade={buyPermUpgrade}
           onRefundAll={refundAllPermUpgrades}
           onBuyCharacter={buyCharacter}

@@ -50,6 +50,7 @@ export function createInitialEngineState(
     keys: {},
     joyVec: { x: 0, y: 0, active: false },
     upgradeChoices: [],
+    pendingLevelUps: 0,
     hudTick: 0,
     activeChallenge: null,
     challengeCooldown: 30,
@@ -441,11 +442,12 @@ export function updateEngine(
   const damageEnemy = (
     enemy: Enemy,
     rawDamage: number,
-    weaponId: WeaponId,
+    weaponId?: WeaponId,
     knockDirX = 0,
     knockDirY = 0,
     knockForce = 90,
   ) => {
+    if (enemy.hp <= 0) return;
     const isCrit = Math.random() < p.critChance;
     const critMult = isCrit ? 1.85 : 1;
     const dmg = Math.max(1, Math.round(rawDamage * p.damageMult * critMult));
@@ -455,7 +457,7 @@ export function updateEngine(
       enemy.knockX += knockDirX * knockForce;
       enemy.knockY += knockDirY * knockForce;
     }
-    if (p.weapons[weaponId]) {
+    if (weaponId && p.weapons[weaponId]) {
       p.weapons[weaponId]!.damageDealt += dmg;
     }
     if (eng.floatingTexts.length < 40) {
@@ -555,11 +557,12 @@ export function updateEngine(
             x: proj.x,
             y: proj.y,
             radius: proj.aoeRadius,
+            color: proj.color,
             life: 0.25,
             maxLife: 0.25,
           });
           if (eng.particles.length < 120) {
-            spawnParticles(eng, proj.x, proj.y, "#fb923c", 10, 190);
+            spawnParticles(eng, proj.x, proj.y, proj.color, 10, 190);
           }
           for (const other of eng.enemies) {
             if (other.hp <= 0) continue;
@@ -641,14 +644,15 @@ export function updateEngine(
     }
 
     if (dist <= p.radius + e.radius - 3) {
-      if (!eng.godMode && p.takeDamage(e.damage)) {
+      const actualDmg = !eng.godMode ? p.takeDamage(e.damage) : 0;
+      if (actualDmg > 0) {
         gameAudio.playPlayerHurt();
         eng.screenShake = 8;
         if (eng.particles.length < 120) {
           spawnParticles(eng, p.x, p.y, "#ef4444", 8, 150);
         }
         eng.floatingTexts.push(
-          new FloatingText(p.x, p.y - 22, `-${e.damage}`, "#f43f5e", 16),
+          new FloatingText(p.x, p.y - 22, `-${actualDmg}`, "#f43f5e", 16),
         );
         if (eng.activeChallenge?.kind === "no_hit") {
           eng.activeChallenge = null;
@@ -670,7 +674,7 @@ export function updateEngine(
   eng.enemies = eng.enemies.filter((e) => e.hp > 0);
 
   const pRadius = p.pickupRadius;
-  let leveledUp = false;
+  let openedChest = false;
   for (let i = eng.pickups.length - 1; i >= 0; i--) {
     const pk = eng.pickups[i];
     const dx = p.x - pk.x;
@@ -687,7 +691,7 @@ export function updateEngine(
       eng.pickups.splice(i, 1);
       if (pk.kind.startsWith("xp_")) {
         gameAudio.playGem();
-        if (p.gainXp(pk.value)) leveledUp = true;
+        eng.pendingLevelUps += p.gainXp(pk.value);
       } else if (pk.kind === "heal") {
         p.hp = Math.min(p.maxHp, p.hp + pk.value);
         eng.floatingTexts.push(
@@ -723,6 +727,7 @@ export function updateEngine(
           y: p.y,
           radius: 360,
           evolved: true,
+          color: "#fde047",
           life: 0.4,
           maxLife: 0.4,
         });
@@ -730,13 +735,15 @@ export function updateEngine(
           if (e.hp <= 0) continue;
           const d = Math.hypot(e.x - p.x, e.y - p.y);
           if (d <= 650) {
-            damageEnemy(e, e.isBoss ? 220 : 9999, "lightning", 0, 0, 200);
+            const nukeDmg = e.isBoss || e.isMiniBoss ? 220 : Math.ceil(e.hp / Math.max(0.1, p.damageMult));
+            damageEnemy(e, nukeDmg, undefined, 0, 0, 200);
           }
         }
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 28, "💥 ROSÁRIO ASTRAL!", "#fde047", 17),
         );
       } else if (pk.kind === "chest") {
+        openedChest = true;
         gameAudio.playChest();
         spawnParticles(eng, p.x, p.y, "#fbbf24", 24, 240);
 
@@ -745,7 +752,7 @@ export function updateEngine(
         const goldMultTier = tier === 5 ? 3 : tier === 3 ? 2 : 1;
         const goldBonus = Math.max(
           50,
-          Math.round(50 * goldMultTier * diff.goldMult),
+          Math.round(50 * goldMultTier * diff.goldMult * p.goldBonusMult),
         );
         const healBonus = 40;
 
@@ -800,10 +807,11 @@ export function updateEngine(
         cb.onClearInputs();
         cb.onSyncHud(activeBoss);
         cb.onChestOpen(reward);
-        return;
+        break;
       }
     }
   }
+  if (openedChest) return;
 
   for (let i = eng.particles.length - 1; i >= 0; i--) {
     eng.particles[i].update(dt);
@@ -891,7 +899,7 @@ export function updateEngine(
     }
     if (ch.progress >= ch.target) {
       p.gold += ch.rewardGold;
-      if (p.gainXp(ch.rewardXp)) leveledUp = true;
+      eng.pendingLevelUps += p.gainXp(ch.rewardXp);
       cb.onDailyProgress?.({ gold: ch.rewardGold });
       spawnParticles(eng, p.x, p.y, "#fbbf24", 20, 210);
       eng.floatingTexts.push(
@@ -917,13 +925,14 @@ export function updateEngine(
   }
 
   eng.hudTick += dt;
-  if (eng.hudTick >= 0.08 || leveledUp) {
+  if (eng.hudTick >= 0.08 || eng.pendingLevelUps > 0) {
     eng.hudTick = 0;
     cb.onDailyProgress?.({ elapsed: Math.floor(eng.elapsed), level: p.level });
     cb.onSyncHud(activeBoss);
   }
 
-  if (leveledUp) {
+  if (eng.pendingLevelUps > 0) {
+    eng.pendingLevelUps--;
     const pool = buildUpgradePool(eng, cb.unlockedWeapons);
     if (pool.length === 0) {
       p.hp = Math.min(p.maxHp, p.hp + 30);
