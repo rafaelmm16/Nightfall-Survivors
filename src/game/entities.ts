@@ -202,29 +202,18 @@ export class Player {
     }
   }
 
-  gainXp(amount: number): number {
+  gainXp(amount: number): boolean {
     this.xp += amount * this.xpMult;
-    let levelsGained = 0;
+    let leveled = false;
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level++;
-<<<<<<< HEAD
-      this.xpToNext = Math.floor(8 + this.level * 5 + Math.pow(this.level, 1.35) * 1.6);
-      levelsGained++;
-=======
       this.xpToNext = Math.floor(10 + this.level * 9 + Math.pow(this.level, 1.55) * 3.4);
       leveled = true;
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
     }
-    return levelsGained;
+    return leveled;
   }
 
-<<<<<<< HEAD
-  takeDamage(amount: number): number {
-    if (this.invulnTimer > 0) return 0;
-    const reduced = Math.max(1, Math.round(amount - this.armor));
-    this.hp = Math.max(0, this.hp - reduced);
-=======
   healWithShield(amount: number): void {
     if (amount <= 0) return;
     const missing = Math.max(0, this.maxHp - this.hp);
@@ -248,9 +237,8 @@ export class Player {
     if (reduced > 0) {
       this.hp = Math.max(0, this.hp - reduced);
     }
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
     this.invulnTimer = 0.42;
-    return reduced;
+    return true;
   }
 
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, time: number): void {
@@ -496,7 +484,6 @@ export class Projectile {
   public homing = false;
   public bounce = false;
   public hitSet = new Set<Enemy>();
-  private hasReversed = false;
 
   constructor(opts: {
     x: number;
@@ -541,12 +528,6 @@ export class Projectile {
   update(dt: number): void {
     this.vx += this.accelX * dt;
     this.vy += (this.gravity + this.accelY) * dt;
-    if (!this.hasReversed && (this.accelX !== 0 || this.accelY !== 0)) {
-      if (this.vx * this.accelX + this.vy * this.accelY > 0) {
-        this.hasReversed = true;
-        this.hitSet.clear();
-      }
-    }
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     this.angle += this.spin * dt;

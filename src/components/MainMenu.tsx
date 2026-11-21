@@ -1,12 +1,8 @@
 'use client';
 
-<<<<<<< HEAD
-import React, { useRef, useState } from 'react';
-=======
 import React, { useState } from 'react';
 import { BarChart3, HelpCircle, Settings, Sparkles } from 'lucide-react';
 import { getDailySeedConfig } from '@/game/dailySeed';
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 import {
   ACHIEVEMENTS,
   ARCANAS,
@@ -27,9 +23,6 @@ import {
   WeaponId,
 } from '@/game/data';
 import { getTodayKey } from '@/game/storage';
-<<<<<<< HEAD
-import { formatTime, GameMode, getUpgradeCost, HighScore, MetaProgress, SavedRunState } from '@/game/types';
-=======
 import {
   AuraSkinId,
   DamageStyleId,
@@ -47,7 +40,6 @@ import {
   TalentId,
   TrailSkinId,
 } from '@/game/types';
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 import { GameIcon } from './GameIcon';
 import { BestiaryTab } from './menu/BestiaryTab';
 import { CodexTab } from './menu/CodexTab';
@@ -71,16 +63,8 @@ interface MainMenuProps {
   onSelectArcana?: (id: ArcanaId) => void;
   meta: MetaProgress;
   highScore: HighScore | null;
-<<<<<<< HEAD
-  savedRun: SavedRunState | null;
-=======
   runHistory: RunHistoryEntry[];
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
   onStartGame: () => void;
-  onResumeRun: () => void;
-  onDiscardRun: () => void;
-  onExportSave: () => void;
-  onImportSave: (json: string) => void;
   onBuyUpgrade: (id: PermUpgradeId) => void;
   onRefundAll: () => void;
   onBuyCharacter: (id: string) => void;
@@ -120,16 +104,8 @@ export function MainMenu({
   onSelectArcana,
   meta,
   highScore,
-<<<<<<< HEAD
-  savedRun,
-=======
   runHistory,
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
   onStartGame,
-  onResumeRun,
-  onDiscardRun,
-  onExportSave,
-  onImportSave,
   onBuyUpgrade,
   onRefundAll,
   onBuyCharacter,
@@ -157,11 +133,7 @@ export function MainMenu({
     'play' | 'shop' | 'talents' | 'daily' | 'codex' | 'bestiary' | 'stats' | 'controls' | 'settings'
   >('play');
   const [secretClicks, setSecretClicks] = useState(0);
-<<<<<<< HEAD
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-=======
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...meta.settings };
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
 
   const todayKey = getTodayKey();
   const dailySeed = getDailySeedConfig(todayKey);
@@ -366,54 +338,6 @@ export function MainMenu({
       {/* Main Content Stage */}
       <main className="mm-stage">
         {menuTab === 'play' && (
-<<<<<<< HEAD
-          <div className="mm-play-grid">
-            {/* Left Column: Roster Selection & Expedition Settings */}
-            <div className="mm-play-left">
-              {savedRun && (() => {
-                const runChar = CHARACTERS.find((c) => c.id === savedRun.charId) || CHARACTERS[0];
-                const runDiff = DIFFICULTIES.find((d) => d.id === savedRun.difficulty) || DIFFICULTIES[1];
-                return (
-                  <section className="mm-resume-banner">
-                    <div className="mm-resume-info">
-                      <div className="mm-resume-avatar" style={{ borderColor: runChar.color }}>
-                        <GameIcon kind="char" id={runChar.id} size={32} />
-                      </div>
-                      <div>
-                        <span className="mm-section-tag">💾 PARTIDA SALVA AUTOMATICAMENTE</span>
-                        <strong>
-                          {runChar.name} • Nv {savedRun.player.level} • {formatTime(savedRun.elapsed)}
-                        </strong>
-                        <small>
-                          💀 {savedRun.player.kills} abates • 🪙 {savedRun.player.gold} • {runDiff.icon}{' '}
-                          {runDiff.name} ({savedRun.mode === 'timed' ? '10 min' : 'Infinito'})
-                        </small>
-                      </div>
-                    </div>
-                    <div className="mm-resume-actions">
-                      <button type="button" className="btn-primary mm-resume-btn" onClick={onResumeRun}>
-                        ▶ CONTINUAR
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary mm-discard-btn"
-                        onClick={onDiscardRun}
-                        title="Descartar partida salva"
-                      >
-                        ✖
-                      </button>
-                    </div>
-                  </section>
-                );
-              })()}
-
-              <section className="mm-card-box mm-roster-box">
-                <div className="mm-box-header">
-                  <div>
-                    <span className="mm-section-tag">ORDEM DOS CAÇADORES</span>
-                    <h2>Escolha seu Campeão</h2>
-                  </div>
-=======
           <div className="mm-command-deck">
             {/* Column 1: Hunter Roster */}
             <section className="mm-card-box mm-deck-roster">
@@ -439,7 +363,6 @@ export function MainMenu({
                   >
                     🎲 Sortear
                   </button>
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
                   <span className="mm-counter-pill">
                     {meta.unlockedChars.length}/{CHARACTERS.length}
                   </span>
@@ -835,48 +758,7 @@ export function MainMenu({
                   {selectedChar.name} • {activeMap.icon} {activeMap.name.split(' ')[0]} • {activeDiff.name} • {modeLabel}
                 </small>
               </button>
-<<<<<<< HEAD
-
-              <div className="mm-save-strip">
-                <span className="mm-save-status" title="Todo o progresso e partida ativa são salvos automaticamente no navegador">
-                  💾 Save Local{meta.stats && meta.stats.totalRuns > 0 ? ` • ${meta.stats.totalRuns} partidas` : ''}
-                </span>
-                <div className="mm-save-btns">
-                  <button type="button" className="mm-mini-save-btn" onClick={onExportSave} title="Baixar backup .json">
-                    ⬇️ Backup
-                  </button>
-                  <button
-                    type="button"
-                    className="mm-mini-save-btn"
-                    onClick={() => fileInputRef.current?.click()}
-                    title="Restaurar backup .json"
-                  >
-                    ⬆️ Importar
-                  </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="application/json,.json"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        if (typeof reader.result === 'string') {
-                          onImportSave(reader.result);
-                        }
-                      };
-                      reader.readAsText(file);
-                      e.target.value = '';
-                    }}
-                  />
-                </div>
-              </div>
-            </aside>
-=======
             </section>
->>>>>>> fd0329eb344d6436de31b57b6045700a6fe7e71e
           </div>
         )}
 
