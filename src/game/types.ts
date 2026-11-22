@@ -308,13 +308,20 @@ export interface HighScore {
 export type TalentId =
   | 'carnage_1'
   | 'carnage_2'
+  | 'carnage_2b'
   | 'carnage_key'
   | 'bastion_1'
   | 'bastion_2'
+  | 'bastion_2b'
   | 'bastion_key'
   | 'arcane_1'
   | 'arcane_2'
-  | 'arcane_key';
+  | 'arcane_2b'
+  | 'arcane_key'
+  | 'shadow_1'
+  | 'shadow_2'
+  | 'shadow_2b'
+  | 'shadow_key';
 
 export type MerchantOfferId =
   | 'explosive_crits'

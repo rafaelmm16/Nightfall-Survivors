@@ -9,6 +9,7 @@ import {
   WEAPONS,
 } from '../data';
 import { getDailySeedConfig } from '../dailySeed';
+import { applyConstellationTalents, canRefundTalent, canUnlockTalent, TALENT_NODES } from '../constellation';
 import { buildChestReward, buildUpgradePool, createInitialEngineState, purchaseMerchantOffer, triggerUltimate } from '../engine';
 import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
 import { applyPlayerHazardDamage } from '../engineHelpers';
@@ -451,5 +452,36 @@ describe('Survivor Game Core Logic', () => {
     updateWeapons(eng, 0.016, () => {}, () => {}, 1280, 720);
     expect(eng.projectiles.some((pr) => pr.weaponId === 'crossbow' && pr.evolved)).toBe(true);
     expect(eng.projectiles.some((pr) => pr.weaponId === 'spear' && pr.evolved)).toBe(true);
+  });
+
+  it('enforces branching talent prerequisites, safe node refunds, and applies new talent bonuses', () => {
+    expect(TALENT_NODES.length).toBe(16);
+
+    // Branching diamond unlock: either tier-2 fork satisfies the Keystone
+    expect(canUnlockTalent('carnage_key', ['carnage_1'])).toBe(false);
+    expect(canUnlockTalent('carnage_key', ['carnage_1', 'carnage_2b'])).toBe(true);
+
+    // Safe single-node refund: cannot orphan a Keystone, CAN refund one fork if the other fork keeps Keystone satisfied
+    expect(canRefundTalent('carnage_2', ['carnage_1', 'carnage_2', 'carnage_key'])).toBe(false);
+    expect(canRefundTalent('carnage_2', ['carnage_1', 'carnage_2', 'carnage_2b', 'carnage_key'])).toBe(true);
+    expect(canRefundTalent('carnage_key', ['carnage_1', 'carnage_2', 'carnage_key'])).toBe(true);
+
+    // Apply all stat-modifying talents and verify bonuses + Shadow reroll
+    const player = new Player(CHARACTERS[0], {});
+    const baseSpeed = player.baseSpeed;
+    const baseArea = player.baseAreaMult;
+    const baseGold = player.baseGoldMult;
+    const { bonusRerolls } = applyConstellationTalents(player, [
+      'bastion_2b',
+      'arcane_2b',
+      'shadow_1',
+      'shadow_2',
+      'shadow_2b',
+    ]);
+    expect(bonusRerolls).toBe(1);
+    expect(player.baseSpeed).toBeCloseTo(baseSpeed * 1.1);
+    expect(player.baseAreaMult).toBeCloseTo(baseArea * 1.15);
+    expect(player.baseGoldMult).toBeCloseTo(baseGold * 1.2);
+    expect(player.baseParryChance).toBeGreaterThanOrEqual(0.1);
   });
 });

@@ -28,7 +28,7 @@ import {
   saveMeta,
   saveRunHistoryAsync,
 } from '@/game/storage';
-import { TALENT_NODES } from '@/game/constellation';
+import { canRefundTalent, canUnlockTalent, TALENT_NODES } from '@/game/constellation';
 import {
   AuraSkinId,
   DamageStyleId,
@@ -518,8 +518,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       if (!node) return;
       const cur = metaRef.current;
       const unlocked = cur.unlockedTalents ?? [];
-      if (unlocked.includes(id)) return;
-      if (node.requires && !unlocked.includes(node.requires)) return;
+      if (!canUnlockTalent(id, unlocked)) return;
       if (cur.totalGold < node.cost) return;
       commitMeta({
         ...cur,
@@ -527,7 +526,26 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         unlockedTalents: [...unlocked, id],
       });
       gameAudio.playChest();
-      toast.success(`Talento "${node.name.replace(/^★\s*/, '')}" desbloqueado.`);
+      toast.success(`Talento "${node.name}" desbloqueado.`);
+    },
+    [commitMeta]
+  );
+
+  const refundTalent = useCallback(
+    (id: TalentId) => {
+      gameAudio.init();
+      const node = TALENT_NODES.find((t) => t.id === id);
+      if (!node) return;
+      const cur = metaRef.current;
+      const unlocked = cur.unlockedTalents ?? [];
+      if (!canRefundTalent(id, unlocked)) return;
+      commitMeta({
+        ...cur,
+        totalGold: cur.totalGold + node.cost,
+        unlockedTalents: unlocked.filter((x) => x !== id),
+      });
+      gameAudio.playGem();
+      toast.success(`Talento "${node.name}" reembolsado (+${node.cost} ouro).`);
     },
     [commitMeta]
   );
@@ -569,6 +587,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     buyExpeditionBuff,
     consumeExpeditionBuffs,
     buyTalent,
+    refundTalent,
     refundAllTalents,
     updateSettings,
     claimDailyChallenge,

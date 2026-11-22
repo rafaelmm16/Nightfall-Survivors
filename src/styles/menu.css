@@ -1259,27 +1259,128 @@
 /* ========================
    CONSTELLATION / TALENT TREE
 ======================== */
+.talent-overview-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.talent-stat-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 2px;
+  background: #100e0d;
+  border: 1px solid var(--border-iron);
+}
+
+.talent-stat-pill span {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.talent-stat-pill strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.talent-stat-pill strong.gold-highlight {
+  color: var(--accent-gold-soft);
+}
+
+.talent-active-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border-radius: 2px;
+  background: #0e0c0b;
+  border: 1px solid #28221e;
+}
+
+.talent-active-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: 4px;
+}
+
+.talent-bonus-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  background: #171311;
+  border: 1px solid var(--branch-color, var(--border-brass));
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.talent-bonus-chip.keystone {
+  background: #241b12;
+  color: var(--accent-gold-soft);
+}
+
+.talent-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 295px;
+  gap: 14px;
+  align-items: start;
+}
+
 .constellation-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .constellation-branch {
-  padding: 14px;
+  padding: 12px;
   border-radius: 2px;
-  background: #110f0e;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.02), transparent 68%),
+    #110f0e;
   border: 1px solid var(--border-iron);
   border-top: 2px solid var(--branch-color, var(--border-brass));
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+}
+
+.constellation-branch.mastered {
+  border-color: var(--branch-color, var(--border-brass));
+  background:
+    radial-gradient(circle at 50% 45%, rgba(207, 163, 78, 0.08), transparent 72%),
+    #15110e;
 }
 
 .constellation-branch-head {
-  text-align: center;
   padding-bottom: 8px;
   border-bottom: 1px solid #26201c;
+}
+
+.constellation-branch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .constellation-branch-title {
@@ -1287,26 +1388,415 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--branch-color, var(--text-main));
 }
 
+.branch-progress-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--border-iron);
+  background: #0c0a09;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.branch-progress-tag.mastered {
+  border-color: var(--border-brass-bright);
+  background: #251c11;
+  color: var(--accent-gold-soft);
+}
+
 .constellation-branch-sub {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-muted);
   margin-top: 2px;
 }
 
-.constellation-link {
-  width: 2px;
-  height: 16px;
-  margin: -4px auto;
-  background: var(--border-iron);
+.constellation-canvas {
+  position: relative;
+  width: 100%;
+  height: 268px;
+  margin-top: 4px;
+  background:
+    radial-gradient(circle at 50% 50%, #171311 0%, #0d0b0a 100%);
+  border: 1px solid #221c18;
+  border-radius: 2px;
 }
 
-.constellation-link.active {
-  background: var(--branch-color, var(--border-brass));
+.constellation-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.constellation-edge {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.constellation-edge.locked {
+  stroke: #342c27;
+  stroke-dasharray: 4 4;
+}
+
+.constellation-edge.available {
+  stroke: #7a6852;
+  stroke-width: 2.2;
+}
+
+.constellation-edge.owned {
+  stroke: var(--branch-color, var(--border-brass-bright));
+  stroke-width: 3;
+}
+
+.talent-node-btn {
+  position: absolute;
+  transform: translate(-50%, -44%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 108px;
+  padding: 2px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-main);
+  z-index: 2;
+}
+
+.talent-node-medallion {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  background: #141110;
+  border: 2px solid #3c342f;
+  border-radius: 2px;
+  color: var(--text-muted);
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.talent-node-btn.keystone .talent-node-medallion {
+  width: 52px;
+  height: 52px;
+  border-width: 2px;
+  outline: 1px solid #4a3d2f;
+  outline-offset: 2px;
+}
+
+.talent-node-btn:hover .talent-node-medallion {
+  transform: translateY(-1px);
+  border-color: var(--border-iron-light);
+}
+
+.talent-node-btn.locked .talent-node-medallion {
+  background: #0d0b0a;
+  color: #5c5147;
+  opacity: 0.72;
+}
+
+.talent-node-btn.reachable .talent-node-medallion {
+  border-color: #6b5a47;
+  color: var(--text-soft);
+}
+
+.talent-node-btn.can-buy .talent-node-medallion {
+  border-color: var(--border-brass-bright);
+  background: #211a12;
+  color: var(--accent-gold-soft);
+}
+
+.talent-node-btn.owned .talent-node-medallion {
+  border-color: var(--branch-color, var(--border-brass-bright));
+  background: #1e1715;
+  color: var(--branch-color, var(--accent-gold-soft));
+}
+
+.talent-node-btn.keystone.owned .talent-node-medallion {
+  outline-color: var(--branch-color, var(--border-brass-bright));
+  background: #261c14;
+}
+
+.talent-node-btn.selected .talent-node-medallion {
+  box-shadow: 0 0 0 2px #f0e6d2, 0 0 0 4px rgba(14, 12, 11, 0.9);
+}
+
+.talent-node-check,
+.talent-node-lock {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #0b0908;
+}
+
+.talent-node-check {
+  background: var(--branch-color, var(--border-brass-bright));
+  color: #0e0b0a;
+}
+
+.talent-node-lock {
+  background: #241f1c;
+  color: #8a7c70;
+}
+
+.talent-node-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--text-main);
+  text-shadow: 0 1px 2px #000;
+}
+
+.talent-node-btn.locked .talent-node-label {
+  color: var(--text-muted);
+}
+
+.talent-node-sub {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(12, 10, 9, 0.9);
+  border: 1px solid #2b241f;
+  padding: 1px 5px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.talent-node-btn.can-buy .talent-node-sub {
+  color: var(--accent-gold-soft);
+  border-color: #6b532c;
+}
+
+.talent-node-btn.owned .talent-node-sub {
+  color: var(--branch-color, var(--accent-gold-soft));
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Inspector Drawer */
+.talent-inspector {
+  position: sticky;
+  top: 0;
+  padding: 14px;
+  border-radius: 2px;
+  background: #12100f;
+  border: 1px solid var(--border-iron);
+  border-top: 2px solid var(--branch-color, var(--border-brass));
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.talent-inspector.keystone {
+  border-color: var(--border-brass);
+  border-top-color: var(--branch-color, var(--border-brass-bright));
+}
+
+.talent-inspector-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.talent-inspector-icon {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  background: #191513;
+  border: 1px solid var(--branch-color, var(--border-brass));
+  color: var(--branch-color, var(--accent-gold-soft));
+}
+
+.talent-inspector-titles {
+  min-width: 0;
+}
+
+.talent-inspector-titles h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 3px;
+}
+
+.talent-inspector-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.talent-branch-badge,
+.talent-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.talent-branch-badge {
+  background: #1a1513;
+  border: 1px solid var(--branch-color, var(--border-iron));
+  color: var(--branch-color, var(--text-soft));
+}
+
+.talent-tier-badge {
+  background: #171412;
+  border: 1px solid var(--border-iron);
+  color: var(--text-soft);
+}
+
+.talent-tier-badge.keystone {
+  background: #271d12;
+  border-color: var(--border-brass-bright);
+  color: var(--accent-gold-soft);
+}
+
+.talent-inspector-bonus {
+  padding: 7px 10px;
+  border-radius: 2px;
+  background: #191512;
+  border-left: 3px solid var(--branch-color, var(--border-brass));
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-gold-soft);
+}
+
+.talent-inspector-desc {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--text-soft);
+}
+
+.talent-inspector-reqs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid #26201c;
+}
+
+.talent-reqs-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.talent-reqs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.talent-req-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: #181412;
+  border: 1px solid #3c322c;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.talent-req-pill.met {
+  border-color: #4c7350;
+  background: #141e15;
+  color: #b5deb8;
+}
+
+.talent-inspector-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 4px;
+}
+
+.talent-owned-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 2px;
+  background: #162118;
+  border: 1px solid #4c7350;
+  color: #c2e8c5;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.talent-inspector-buy {
+  width: 100%;
+  padding: 10px 12px;
+}
+
+.talent-refund-single {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 11.5px;
+}
+
+.talent-inspector-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+@media (max-width: 1040px) {
+  .talent-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .talent-inspector {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .talent-overview-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .constellation-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ========================

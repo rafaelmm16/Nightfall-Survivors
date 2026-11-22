@@ -101,6 +101,7 @@ interface MainMenuProps {
   onBuyDamageStyle?: (id: DamageStyleId) => void;
   onBuyExpeditionBuff?: (id: ExpeditionBuffId) => void;
   onBuyTalent?: (id: TalentId) => void;
+  onRefundTalent?: (id: TalentId) => void;
   onRefundAllTalents?: () => void;
   coOpMode?: boolean;
   onToggleCoOp?: () => void;
@@ -142,6 +143,7 @@ export function MainMenu({
   onBuyDamageStyle,
   onBuyExpeditionBuff,
   onBuyTalent,
+  onRefundTalent,
   onRefundAllTalents,
   coOpMode = false,
   onToggleCoOp,
@@ -806,6 +808,7 @@ export function MainMenu({
           <ConstellationTab
             meta={meta}
             onBuyTalent={onBuyTalent}
+            onRefundTalent={onRefundTalent}
             onRefundAllTalents={onRefundAllTalents}
           />
         )}

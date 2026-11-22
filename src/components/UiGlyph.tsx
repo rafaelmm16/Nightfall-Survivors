@@ -139,6 +139,8 @@ export function TalentBranchIcon({ id, size = 15 }: { id: string; size?: number 
       return <Swords size={size} strokeWidth={2} />;
     case 'bastion':
       return <Shield size={size} strokeWidth={2} />;
+    case 'shadow':
+      return <Wind size={size} strokeWidth={2} />;
     default:
       return <Sparkles size={size} strokeWidth={2} />;
   }
@@ -150,20 +152,34 @@ export function TalentNodeIcon({ id, size = 20 }: { id: string; size?: number })
       return <Swords size={size} strokeWidth={1.8} />;
     case 'carnage_2':
       return <Crosshair size={size} strokeWidth={1.8} />;
+    case 'carnage_2b':
+      return <Skull size={size} strokeWidth={1.8} />;
     case 'carnage_key':
       return <Flame size={size} strokeWidth={1.8} />;
     case 'bastion_1':
       return <Shield size={size} strokeWidth={1.8} />;
     case 'bastion_2':
       return <Mountain size={size} strokeWidth={1.8} />;
+    case 'bastion_2b':
+      return <Heart size={size} strokeWidth={1.8} />;
     case 'bastion_key':
       return <Award size={size} strokeWidth={1.8} />;
     case 'arcane_1':
       return <Hourglass size={size} strokeWidth={1.8} />;
     case 'arcane_2':
       return <Zap size={size} strokeWidth={1.8} />;
+    case 'arcane_2b':
+      return <Target size={size} strokeWidth={1.8} />;
     case 'arcane_key':
       return <Sparkles size={size} strokeWidth={1.8} />;
+    case 'shadow_1':
+      return <Footprints size={size} strokeWidth={1.8} />;
+    case 'shadow_2':
+      return <Coins size={size} strokeWidth={1.8} />;
+    case 'shadow_2b':
+      return <Magnet size={size} strokeWidth={1.8} />;
+    case 'shadow_key':
+      return <Moon size={size} strokeWidth={1.8} />;
     default:
       return <Sparkles size={size} strokeWidth={1.8} />;
   }

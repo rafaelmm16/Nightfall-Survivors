@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Toaster } from 'sonner';
 import { gameAudio } from '@/game/audio';
+import { applyConstellationTalents } from '@/game/constellation';
 import { ArcanaId, CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
 import { Enemy, Player } from '@/game/entities';
 import { getDailySeedConfig } from '@/game/dailySeed';
@@ -69,6 +70,7 @@ export default function SurvivorGame() {
     buyExpeditionBuff,
     consumeExpeditionBuffs,
     buyTalent,
+    refundTalent,
     refundAllTalents,
     updateSettings,
     claimDailyChallenge,
@@ -218,16 +220,7 @@ export default function SurvivorGame() {
       fresh.player.expeditionBuffs = activeExpBuffs;
 
       // Apply Constellation Talents
-      if (talents.includes('carnage_1')) fresh.player.baseDamageMult *= 1.08;
-      if (talents.includes('carnage_2')) fresh.player.baseCritChance += 0.08;
-      if (talents.includes('bastion_1')) {
-        fresh.player.baseArmor += 2;
-        fresh.player.baseMaxHp += 20;
-        fresh.player.maxHp += 20;
-        fresh.player.hp += 20;
-      }
-      if (talents.includes('bastion_2')) fresh.player.shield = Math.max(fresh.player.shield, 35);
-      if (talents.includes('arcane_1')) fresh.player.baseCooldownMult *= 0.94;
+      const { bonusRerolls } = applyConstellationTalents(fresh.player, talents);
 
       // Apply Daily Seed Mutators
       if (fresh.dailyMutators.includes('turbo_speed')) fresh.player.baseSpeed *= 1.3;
@@ -243,7 +236,7 @@ export default function SurvivorGame() {
         p2.y = 0;
         fresh.player2 = p2;
       }
-      fresh.rerollsLeft = (fresh.rerollsLeft ?? 3) + (metaRef.current.permUpgrades.rerollPerm || 0);
+      fresh.rerollsLeft = (fresh.rerollsLeft ?? 3) + (metaRef.current.permUpgrades.rerollPerm || 0) + bonusRerolls;
       fresh.banishesLeft = (fresh.banishesLeft ?? 2) + (metaRef.current.permUpgrades.banishPerm || 0);
       if (activeExpBuffs.includes('iron_aegis')) {
         fresh.player.baseMaxHp += 40;
@@ -747,6 +740,7 @@ export default function SurvivorGame() {
           onBuyDamageStyle={buyDamageStyle}
           onBuyExpeditionBuff={buyExpeditionBuff}
           onBuyTalent={buyTalent}
+          onRefundTalent={refundTalent}
           onRefundAllTalents={refundAllTalents}
           coOpMode={coOpMode}
           onToggleCoOp={() => setCoOpMode((prev) => !prev)}

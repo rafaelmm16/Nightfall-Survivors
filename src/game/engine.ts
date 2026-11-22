@@ -513,6 +513,26 @@ export function updateEngine(
     eng.comboCount = (eng.comboCount ?? 0) + 1;
     eng.maxCombo = Math.max(eng.maxCombo ?? 0, eng.comboCount);
     eng.comboTimer = 3.8;
+    if (
+      (eng.unlockedTalents ?? []).includes("shadow_key") &&
+      eng.comboCount > 0 &&
+      eng.comboCount % 25 === 0
+    ) {
+      p.dashCooldown = 0;
+      const harvestR2 = 380 * 380;
+      for (const pk of eng.pickups) {
+        if (pk.kind.startsWith("xp_") || pk.kind === "gold") {
+          const pdx = pk.x - p.x;
+          const pdy = pk.y - p.y;
+          if (pdx * pdx + pdy * pdy <= harvestR2) {
+            pk.magnetized = true;
+          }
+        }
+      }
+      eng.floatingTexts.push(
+        new FloatingText(p.x, p.y - 36, "COLHEITA SOMBRIA · DASH!", "#e6c987", 15),
+      );
+    }
     const vampLvl = p.passives.vampirism || 0;
     if (!noHeal && vampLvl > 0 && p.hp < p.maxHp && Math.random() < vampLvl * 0.06) {
       p.hp = Math.min(p.maxHp, p.hp + 1);
@@ -663,6 +683,11 @@ export function updateEngine(
     const isCrit = Math.random() < p.critChance;
     const hasSuperCrit = (eng.unlockedTalents ?? []).includes("carnage_key");
     const critMult = isCrit ? (hasSuperCrit ? 2.35 : 1.85) : 1;
+    const hasExecutioner = (eng.unlockedTalents ?? []).includes("carnage_2b");
+    const execMult =
+      hasExecutioner && (enemy.isBoss || enemy.isMiniBoss || enemy.hp <= enemy.maxHp * 0.4)
+        ? 1.2
+        : 1;
     const armorMult = enemy.type.id === "knight" ? 0.72 : 1;
     const pillarShieldMult =
       enemy.type.id === "boss_eclipse" && (eng.eclipseArena?.pillars.length ?? 0) > 0 ? 0.25 : 1;
@@ -671,7 +696,9 @@ export function updateEngine(
       cCount >= 400 ? 1.25 : cCount >= 200 ? 1.18 : cCount >= 80 ? 1.1 : cCount >= 25 ? 1.05 : 1;
     let dmg = Math.max(
       1,
-      Math.round(rawDamage * p.damageMult * comboDmgMult * critMult * armorMult * pillarShieldMult),
+      Math.round(
+        rawDamage * p.damageMult * comboDmgMult * critMult * execMult * armorMult * pillarShieldMult,
+      ),
     );
     if (isCrit && (hasSuperCrit || (eng.relics ?? []).includes("explosive_crits"))) {
       const blastR = (eng.relics ?? []).includes("explosive_crits") ? 65 : 55;
