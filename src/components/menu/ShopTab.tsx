@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Check, Flame, RotateCcw, Sparkles, Swords, Zap } from 'lucide-react';
 import {
   AURA_SKINS,
   CHARACTERS,
@@ -21,6 +22,7 @@ import {
   TrailSkinId,
 } from '@/game/types';
 import { GameIcon } from '../GameIcon';
+import { ExpeditionBuffIcon, TrailGlyph } from '../UiGlyph';
 
 interface ShopTabProps {
   meta: MetaProgress;
@@ -58,9 +60,8 @@ export function ShopTab({
     <div className="mm-panel-scroll">
       <div className="mm-panel-header">
         <div>
-          <span className="mm-section-tag">MERCADOR DA MADRUGADA</span>
-          <h2>Altar de Bênçãos, Arsenal & Personalização</h2>
-          <p>Fortaleça seus caçadores, recrute novos campeões ou personalize sua aura em combate.</p>
+          <h2>Mercador da Madrugada</h2>
+          <p>Bênçãos permanentes, novos caçadores, forja de expedição e estilo visual.</p>
         </div>
         <div className="mm-shop-actions">
           <div className="mm-subtabs">
@@ -69,28 +70,28 @@ export function ShopTab({
               className={`mm-subtab ${shopSection === 'blessings' ? 'active' : ''}`}
               onClick={() => setShopSection('blessings')}
             >
-              ⚡ Bênçãos ({PERM_UPGRADES.length})
+              <Zap size={13} /> Bênçãos ({PERM_UPGRADES.length})
             </button>
             <button
               type="button"
               className={`mm-subtab ${shopSection === 'unlocks' ? 'active' : ''}`}
               onClick={() => setShopSection('unlocks')}
             >
-              🗡️ Caçadores & Armas
+              <Swords size={13} /> Arsenal
             </button>
             <button
               type="button"
               className={`mm-subtab ${shopSection === 'expedition' ? 'active' : ''}`}
               onClick={() => setShopSection('expedition')}
             >
-              🔥 Forja ({activeBuffs.length}/{EXPEDITION_BUFFS.length})
+              <Flame size={13} /> Forja ({activeBuffs.length}/{EXPEDITION_BUFFS.length})
             </button>
             <button
               type="button"
               className={`mm-subtab ${shopSection === 'customization' ? 'active' : ''}`}
               onClick={() => setShopSection('customization')}
             >
-              ✨ Personalização ({AURA_SKINS.length + TRAIL_SKINS.length + DAMAGE_STYLES.length})
+              <Sparkles size={13} /> Estilo
             </button>
           </div>
           {shopSection === 'blessings' && (
@@ -100,7 +101,7 @@ export function ShopTab({
               onClick={onRefundAll}
               disabled={Object.values(meta.permUpgrades).every((v) => !v)}
             >
-              ♻️ Reembolsar Ouro
+              <RotateCcw size={13} /> Reembolsar
             </button>
           )}
         </div>
@@ -117,7 +118,7 @@ export function ShopTab({
               <div key={u.id} className={`shop-card ${isMax ? 'maxed' : ''}`}>
                 <div className="shop-card-top">
                   <div className="mm-shop-icon-box">
-                    <GameIcon kind="upgrade" id={u.id} size={30} />
+                    <GameIcon kind="upgrade" id={u.id} size={28} />
                   </div>
                   <div className="shop-pips">
                     {Array.from({ length: u.maxLevel }).map((_, i) => (
@@ -126,7 +127,8 @@ export function ShopTab({
                   </div>
                 </div>
                 <div className="shop-name">
-                  {u.name} <span className="shop-lvl">Nv {lvl}/{u.maxLevel}</span>
+                  <span>{u.name}</span>
+                  <span className="shop-lvl">Nv {lvl}/{u.maxLevel}</span>
                 </div>
                 <div className="shop-desc">{u.description}</div>
                 <button
@@ -135,7 +137,13 @@ export function ShopTab({
                   disabled={!canBuy}
                   onClick={() => onBuyUpgrade(u.id)}
                 >
-                  {isMax ? '★ NÍVEL MÁXIMO' : `MELHORAR • 🪙 ${cost}`}
+                  {isMax ? (
+                    'NÍVEL MÁXIMO'
+                  ) : (
+                    <>
+                      MELHORAR · <GameIcon kind="pickup" id="gold" size={12} /> {cost}
+                    </>
+                  )}
                 </button>
               </div>
             );
@@ -145,7 +153,7 @@ export function ShopTab({
 
       {shopSection === 'unlocks' && (
         <>
-          <div className="nf-shop-section-title">Caçadores Disponíveis</div>
+          <div className="nf-shop-section-title">Caçadores</div>
           <div className="shop-grid">
             {CHARACTERS.filter((c) => (c.unlockCost ?? 0) > 0).map((c) => {
               const owned = meta.unlockedChars.includes(c.id);
@@ -155,7 +163,7 @@ export function ShopTab({
                 <div key={c.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
                   <div className="shop-card-top">
                     <div className="mm-shop-icon-box">
-                      <GameIcon kind="char" id={c.id} size={32} />
+                      <GameIcon kind="char" id={c.id} size={30} />
                     </div>
                     <span className="mm-role-tag">{c.title}</span>
                   </div>
@@ -167,7 +175,15 @@ export function ShopTab({
                     disabled={!canBuy}
                     onClick={() => onBuyCharacter(c.id)}
                   >
-                    {owned ? '✓ DESBLOQUEADO' : `RECRUTAR • 🪙 ${cost}`}
+                    {owned ? (
+                      <>
+                        <Check size={12} /> DESBLOQUEADO
+                      </>
+                    ) : (
+                      <>
+                        RECRUTAR · <GameIcon kind="pickup" id="gold" size={12} /> {cost}
+                      </>
+                    )}
                   </button>
                 </div>
               );
@@ -186,7 +202,7 @@ export function ShopTab({
                   <div key={w.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
                     <div className="shop-card-top">
                       <div className="mm-shop-icon-box">
-                        <GameIcon kind="weapon" id={w.id} size={30} />
+                        <GameIcon kind="weapon" id={w.id} size={28} />
                       </div>
                       <span className="mm-role-tag">Evo: {w.evolution.name}</span>
                     </div>
@@ -198,7 +214,15 @@ export function ShopTab({
                       disabled={!canBuy}
                       onClick={() => onBuyWeapon(w.id)}
                     >
-                      {owned ? '✓ DESBLOQUEADA' : `FORJAR • 🪙 ${cost}`}
+                      {owned ? (
+                        <>
+                          <Check size={12} /> DESBLOQUEADA
+                        </>
+                      ) : (
+                        <>
+                          FORJAR · <GameIcon kind="pickup" id="gold" size={12} /> {cost}
+                        </>
+                      )}
                     </button>
                   </div>
                 );
@@ -209,9 +233,7 @@ export function ShopTab({
 
       {shopSection === 'expedition' && (
         <>
-          <div className="nf-shop-section-title">
-            Forja de Expedição — Bônus consumidos na sua próxima partida
-          </div>
+          <div className="nf-shop-section-title">Forja de Expedição (consumido na próxima partida)</div>
           <div className="shop-grid">
             {EXPEDITION_BUFFS.map((buff) => {
               const owned = activeBuffs.includes(buff.id);
@@ -219,10 +241,10 @@ export function ShopTab({
               return (
                 <div key={buff.id} className={`shop-card ${owned ? 'maxed' : ''}`}>
                   <div className="shop-card-top">
-                    <div className="mm-shop-icon-box" style={{ fontSize: 22 }}>
-                      {buff.icon}
+                    <div className="mm-shop-icon-box">
+                      <ExpeditionBuffIcon id={buff.id} size={26} />
                     </div>
-                    <span className="mm-role-tag">{owned ? 'Pronto p/ Caçada' : 'Uso Único'}</span>
+                    <span className="mm-role-tag">{owned ? 'Pronto' : 'Uso Único'}</span>
                   </div>
                   <div className="shop-name">{buff.name}</div>
                   <div className="shop-desc">{buff.description}</div>
@@ -232,7 +254,15 @@ export function ShopTab({
                     disabled={owned || !canBuy}
                     onClick={() => onBuyExpeditionBuff?.(buff.id)}
                   >
-                    {owned ? '✓ ATIVO NA PRÓXIMA CAÇADA' : `FORJAR • 🪙 ${buff.cost}`}
+                    {owned ? (
+                      <>
+                        <Check size={12} /> ATIVO NA PRÓXIMA CAÇADA
+                      </>
+                    ) : (
+                      <>
+                        FORJAR · <GameIcon kind="pickup" id="gold" size={12} /> {buff.cost}
+                      </>
+                    )}
                   </button>
                 </div>
               );
@@ -243,49 +273,27 @@ export function ShopTab({
 
       {shopSection === 'customization' && (
         <>
-          <div
-            className="shop-card"
-            style={{
-              marginBottom: 14,
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 16,
-              borderColor: equippedSkin.color,
-              boxShadow: `0 0 22px ${equippedSkin.color}28`,
-            }}
-          >
-              <div
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: '50%',
-                  border: `2.5px dashed ${equippedSkin.color}`,
-                  boxShadow: `0 0 18px ${equippedSkin.color}55, inset 0 0 14px ${equippedTrail.color}44`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  background: 'rgba(12, 10, 20, 0.9)',
-                }}
-              >
-                <GameIcon kind="char" id="alaric" size={44} />
+          <div className="shop-preview-banner" style={{ borderLeftColor: equippedSkin.color }}>
+            <div className="shop-preview-avatar" style={{ borderColor: equippedSkin.color }}>
+              <GameIcon kind="char" id="alaric" size={42} />
+            </div>
+            <div>
+              <span className="mm-section-label">Equipado em Combate</span>
+              <div className="shop-name" style={{ fontSize: 15, marginTop: 2 }}>
+                <span style={{ color: equippedSkin.color }}>{equippedSkin.name}</span>
+                <span style={{ color: 'var(--text-muted)' }}>·</span>
+                <span>{equippedTrail.name}</span>
               </div>
-              <div>
-                <span className="mm-section-tag">VISUAL EQUIPADO EM COMBATE</span>
-                <div className="shop-name" style={{ fontSize: 16, color: equippedSkin.color }}>
-                  ✦ {equippedSkin.name} • 👣 {equippedTrail.name}
-                </div>
-                <div className="shop-desc">
-                  Números de dano:{' '}
-                  <strong style={{ color: equippedDmg.normalColor }}>124</strong>{' '}
-                  <strong style={{ color: equippedDmg.heavyColor }}>380</strong>{' '}
-                  <strong style={{ color: equippedDmg.critColor }}>940!</strong> ({equippedDmg.name})
-                </div>
+              <div className="shop-desc" style={{ marginTop: 2 }}>
+                Dano:{' '}
+                <strong style={{ color: equippedDmg.normalColor }}>124</strong>{' '}
+                <strong style={{ color: equippedDmg.heavyColor }}>380</strong>{' '}
+                <strong style={{ color: equippedDmg.critColor }}>940!</strong> ({equippedDmg.name})
               </div>
             </div>
+          </div>
 
-          <div className="nf-shop-section-title">✦ Auras Míticas & Sigilos Orbitais</div>
+          <div className="nf-shop-section-title">Auras & Sigilos</div>
           <div className="shop-grid">
             {AURA_SKINS.map((skin) => {
               const unlocked = (meta.unlockedAuras ?? ['default']).includes(skin.id);
@@ -294,19 +302,16 @@ export function ShopTab({
               return (
                 <div key={skin.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
                   <div className="shop-card-top">
-                    <div
-                      className="mm-shop-icon-box"
-                      style={{ borderColor: skin.color, boxShadow: `0 0 12px ${skin.color}44` }}
-                    >
-                      <span style={{ color: skin.color, fontSize: 20 }}>✦</span>
+                    <div className="mm-shop-icon-box" style={{ borderColor: skin.color, color: skin.color }}>
+                      <Sparkles size={18} />
                     </div>
                     <span className="mm-role-tag">
-                      {equipped ? 'Equipada' : unlocked ? 'Desbloqueada' : `🪙 ${skin.cost}`}
+                      {equipped ? 'Equipada' : unlocked ? 'Desbloqueada' : `${skin.cost} ouro`}
                     </span>
                   </div>
                   <div className="shop-name" style={{ color: skin.color }}>{skin.name}</div>
                   <div className="shop-desc">
-                    {skin.description || 'Aura luminosa ao redor do seu caçador durante a partida.'}
+                    {skin.description || 'Aura ao redor do caçador durante a partida.'}
                   </div>
                   <button
                     type="button"
@@ -314,16 +319,24 @@ export function ShopTab({
                     disabled={equipped || (!unlocked && !canBuy)}
                     onClick={() => onBuyAuraSkin?.(skin.id)}
                   >
-                    {equipped ? '✓ EQUIPADA' : unlocked ? 'EQUIPAR' : `DESBLOQUEAR • 🪙 ${skin.cost}`}
+                    {equipped ? (
+                      <>
+                        <Check size={12} /> EQUIPADA
+                      </>
+                    ) : unlocked ? (
+                      'EQUIPAR'
+                    ) : (
+                      <>
+                        DESBLOQUEAR · <GameIcon kind="pickup" id="gold" size={12} /> {skin.cost}
+                      </>
+                    )}
                   </button>
                 </div>
               );
             })}
           </div>
 
-          <div className="nf-shop-section-title" style={{ marginTop: 18 }}>
-            👣 Rastros de Passos em Movimento
-          </div>
+          <div className="nf-shop-section-title">Rastros de Passos</div>
           <div className="shop-grid">
             {TRAIL_SKINS.map((trail) => {
               const unlocked = (meta.unlockedTrails ?? ['none']).includes(trail.id);
@@ -332,14 +345,11 @@ export function ShopTab({
               return (
                 <div key={trail.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
                   <div className="shop-card-top">
-                    <div
-                      className="mm-shop-icon-box"
-                      style={{ borderColor: trail.color, boxShadow: `0 0 12px ${trail.color}44` }}
-                    >
-                      <span style={{ color: trail.color, fontSize: 18 }}>👣</span>
+                    <div className="mm-shop-icon-box" style={{ borderColor: trail.color }}>
+                      <TrailGlyph size={18} color={trail.color} />
                     </div>
                     <span className="mm-role-tag">
-                      {equipped ? 'Equipado' : unlocked ? 'Desbloqueado' : `🪙 ${trail.cost}`}
+                      {equipped ? 'Equipado' : unlocked ? 'Desbloqueado' : `${trail.cost} ouro`}
                     </span>
                   </div>
                   <div className="shop-name" style={{ color: trail.color }}>{trail.name}</div>
@@ -350,16 +360,24 @@ export function ShopTab({
                     disabled={equipped || (!unlocked && !canBuy)}
                     onClick={() => onBuyTrailSkin?.(trail.id)}
                   >
-                    {equipped ? '✓ EQUIPADO' : unlocked ? 'EQUIPAR' : `DESBLOQUEAR • 🪙 ${trail.cost}`}
+                    {equipped ? (
+                      <>
+                        <Check size={12} /> EQUIPADO
+                      </>
+                    ) : unlocked ? (
+                      'EQUIPAR'
+                    ) : (
+                      <>
+                        DESBLOQUEAR · <GameIcon kind="pickup" id="gold" size={12} /> {trail.cost}
+                      </>
+                    )}
                   </button>
                 </div>
               );
             })}
           </div>
 
-          <div className="nf-shop-section-title" style={{ marginTop: 18 }}>
-            💥 Estilo de Números de Dano
-          </div>
+          <div className="nf-shop-section-title">Estilo de Números de Dano</div>
           <div className="shop-grid">
             {DAMAGE_STYLES.map((style) => {
               const unlocked = (meta.unlockedDamageStyles ?? ['classic']).includes(style.id);
@@ -370,12 +388,12 @@ export function ShopTab({
                   <div className="shop-card-top">
                     <div
                       className="mm-shop-icon-box"
-                      style={{ borderColor: style.critColor, fontSize: 13, fontWeight: 900 }}
+                      style={{ borderColor: style.critColor, fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 700 }}
                     >
                       <span style={{ color: style.critColor }}>999!</span>
                     </div>
                     <span className="mm-role-tag">
-                      {equipped ? 'Equipado' : unlocked ? 'Desbloqueado' : `🪙 ${style.cost}`}
+                      {equipped ? 'Equipado' : unlocked ? 'Desbloqueado' : `${style.cost} ouro`}
                     </span>
                   </div>
                   <div className="shop-name" style={{ color: style.heavyColor }}>{style.name}</div>
@@ -386,7 +404,17 @@ export function ShopTab({
                     disabled={equipped || (!unlocked && !canBuy)}
                     onClick={() => onBuyDamageStyle?.(style.id)}
                   >
-                    {equipped ? '✓ EQUIPADO' : unlocked ? 'EQUIPAR' : `DESBLOQUEAR • 🪙 ${style.cost}`}
+                    {equipped ? (
+                      <>
+                        <Check size={12} /> EQUIPADO
+                      </>
+                    ) : unlocked ? (
+                      'EQUIPAR'
+                    ) : (
+                      <>
+                        DESBLOQUEAR · <GameIcon kind="pickup" id="gold" size={12} /> {style.cost}
+                      </>
+                    )}
                   </button>
                 </div>
               );

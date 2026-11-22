@@ -12,7 +12,10 @@ import { getDailySeedConfig } from '../dailySeed';
 import { buildChestReward, buildUpgradePool, createInitialEngineState, purchaseMerchantOffer, triggerUltimate } from '../engine';
 import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
 import { applyPlayerHazardDamage } from '../engineHelpers';
-import { Enemy, Player } from '../entities';
+import { Enemy, Pickup, Player, Projectile } from '../entities';
+import { updateEnemies } from '../combatLoop';
+import { updateWeapons } from '../weapons';
+import { updateEngine } from '../engine';
 import { EnemySpatialGrid } from '../spatialGrid';
 import { getDefaultMeta, importSaveData } from '../storage';
 import { ENEMY_TYPES } from '../data';
@@ -318,5 +321,95 @@ describe('Survivor Game Core Logic', () => {
     expect(res.bought).toBe(true);
     expect(eng.player.gold).toBe(35);
     expect(eng.relics).toContain('explosive_crits');
+  });
+
+  it('attributes crossbow and crimson_reap projectiles to their own weaponId and scales fireball AoE by areaMult', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.weapons = {
+      crossbow: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      crimson_reap: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      fireball: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+    };
+    player.baseAreaMult = 2.0;
+    eng.player = player;
+    eng.enemies.push(new Enemy(ENEMY_TYPES.bat, 120, 0, 1, 1, 1));
+
+    updateWeapons(eng, 0.016, () => {}, () => {}, 1280, 720);
+
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'crossbow')).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'crimson_reap')).toBe(true);
+    const fbProj = eng.projectiles.find((pr) => pr.weaponId === 'fireball');
+    expect(fbProj).toBeDefined();
+    expect(fbProj!.aoeRadius).toBeGreaterThanOrEqual(112);
+  });
+
+  it('blocks passive regen and heal pickups when no_heal curse is active', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard', ['no_heal']);
+    const gideon = CHARACTERS.find((c) => c.id === 'gideon')!;
+    const player = new Player(gideon, {});
+    player.hp = 50;
+    eng.player = player;
+    eng.state = 'playing';
+    eng.pickups.push(new Pickup(player.x, player.y, 'heal', 30));
+
+    updateEngine(eng, 0.5, 1280, 720, {
+      unlockedWeapons: DEFAULT_UNLOCKED_WEAPONS,
+      onUnlock: () => {},
+      onGameOver: () => {},
+      onLevelUp: () => {},
+      onChestOpen: () => {},
+      onSyncHud: () => {},
+      onClearInputs: () => {},
+    });
+
+    expect(player.hp).toBe(50);
+  });
+
+  it('applies burn DoT and prevents frozen bosses from firing attacks', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    eng.player = player;
+    eng.freezeTimer = 3.0;
+    const boss = new Enemy(ENEMY_TYPES.boss_vampire, 200, 0, 1, 1, 1);
+    boss.burnTimer = 2.0;
+    boss.attackCooldown = 0.01;
+    const initialHp = boss.hp;
+    eng.enemies.push(boss);
+
+    updateEnemies(eng, player, 0.5, { onClearInputs: () => {}, onGameOver: () => {} });
+
+    expect(boss.hp).toBeLessThan(initialHp);
+    expect(eng.enemyProjectiles?.length ?? 0).toBe(0);
+    expect(eng.telegraphs?.length ?? 0).toBe(0);
+  });
+
+  it('prevents a single piercing projectile from hitting an Eclipse Pillar across multiple frames', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.player = new Player(CHARACTERS[0], {});
+    spawnFinalEclipseBoss(eng);
+    const boss = eng.enemies.find((e) => e.type.id === 'boss_eclipse')!;
+    boss.hp = boss.maxHp * 0.5;
+    updateEclipseArena(eng, 0.016, { onClearInputs: () => {}, onGameOver: () => {} });
+
+    const pil = eng.eclipseArena!.pillars[0];
+    const startHp = pil.hp;
+    eng.projectiles.push(
+      new Projectile({
+        x: pil.x,
+        y: pil.y,
+        vx: 0,
+        vy: 0,
+        radius: 10,
+        damage: 25,
+        pierce: 10,
+        life: 2,
+        weaponId: 'scythe',
+      }),
+    );
+
+    updateEclipseArena(eng, 0.016, { onClearInputs: () => {}, onGameOver: () => {} });
+    updateEclipseArena(eng, 0.016, { onClearInputs: () => {}, onGameOver: () => {} });
+    expect(pil.hp).toBe(startHp - 25);
   });
 });

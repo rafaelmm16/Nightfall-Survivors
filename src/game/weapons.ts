@@ -126,7 +126,7 @@ export function updateWeapons(
           if (d > 0 ? dx >= -15 && dx <= range + e.radius : dx <= 15 && dx >= -range - e.radius) {
             if (Math.abs(dy) <= (wState.evolved ? 64 : 44) + e.radius) {
               damageEnemy(e, stats.damage, 'whip', d, 0, 120);
-              if (wState.evolved && !healed) {
+              if (wState.evolved && !healed && !(eng.curses ?? []).includes('no_heal')) {
                 healed = true;
                 p.hp = Math.min(p.maxHp, p.hp + 2);
               }
@@ -234,7 +234,7 @@ export function updateWeapons(
       gameAudio.playShoot('axe');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 340;
-      const aoeRadius = stats.aoeRadius ?? 56;
+      const aoeRadius = (stats.aoeRadius ?? 56) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const target = visibleEnemies[Math.floor(Math.random() * visibleEnemies.length)];
         const angle = Math.atan2(target.y - p.y, target.x - p.x);
@@ -353,7 +353,7 @@ export function updateWeapons(
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 440;
       const pierce = stats.pierce ?? 2;
-      const aoeRadius = stats.aoeRadius ?? 0;
+      const aoeRadius = (stats.aoeRadius ?? 0) * p.areaMult;
       for (let i = 0; i < count; i++) {
         const target = visibleEnemies[Math.floor(Math.random() * visibleEnemies.length)];
         const angle = Math.atan2(target.y - p.y, target.x - p.x);
@@ -544,7 +544,7 @@ export function updateWeapons(
             pierce,
             life: 1.5,
             color: wState.evolved ? '#fde047' : '#38bdf8',
-            weaponId: 'dagger',
+            weaponId: 'crossbow',
             angle,
           })
         );
@@ -620,7 +620,7 @@ export function updateWeapons(
             life: 1.4,
             spin: 16,
             color: '#fb7185',
-            weaponId: 'scythe',
+            weaponId: 'crimson_reap',
           })
         );
       }

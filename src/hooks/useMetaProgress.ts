@@ -497,7 +497,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         expeditionBuffs: [...active, id],
       });
       gameAudio.playChest();
-      toast.success(`${def.icon} ${def.name} forjado para a próxima caçada!`);
+      toast.success(`${def.name} forjado para a próxima caçada.`);
     },
     [commitMeta]
   );
@@ -527,7 +527,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         unlockedTalents: [...unlocked, id],
       });
       gameAudio.playChest();
-      toast.success(`${node.icon} Talento "${node.name}" desbloqueado!`);
+      toast.success(`Talento "${node.name.replace(/^★\s*/, '')}" desbloqueado.`);
     },
     [commitMeta]
   );
@@ -548,7 +548,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       unlockedTalents: [],
     });
     gameAudio.playGem();
-    toast.success(`♻️ ${refund} 🪙 reembolsados da Constelação de Talentos!`);
+    toast.success(`${refund} ouro reembolsados da Árvore de Talentos.`);
   }, [commitMeta]);
 
   return {

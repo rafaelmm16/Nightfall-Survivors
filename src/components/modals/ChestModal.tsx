@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Heart } from 'lucide-react';
 import { ChestReward } from '@/game/types';
 import { GameIcon } from '../GameIcon';
 
@@ -15,34 +16,28 @@ export function ChestModal({
 }) {
   const tagText =
     reward.tier === 5
-      ? '🌟 BAÚ MÍTICO • 5 POWER-UPS!'
+      ? 'BAÚ MÍTICO · 5 RECOMPENSAS'
       : reward.tier === 3
-        ? '✨ BAÚ RARO • 3 POWER-UPS!'
+        ? 'BAÚ RARO · 3 RECOMPENSAS'
         : reward.isEvolution
-          ? '🌟 EVOLUÇÃO LENDÁRIA!'
-          : '🧰 BAÚ DE TESOURO!';
+          ? 'EVOLUÇÃO DESPERTADA'
+          : 'BAÚ DE TESOURO';
 
   return (
     <div className="overlay">
       <div className={`panel chest-panel ${reward.isEvolution || reward.tier === 5 ? 'evolution' : ''}`}>
-        <div className="chest-sparkles" aria-hidden="true">
-          <span>✦</span>
-          <span>✧</span>
-          <span>✦</span>
-          <span>✧</span>
-        </div>
         <div className="chest-tag">{tagText}</div>
+
         <div className="chest-emblem">
-          <div className="chest-glow-ring" />
           <span className="chest-main-icon">
             {reward.items[0]?.itemId ? (
               <GameIcon
                 kind={reward.items[0].kind === 'passive' ? 'passive' : 'weapon'}
                 id={reward.items[0].itemId}
-                size={56}
+                size={52}
               />
             ) : (
-              <GameIcon kind="pickup" id="gold" size={52} />
+              <GameIcon kind="pickup" id="gold" size={48} />
             )}
           </span>
         </div>
@@ -61,11 +56,10 @@ export function ChestModal({
                     <GameIcon
                       kind={item.kind === 'passive' ? 'passive' : 'weapon'}
                       id={item.itemId}
-                      color={item.isEvolution ? '#fde047' : item.kind === 'passive' ? '#c4b5fd' : '#fef3c7'}
                       size={22}
                     />
                   ) : (
-                    item.icon
+                    <GameIcon kind="pickup" id="gold" size={20} />
                   )}
                 </span>
                 <div className="chest-multi-text">
@@ -78,16 +72,20 @@ export function ChestModal({
         )}
 
         <div className="chest-bonuses">
-          <div className="chest-bonus-pill">🪙 +{reward.gold} Ouro</div>
-          <div className="chest-bonus-pill heal">❤️ +{reward.heal} Vida</div>
+          <div className="chest-bonus-pill">
+            <GameIcon kind="pickup" id="gold" size={14} />+{reward.gold} Ouro
+          </div>
+          <div className="chest-bonus-pill heal">
+            <Heart size={13} fill="currentColor" />+{reward.heal} Vida
+          </div>
         </div>
 
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={onCollect}>
-            COLETAR TESOURO
+            Coletar Tesouro
           </button>
           <button type="button" className="btn-secondary" onClick={onSkip}>
-            PULAR BAÚ
+            Pular
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Crown } from 'lucide-react';
 import { DifficultyDef, ENEMY_TYPES } from '@/game/data';
 import { GameIcon } from '../GameIcon';
 
@@ -18,11 +19,9 @@ export function BestiaryTab({ activeDiff }: { activeDiff: DifficultyDef }) {
     <div className="mm-panel-scroll">
       <div className="mm-panel-header">
         <div>
-          <span className="mm-section-tag">CRIATURAS DAS TREVAS</span>
           <h2>Bestiário da Noite</h2>
           <p>
-            Atributos escalados para a dificuldade selecionada ({activeDiff.icon}{' '}
-            <strong>{activeDiff.name}</strong>).
+            Atributos escalados para a dificuldade <strong>{activeDiff.name}</strong>.
           </p>
         </div>
         <div className="mm-filter-bar">
@@ -49,26 +48,29 @@ export function BestiaryTab({ activeDiff }: { activeDiff: DifficultyDef }) {
           </button>
         </div>
       </div>
+
       <div className="bestiary-grid">
         {filteredEnemies.map((e) => {
           const effEnemyHp = Math.round(e.hp * activeDiff.enemyHpMult);
           const effEnemyDmg = Math.round(e.damage * activeDiff.enemyDmgMult);
           const effEnemySpd = Math.round(e.speed * activeDiff.enemySpeedMult);
           return (
-            <div
-              key={e.id}
-              className={`bestiary-card ${e.isBoss ? 'boss' : ''}`}
-              style={{ '--enemy-color': e.color } as React.CSSProperties}
-            >
+            <div key={e.id} className={`bestiary-card ${e.isBoss ? 'boss' : ''}`}>
               <div className="bestiary-card-head">
-                <div className="bestiary-avatar">
-                  <GameIcon kind="enemy" id={e.id} size={36} />
+                <div className="bestiary-avatar" style={{ borderColor: `${e.color}66` }}>
+                  <GameIcon kind="enemy" id={e.id} size={34} />
                 </div>
                 <div className="bestiary-title-wrap">
                   <div className="bestiary-name-row">
                     <h3>{e.name}</h3>
                     <span className={`bestiary-badge ${e.isBoss ? 'boss' : ''}`}>
-                      {e.isBoss ? '👑 CHEFE' : e.behavior}
+                      {e.isBoss ? (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Crown size={10} /> CHEFE
+                        </span>
+                      ) : (
+                        e.behavior
+                      )}
                     </span>
                   </div>
                   <p className="bestiary-desc">{e.description}</p>
@@ -77,19 +79,19 @@ export function BestiaryTab({ activeDiff }: { activeDiff: DifficultyDef }) {
 
               <div className="bestiary-stats">
                 <div className="bestiary-stat">
-                  <span>❤️ Vida</span>
+                  <span>Vida</span>
                   <strong>{effEnemyHp}</strong>
                 </div>
                 <div className="bestiary-stat">
-                  <span>⚔️ Dano</span>
+                  <span>Dano</span>
                   <strong>{effEnemyDmg}</strong>
                 </div>
                 <div className="bestiary-stat">
-                  <span>💨 Vel.</span>
+                  <span>Vel.</span>
                   <strong>{effEnemySpd}</strong>
                 </div>
                 <div className="bestiary-stat">
-                  <span>💎 XP</span>
+                  <span>XP</span>
                   <strong>+{e.xp}</strong>
                 </div>
               </div>

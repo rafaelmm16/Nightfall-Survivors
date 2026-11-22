@@ -142,6 +142,7 @@ export class SoundEngine {
   }
 
   stopMusic(): void {
+    this.bossMusicActive = false;
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;

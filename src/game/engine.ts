@@ -375,12 +375,13 @@ export function updateEngine(
   }
 
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
-  if (p.regenPerSec > 0 && p.hp < p.maxHp) {
+  const curses = eng.curses || [];
+  const noHeal = curses.includes("no_heal");
+  if (!noHeal && p.regenPerSec > 0 && p.hp < p.maxHp) {
     p.hp = Math.min(p.maxHp, p.hp + p.regenPerSec * dt);
   }
 
   const diff = getDifficultyDef(eng.difficulty);
-  const curses = eng.curses || [];
   const curseSpawnMult = curses.includes("frenzy") ? 1.4 : 1;
   eng.spawnTimer -= dt;
   const maxEnemies = Math.min(210, 30 + Math.floor(eng.elapsed * 1.05));
@@ -399,51 +400,256 @@ export function updateEngine(
   }
 
   const hasBossAlive = eng.enemies.some((e) => e.isBoss && e.hp > 0);
-  if (!hasBossAlive && eng.elapsed >= eng.nextBossTime) {
-    eng.nextBossTime = Number.POSITIVE_INFINITY;
-    eng.bossCount++;
-    const bossOrder: Array<keyof typeof ENEMY_TYPES> = [
-      "boss_vampire",
-      "boss_necromancer",
-      "boss_golem",
-      "boss_dragon",
-      "boss_reaper",
-      "boss_hydra",
-    ];
-    const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
-    const boss = spawnEnemy(eng, viewW, viewH, bossType);
-    gameAudio.playBossWarning();
-    eng.screenShake = 10;
-    eng.bannerText = `⚠️ ${boss.type.name} CHEGOU!`;
-    eng.bannerTimer = 3.2;
-  } else if (eng.elapsed >= (eng.nextMiniBossTime ?? 65)) {
-    eng.nextMiniBossTime = eng.elapsed + 60;
-    const pool =
-      eng.elapsed < 120
-        ? ["skeleton", "cultist", "hellhound"]
-        : ["cultist", "wraith", "werewolf", "lich_acolyte", "gargoyle", "demon"];
-    const mbType = pool[
-      Math.floor(Math.random() * pool.length)
-    ] as keyof typeof ENEMY_TYPES;
-    const mb = spawnEnemy(eng, viewW, viewH, mbType);
-    mb.isMiniBoss = true;
-    const affixes: Array<"swift" | "vampiric" | "explosive"> = ["swift", "vampiric", "explosive"];
-    mb.affix = affixes[Math.floor(Math.random() * affixes.length)];
-    mb.maxHp = Math.round(mb.maxHp * 4.5);
-    mb.hp = mb.maxHp;
-    mb.damage = Math.round(mb.damage * 1.35);
-    if (mb.affix === "swift") mb.speed *= 1.35;
-    mb.radius = Math.round(mb.radius * 1.32);
-    mb.xp *= 4;
-    const affixLabel = mb.affix === "swift" ? "Veloz" : mb.affix === "vampiric" ? "Vampírico" : "Explosivo";
-    eng.bannerText = `⚔️ MINICHEFE (${affixLabel}): ${mb.type.name}`;
-    eng.bannerTimer = 2.6;
-  } else if (eng.elapsed >= (eng.nextGoblinTime ?? 75)) {
-    eng.nextGoblinTime = eng.elapsed + 75;
-    spawnEnemy(eng, viewW, viewH, "treasure_goblin");
-    eng.bannerText = "💰 DUENDE DO TESOURO AVISTADO!";
-    eng.bannerTimer = 2.6;
+  if (!eng.eclipseArena) {
+    if (!hasBossAlive && eng.elapsed >= eng.nextBossTime) {
+      eng.nextBossTime = Number.POSITIVE_INFINITY;
+      eng.bossCount++;
+      const bossOrder: Array<keyof typeof ENEMY_TYPES> = [
+        "boss_vampire",
+        "boss_necromancer",
+        "boss_golem",
+        "boss_dragon",
+        "boss_reaper",
+        "boss_hydra",
+      ];
+      const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
+      const boss = spawnEnemy(eng, viewW, viewH, bossType);
+      gameAudio.playBossWarning();
+      eng.screenShake = 10;
+      eng.bannerText = `${boss.type.name} CHEGOU!`;
+      eng.bannerTimer = 3.2;
+    } else if (eng.elapsed >= (eng.nextMiniBossTime ?? 65)) {
+      eng.nextMiniBossTime = eng.elapsed + 60;
+      const pool =
+        eng.elapsed < 120
+          ? ["skeleton", "cultist", "hellhound"]
+          : ["cultist", "wraith", "werewolf", "lich_acolyte", "gargoyle", "demon"];
+      const mbType = pool[
+        Math.floor(Math.random() * pool.length)
+      ] as keyof typeof ENEMY_TYPES;
+      const mb = spawnEnemy(eng, viewW, viewH, mbType);
+      mb.isMiniBoss = true;
+      const affixes: Array<"swift" | "vampiric" | "explosive"> = ["swift", "vampiric", "explosive"];
+      mb.affix = affixes[Math.floor(Math.random() * affixes.length)];
+      mb.maxHp = Math.round(mb.maxHp * 4.5);
+      mb.hp = mb.maxHp;
+      mb.damage = Math.round(mb.damage * 1.35);
+      if (mb.affix === "swift") mb.speed *= 1.35;
+      mb.radius = Math.round(mb.radius * 1.32);
+      mb.xp *= 4;
+      const affixLabel = mb.affix === "swift" ? "Veloz" : mb.affix === "vampiric" ? "Vampírico" : "Explosivo";
+      eng.bannerText = `MINICHEFE (${affixLabel}): ${mb.type.name}`;
+      eng.bannerTimer = 2.6;
+    } else if (eng.elapsed >= (eng.nextGoblinTime ?? 75)) {
+      eng.nextGoblinTime = eng.elapsed + 75;
+      spawnEnemy(eng, viewW, viewH, "treasure_goblin");
+      eng.bannerText = "DUENDE DO TESOURO AVISTADO!";
+      eng.bannerTimer = 2.6;
+    }
   }
+
+  const handleEnemyDeath = (enemy: Enemy) => {
+    if (enemy.dead) return;
+    enemy.dead = true;
+    p.kills++;
+
+    // ❄️ Elemental Shatter on slowed enemy death
+    if (enemy.slowTimer > 0 && eng.projectiles.length < 85) {
+      for (let sh = 0; sh < 3; sh++) {
+        const ang = (Math.PI * 2 * sh) / 3 + Math.random() * 0.4;
+        eng.projectiles.push(
+          new Projectile({
+            x: enemy.x,
+            y: enemy.y,
+            vx: Math.cos(ang) * 390,
+            vy: Math.sin(ang) * 390,
+            radius: 5,
+            damage: Math.round(28 * p.damageMult),
+            pierce: 2,
+            life: 0.55,
+            color: "#bae6fd",
+            weaponId: "frost",
+          }),
+        );
+      }
+    }
+
+    // 🔥 Elemental Ignite Spread on burning enemy death
+    if (enemy.burnTimer > 0) {
+      eng.visualEffects.push({
+        kind: "explosion",
+        x: enemy.x,
+        y: enemy.y,
+        radius: 76,
+        life: 0.22,
+        maxLife: 0.22,
+      });
+      for (const other of eng.enemies) {
+        if (other === enemy || other.hp <= 0) continue;
+        const bdx = other.x - enemy.x;
+        const bdy = other.y - enemy.y;
+        if (bdx * bdx + bdy * bdy <= 78 * 78) {
+          other.burnTimer = Math.max(other.burnTimer, 2.5);
+          other.hp -= Math.round(22 * p.damageMult);
+          other.hitFlash = 0.08;
+        }
+      }
+    }
+    if (p.arcanas.includes("harvest") && p.kills % 30 === 0) {
+      if (!noHeal) {
+        p.hp = Math.min(p.maxHp, p.hp + 8);
+      }
+      p.gold += 10;
+      cb.onDailyProgress?.({ gold: 10 });
+      eng.floatingTexts.push(
+        new FloatingText(p.x, p.y - 36, "COLHEITA: +10 ouro", "#f43f5e", 15),
+      );
+    }
+    const ultGainMult = (eng.unlockedTalents ?? []).includes("arcane_2") ? 1.25 : 1;
+    eng.ultCharge = Math.min(
+      100,
+      (eng.ultCharge ?? 0) + (enemy.isBoss ? 25 : enemy.isMiniBoss ? 10 : 2) * ultGainMult,
+    );
+    eng.comboCount = (eng.comboCount ?? 0) + 1;
+    eng.maxCombo = Math.max(eng.maxCombo ?? 0, eng.comboCount);
+    eng.comboTimer = 3.8;
+    const vampLvl = p.passives.vampirism || 0;
+    if (!noHeal && vampLvl > 0 && p.hp < p.maxHp && Math.random() < vampLvl * 0.06) {
+      p.hp = Math.min(p.maxHp, p.hp + 1);
+    }
+    if (
+      eng.comboCount === 50 ||
+      eng.comboCount === 100 ||
+      eng.comboCount === 200 ||
+      eng.comboCount === 400
+    ) {
+      eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 10);
+      eng.floatingTexts.push(
+        new FloatingText(p.x, p.y - 42, `COMBO ${eng.comboCount}x! (+10% ULT)`, "#fde047", 19),
+      );
+    }
+    if (eng.activeChallenge?.kind === "kills") {
+      eng.activeChallenge.progress += 1;
+    }
+    cb.onDailyProgress?.({ kills: 1, bosses: enemy.isBoss ? 1 : 0 });
+    if (p.kills === 100) {
+      cb.onUnlock({ weaponId: "fireball", label: "Lança Infernal" });
+    }
+    if (eng.particles.length < 120) {
+      spawnParticles(
+        eng,
+        enemy.x,
+        enemy.y,
+        enemy.type.color,
+        enemy.isBoss ? 18 : 5,
+        enemy.isBoss ? 220 : 120,
+      );
+    }
+    if (enemy.isBoss) {
+      cb.onUnlock({ charId: "ignis", label: "Ignis, o Piromante" });
+      eng.nextBossTime = eng.elapsed + (eng.mode === "boss_rush" ? 25 : 45);
+      eng.pickups.push(new Pickup(enemy.x, enemy.y, "chest", 1));
+      if (eng.settings?.screenShake !== false) eng.screenShake = 12;
+      eng.bannerText = "CHEFE DERROTADO! PEGUE O BAÚ!";
+      eng.bannerTimer = 2.5;
+    } else if (enemy.isMiniBoss) {
+      if (enemy.affix === "explosive") {
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: enemy.x,
+          y: enemy.y,
+          radius: 95,
+          life: 0.35,
+          maxLife: 0.35,
+        });
+        if (Math.hypot(p.x - enemy.x, p.y - enemy.y) <= 95) {
+          applyPlayerHazardDamage(eng, p, 20, 8, spawnParticles, cb);
+        }
+      }
+      if (Math.random() < 0.55) {
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "chest", 1));
+        eng.floatingTexts.push(
+          new FloatingText(enemy.x, enemy.y - 16, "BAÚ!", "#fbbf24", 16),
+        );
+      } else {
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "xp_purple", 15));
+        eng.pickups.push(new Pickup(enemy.x + 12, enemy.y, "gold", 20));
+      }
+      spawnParticles(eng, enemy.x, enemy.y, "#fbbf24", 14, 180);
+    } else {
+      if (enemy.type.id === "treasure_goblin") {
+        for (let g = 0; g < 5; g++) {
+          eng.pickups.push(
+            new Pickup(
+              enemy.x + (Math.random() - 0.5) * 26,
+              enemy.y + (Math.random() - 0.5) * 26,
+              "gold",
+              12,
+            ),
+          );
+        }
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "xp_purple", 25));
+        eng.pickups.push(new Pickup(enemy.x, enemy.y - 10, "frenzy_orb", 1));
+        spawnParticles(eng, enemy.x, enemy.y, "#fde047", 20, 220);
+        eng.floatingTexts.push(
+          new FloatingText(enemy.x, enemy.y - 18, "SAQUE DOURADO!", "#fde047", 17),
+        );
+        return;
+      }
+      if (enemy.type.id === "bomber") {
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: enemy.x,
+          y: enemy.y,
+          radius: 75,
+          life: 0.3,
+          maxLife: 0.3,
+        });
+        spawnParticles(eng, enemy.x, enemy.y, "#84cc16", 14, 190);
+        for (const other of eng.enemies) {
+          if (other !== enemy && other.hp > 0 && Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 75) {
+            other.hp -= 45;
+          }
+        }
+        if (Math.hypot(p.x - enemy.x, p.y - enemy.y) <= 75) {
+          applyPlayerHazardDamage(eng, p, 18, 7, spawnParticles, cb);
+        }
+      } else if (enemy.type.id === "summoner") {
+        for (let s = 0; s < 2; s++) {
+          const sk = spawnEnemy(eng, viewW, viewH, "skeleton");
+          sk.x = enemy.x + (s === 0 ? -20 : 20);
+          sk.y = enemy.y + (Math.random() - 0.5) * 20;
+          sk.maxHp = Math.round(sk.maxHp * 0.6);
+          sk.hp = sk.maxHp;
+        }
+      }
+      const roll = Math.random();
+      if (roll < 0.012 && !noHeal)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "heal", 30));
+      else if (roll < 0.018)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "magnet", 1));
+      else if (roll < 0.022)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "nuke", 1));
+      else if (roll < 0.025)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "freeze_all", 1));
+      else if (roll < 0.028)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "frenzy_orb", 1));
+      else if (roll < 0.056)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "gold", 5));
+      else if (eng.pickups.length < 200) {
+        const xpKind =
+          enemy.xp >= 8
+            ? "xp_purple"
+            : enemy.xp >= 3
+              ? "xp_green"
+              : "xp_blue";
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, xpKind, enemy.xp));
+      } else {
+        const existing = eng.pickups.find((pk) => pk.kind.startsWith("xp_"));
+        if (existing) existing.value += enemy.xp;
+      }
+    }
+  };
 
   const damageEnemy = (
     enemy: Enemy,
@@ -553,205 +759,7 @@ export function updateEngine(
     gameAudio.playHit();
 
     if (enemy.hp <= 0) {
-      enemy.dead = true;
-      p.kills++;
-
-      // ❄️ Elemental Shatter on slowed enemy death
-      if (enemy.slowTimer > 0 && eng.projectiles.length < 85) {
-        for (let sh = 0; sh < 3; sh++) {
-          const ang = (Math.PI * 2 * sh) / 3 + Math.random() * 0.4;
-          eng.projectiles.push(
-            new Projectile({
-              x: enemy.x,
-              y: enemy.y,
-              vx: Math.cos(ang) * 390,
-              vy: Math.sin(ang) * 390,
-              radius: 5,
-              damage: Math.round(28 * p.damageMult),
-              pierce: 2,
-              life: 0.55,
-              color: "#bae6fd",
-              weaponId: "frost",
-            }),
-          );
-        }
-      }
-
-      // 🔥 Elemental Ignite Spread on burning enemy death
-      if (enemy.burnTimer > 0) {
-        eng.visualEffects.push({
-          kind: "explosion",
-          x: enemy.x,
-          y: enemy.y,
-          radius: 76,
-          life: 0.22,
-          maxLife: 0.22,
-        });
-        for (const other of eng.enemies) {
-          if (other === enemy || other.hp <= 0) continue;
-          const bdx = other.x - enemy.x;
-          const bdy = other.y - enemy.y;
-          if (bdx * bdx + bdy * bdy <= 78 * 78) {
-            other.burnTimer = Math.max(other.burnTimer, 2.5);
-            other.hp -= Math.round(22 * p.damageMult);
-            other.hitFlash = 0.08;
-          }
-        }
-      }
-      if (p.arcanas.includes("harvest") && p.kills % 30 === 0) {
-        if (!curses.includes("no_heal")) {
-          p.hp = Math.min(p.maxHp, p.hp + 8);
-        }
-        p.gold += 10;
-        cb.onDailyProgress?.({ gold: 10 });
-        eng.floatingTexts.push(
-          new FloatingText(p.x, p.y - 36, "🩸 COLHEITA: +10 🪙", "#f43f5e", 15),
-        );
-      }
-      const ultGainMult = (eng.unlockedTalents ?? []).includes("arcane_2") ? 1.25 : 1;
-      eng.ultCharge = Math.min(
-        100,
-        (eng.ultCharge ?? 0) + (enemy.isBoss ? 25 : enemy.isMiniBoss ? 10 : 2) * ultGainMult,
-      );
-      eng.comboCount = (eng.comboCount ?? 0) + 1;
-      eng.maxCombo = Math.max(eng.maxCombo ?? 0, eng.comboCount);
-      eng.comboTimer = 3.8;
-      const vampLvl = p.passives.vampirism || 0;
-      if (vampLvl > 0 && p.hp < p.maxHp && Math.random() < vampLvl * 0.06) {
-        p.hp = Math.min(p.maxHp, p.hp + 1);
-      }
-      if (
-        eng.comboCount === 50 ||
-        eng.comboCount === 100 ||
-        eng.comboCount === 200 ||
-        eng.comboCount === 400
-      ) {
-        eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 10);
-        eng.floatingTexts.push(
-          new FloatingText(p.x, p.y - 42, `🔥 COMBO ${eng.comboCount}x! (+10% ULT)`, "#fde047", 19),
-        );
-      }
-      if (eng.activeChallenge?.kind === "kills") {
-        eng.activeChallenge.progress += 1;
-      }
-      cb.onDailyProgress?.({ kills: 1, bosses: enemy.isBoss ? 1 : 0 });
-      if (p.kills === 100) {
-        cb.onUnlock({ weaponId: "fireball", label: "🔥 Lança Infernal" });
-      }
-      if (eng.particles.length < 120) {
-        spawnParticles(
-          eng,
-          enemy.x,
-          enemy.y,
-          enemy.type.color,
-          enemy.isBoss ? 18 : 5,
-          enemy.isBoss ? 220 : 120,
-        );
-      }
-      if (enemy.isBoss) {
-        cb.onUnlock({ charId: "ignis", label: "🌋 Ignis, o Piromante" });
-        eng.nextBossTime = eng.elapsed + (eng.mode === "boss_rush" ? 25 : 45);
-        eng.pickups.push(new Pickup(enemy.x, enemy.y, "chest", 1));
-        if (eng.settings?.screenShake !== false) eng.screenShake = 12;
-        eng.bannerText = "CHEFE DERROTADO! PEGUE O BAÚ!";
-        eng.bannerTimer = 2.5;
-      } else if (enemy.isMiniBoss) {
-        if (enemy.affix === "explosive") {
-          eng.visualEffects.push({
-            kind: "explosion",
-            x: enemy.x,
-            y: enemy.y,
-            radius: 95,
-            life: 0.35,
-            maxLife: 0.35,
-          });
-          if (Math.hypot(p.x - enemy.x, p.y - enemy.y) <= 95) {
-            applyPlayerHazardDamage(eng, p, 20, 8, spawnParticles, cb);
-          }
-        }
-        if (Math.random() < 0.55) {
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "chest", 1));
-          eng.floatingTexts.push(
-            new FloatingText(enemy.x, enemy.y - 16, "BAÚ!", "#fbbf24", 16),
-          );
-        } else {
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "xp_purple", 15));
-          eng.pickups.push(new Pickup(enemy.x + 12, enemy.y, "gold", 20));
-        }
-        spawnParticles(eng, enemy.x, enemy.y, "#fbbf24", 14, 180);
-      } else {
-        if (enemy.type.id === "treasure_goblin") {
-          for (let g = 0; g < 5; g++) {
-            eng.pickups.push(
-              new Pickup(
-                enemy.x + (Math.random() - 0.5) * 26,
-                enemy.y + (Math.random() - 0.5) * 26,
-                "gold",
-                12,
-              ),
-            );
-          }
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "xp_purple", 25));
-          eng.pickups.push(new Pickup(enemy.x, enemy.y - 10, "frenzy_orb", 1));
-          spawnParticles(eng, enemy.x, enemy.y, "#fde047", 20, 220);
-          eng.floatingTexts.push(
-            new FloatingText(enemy.x, enemy.y - 18, "💰 SAQUE DOURADO!", "#fde047", 17),
-          );
-          return;
-        }
-        if (enemy.type.id === "bomber") {
-          eng.visualEffects.push({
-            kind: "explosion",
-            x: enemy.x,
-            y: enemy.y,
-            radius: 75,
-            life: 0.3,
-            maxLife: 0.3,
-          });
-          spawnParticles(eng, enemy.x, enemy.y, "#84cc16", 14, 190);
-          for (const other of eng.enemies) {
-            if (other !== enemy && other.hp > 0 && Math.hypot(other.x - enemy.x, other.y - enemy.y) <= 75) {
-              other.hp -= 45;
-            }
-          }
-          if (Math.hypot(p.x - enemy.x, p.y - enemy.y) <= 75) {
-            applyPlayerHazardDamage(eng, p, 18, 7, spawnParticles, cb);
-          }
-        } else if (enemy.type.id === "summoner") {
-          for (let s = 0; s < 2; s++) {
-            const sk = spawnEnemy(eng, viewW, viewH, "skeleton");
-            sk.x = enemy.x + (s === 0 ? -20 : 20);
-            sk.y = enemy.y + (Math.random() - 0.5) * 20;
-            sk.maxHp = Math.round(sk.maxHp * 0.6);
-            sk.hp = sk.maxHp;
-          }
-        }
-        const roll = Math.random();
-        if (roll < 0.012 && !curses.includes("no_heal"))
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "heal", 30));
-        else if (roll < 0.018)
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "magnet", 1));
-        else if (roll < 0.022)
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "nuke", 1));
-        else if (roll < 0.025)
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "freeze_all", 1));
-        else if (roll < 0.028)
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "frenzy_orb", 1));
-        else if (roll < 0.056)
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, "gold", 5));
-        else if (eng.pickups.length < 200) {
-          const xpKind =
-            enemy.xp >= 8
-              ? "xp_purple"
-              : enemy.xp >= 3
-                ? "xp_green"
-                : "xp_blue";
-          eng.pickups.push(new Pickup(enemy.x, enemy.y, xpKind, enemy.xp));
-        } else {
-          const existing = eng.pickups.find((pk) => pk.kind.startsWith("xp_"));
-          if (existing) existing.value += enemy.xp;
-        }
-      }
+      handleEnemyDeath(enemy);
     }
   };
 
@@ -775,17 +783,23 @@ export function updateEngine(
     return;
   }
 
-  for (const e of eng.enemies) {
-    if (e.hp <= 0 && !e.dead) {
-      damageEnemy(e, 0, p.charDef.startWeapon);
-    }
-  }
-
-  eng.enemies = eng.enemies.filter((e) => e.hp > 0);
-
   updateDestructibles(eng, p, dt, spawnParticles);
   updateBiomeZones(eng, p, dt, damageEnemy);
   updateNightEvents(eng, p, dt, viewW, viewH, spawnParticles, spawnEnemy, damageEnemy);
+
+  for (let pass = 0; pass < 4; pass++) {
+    let resolvedAny = false;
+    for (let i = 0; i < eng.enemies.length; i++) {
+      const e = eng.enemies[i];
+      if (e.hp <= 0 && !e.dead) {
+        handleEnemyDeath(e);
+        resolvedAny = true;
+      }
+    }
+    if (!resolvedAny) break;
+  }
+
+  eng.enemies = eng.enemies.filter((e) => e.hp > 0);
 
   const famLvl = p.passives.familiar || 0;
   if (famLvl > 0) {
@@ -933,10 +947,12 @@ export function updateEngine(
         gameAudio.playGem();
         if (p.gainXp(Math.max(1, Math.round(pk.value * mapDef.xpMult * comboMult * eventRewardMult * curseXpMult)))) leveledUp = true;
       } else if (pk.kind === "heal") {
-        p.healWithShield(pk.value);
-        eng.floatingTexts.push(
-          new FloatingText(p.x, p.y - 24, `+${pk.value} HP`, "#4ade80", 15),
-        );
+        if (!noHeal) {
+          p.healWithShield(pk.value);
+          eng.floatingTexts.push(
+            new FloatingText(p.x, p.y - 24, `+${pk.value} HP`, "#4ade80", 15),
+          );
+        }
         gameAudio.playGem();
       } else if (pk.kind === "gold") {
         const gained = Math.max(1, Math.round(pk.value * diff.goldMult * p.goldBonusMult * mapDef.goldMult * comboMult * eventRewardMult * curseGoldMult));
@@ -1043,10 +1059,12 @@ export function updateEngine(
   if (leveledUp) {
     const pool = buildUpgradePool(eng, cb.unlockedWeapons);
     if (pool.length === 0) {
-      p.hp = Math.min(p.maxHp, p.hp + 30);
+      if (!noHeal) {
+        p.hp = Math.min(p.maxHp, p.hp + 30);
+      }
       p.gold += 25;
       eng.floatingTexts.push(
-        new FloatingText(p.x, p.y - 26, "+30 HP & +25 Ouro!", "#fbbf24", 15),
+        new FloatingText(p.x, p.y - 26, noHeal ? "+25 Ouro!" : "+30 HP & +25 Ouro!", "#fbbf24", 15),
       );
     } else {
       for (let i = pool.length - 1; i > 0; i--) {

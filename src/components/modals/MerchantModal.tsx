@@ -1,7 +1,10 @@
 'use client';
 
 import React from 'react';
+import { Check } from 'lucide-react';
 import { MerchantOffer, MerchantOfferId } from '@/game/types';
+import { GameIcon } from '../GameIcon';
+import { MerchantOfferIcon } from '../UiGlyph';
 
 interface MerchantModalProps {
   gold: number;
@@ -13,56 +16,46 @@ interface MerchantModalProps {
 export function MerchantModal({ gold, offers, onBuyOffer, onClose }: MerchantModalProps) {
   return (
     <div className="overlay">
-      <div className="panel pause-panel" style={{ maxWidth: 620 }}>
-        <div className="levelup-tag">🛒 MERCADOR ERRANTE • 🪙 {gold} OURO NA PARTIDA</div>
+      <div className="panel merchant-panel">
+        <div className="levelup-tag">
+          <span>MERCADOR ERRANTE</span>
+          <span>·</span>
+          <GameIcon kind="pickup" id="gold" size={12} />
+          <span>{gold} OURO</span>
+        </div>
+
         <h2>LOJA DE CAMPO</h2>
-        <p style={{ fontSize: 12.5, color: '#cbd5e1', marginBottom: 14 }}>
-          Gaste o ouro coletado nesta partida em relíquias exclusivas e pactos de poder!
+        <p className="merchant-subtitle">
+          Gaste o ouro coletado nesta partida em relíquias e pactos temporários.
         </p>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-            gap: 10,
-            marginBottom: 14,
-            textAlign: 'left',
-          }}
-        >
+        <div className="merchant-grid">
           {offers.map((offer) => {
             const canBuy = !offer.bought && gold >= offer.cost;
             return (
-              <div
-                key={offer.id}
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: 12,
-                  background: offer.bought ? 'rgba(20, 83, 45, 0.25)' : 'rgba(15, 23, 42, 0.78)',
-                  border: offer.bought
-                    ? '1px solid rgba(74, 222, 128, 0.5)'
-                    : '1px solid rgba(251, 191, 36, 0.35)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-              >
+              <div key={offer.id} className={`merchant-offer-card ${offer.bought ? 'bought' : ''}`}>
                 <div>
-                  <div style={{ fontSize: 13.5, fontWeight: 800, color: '#fde68a', marginBottom: 4 }}>
-                    {offer.icon} {offer.name}
+                  <div className="merchant-offer-title">
+                    <MerchantOfferIcon id={offer.id} size={16} />
+                    <span>{offer.name}</span>
                   </div>
-                  <div style={{ fontSize: 11.5, color: '#cbd5e1', lineHeight: 1.35 }}>
-                    {offer.description}
-                  </div>
+                  <div className="merchant-offer-desc">{offer.description}</div>
                 </div>
                 <button
                   type="button"
-                  className={canBuy ? 'btn-primary' : 'btn-secondary'}
+                  className={`${canBuy ? 'btn-primary' : 'btn-secondary'} merchant-offer-btn`}
                   disabled={!canBuy}
                   onClick={() => onBuyOffer(offer.id)}
-                  style={{ padding: '6px 10px', fontSize: 12, width: '100%' }}
                 >
-                  {offer.bought ? '✓ COMPRADO' : `COMPRAR • 🪙 ${offer.cost}`}
+                  {offer.bought ? (
+                    <>
+                      <Check size={12} /> Comprado
+                    </>
+                  ) : (
+                    <>
+                      Comprar · <GameIcon kind="pickup" id="gold" size={12} /> {offer.cost}
+                    </>
+                  )}
                 </button>
               </div>
             );
@@ -71,7 +64,7 @@ export function MerchantModal({ gold, offers, onBuyOffer, onClose }: MerchantMod
 
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={onClose}>
-            VOLTAR À CAÇADA
+            Voltar à Caçada
           </button>
         </div>
       </div>

@@ -1,7 +1,25 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BarChart3, HelpCircle, Settings, Sparkles } from 'lucide-react';
+import {
+  BarChart3,
+  Check,
+  Clock,
+  Dices,
+  Flame,
+  Gamepad2,
+  Heart,
+  HelpCircle,
+  Lock,
+  RotateCcw,
+  Settings,
+  Sparkles,
+  Swords,
+  Unlock,
+  Wind,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { getDailySeedConfig } from '@/game/dailySeed';
 import {
   ACHIEVEMENTS,
@@ -41,6 +59,15 @@ import {
   TrailSkinId,
 } from '@/game/types';
 import { GameIcon } from './GameIcon';
+import {
+  ArcanaIcon,
+  BiomeIcon,
+  CurseIcon,
+  DifficultyIcon,
+  ExpeditionBuffIcon,
+  ModeIcon,
+  UltimateIcon,
+} from './UiGlyph';
 import { BestiaryTab } from './menu/BestiaryTab';
 import { CodexTab } from './menu/CodexTab';
 import { ConstellationTab } from './menu/ConstellationTab';
@@ -184,23 +211,19 @@ export function MainMenu({
 
   const modeLabel =
     selectedMode === 'timed'
-      ? '10 Minutos'
+      ? '10 Min'
       : selectedMode === 'hyper'
-        ? 'Hiper (5 Min)'
+        ? 'Hiper (5m)'
         : selectedMode === 'boss_rush'
           ? 'Boss Rush'
-          : 'Modo Infinito';
+          : selectedMode === 'daily_seed'
+            ? 'Corrida Diária'
+            : 'Sem Fim';
 
   return (
     <div className="mm-root">
-      <div
-        className="mm-vignette"
-        style={{
-          background: `radial-gradient(circle at 50% 35%, ${selectedChar.color}22, ${activeMap.accentColor}16 45%, transparent 72%)`,
-        }}
-      />
+      <div className="mm-vignette" />
 
-      {/* Top Command Citadel Header */}
       <header className="mm-topbar">
         <div
           className="mm-brand"
@@ -215,10 +238,9 @@ export function MainMenu({
           }}
         >
           <div className="mm-brand-emblem">
-            <GameIcon kind="weapon" id="scythe" size={26} />
+            <GameIcon kind="weapon" id="scythe" size={24} />
           </div>
           <div className="mm-brand-text">
-            <span className="mm-brand-eyebrow">CRÔNICAS DA MADRUGADA</span>
             <h1>NIGHTFALL SURVIVORS</h1>
           </div>
         </div>
@@ -229,7 +251,7 @@ export function MainMenu({
             className={`mm-nav-tab ${menuTab === 'play' ? 'active' : ''}`}
             onClick={() => setMenuTab('play')}
           >
-            <GameIcon kind="weapon" id="dagger" size={16} />
+            <GameIcon kind="weapon" id="dagger" size={15} />
             <span>Caçada</span>
           </button>
           <button
@@ -237,16 +259,16 @@ export function MainMenu({
             className={`mm-nav-tab ${menuTab === 'shop' ? 'active' : ''}`}
             onClick={() => setMenuTab('shop')}
           >
-            <GameIcon kind="pickup" id="chest" size={16} />
+            <GameIcon kind="pickup" id="chest" size={15} />
             <span>Mercador</span>
-            {hasAffordableShop && <em className="mm-tab-badge">•</em>}
+            {hasAffordableShop && <em className="mm-tab-badge">!</em>}
           </button>
           <button
             type="button"
             className={`mm-nav-tab ${menuTab === 'talents' ? 'active' : ''}`}
             onClick={() => setMenuTab('talents')}
           >
-            <Sparkles size={15} />
+            <Sparkles size={14} />
             <span>Talentos</span>
           </button>
           <button
@@ -254,7 +276,7 @@ export function MainMenu({
             className={`mm-nav-tab ${menuTab === 'daily' ? 'active' : ''}`}
             onClick={() => setMenuTab('daily')}
           >
-            <GameIcon kind="pickup" id="xp_purple" size={16} />
+            <GameIcon kind="pickup" id="xp_purple" size={15} />
             <span>Missões</span>
             {claimableCount > 0 && <em className="mm-tab-badge">{claimableCount}</em>}
           </button>
@@ -263,7 +285,7 @@ export function MainMenu({
             className={`mm-nav-tab ${menuTab === 'codex' ? 'active' : ''}`}
             onClick={() => setMenuTab('codex')}
           >
-            <GameIcon kind="passive" id="tome" size={16} />
+            <GameIcon kind="passive" id="tome" size={15} />
             <span>Grimório</span>
           </button>
           <button
@@ -271,81 +293,74 @@ export function MainMenu({
             className={`mm-nav-tab ${menuTab === 'bestiary' ? 'active' : ''}`}
             onClick={() => setMenuTab('bestiary')}
           >
-            <GameIcon kind="enemy" id="skeleton" size={16} />
+            <GameIcon kind="enemy" id="skeleton" size={15} />
             <span>Bestiário</span>
-          </button>
-          <button
-            type="button"
-            className={`mm-nav-tab ${menuTab === 'stats' ? 'active' : ''}`}
-            onClick={() => setMenuTab('stats')}
-          >
-            <BarChart3 size={15} />
-            <span>Histórico</span>
-            {highScore && highScore.time > 0 && (
-              <small style={{ fontSize: 10, color: '#fbbf24', fontWeight: 800 }}>
-                {formatTime(highScore.time)}
-              </small>
-            )}
-          </button>
-          <button
-            type="button"
-            className={`mm-nav-tab ${menuTab === 'controls' ? 'active' : ''}`}
-            onClick={() => setMenuTab('controls')}
-          >
-            <HelpCircle size={15} />
-            <span>Teclas</span>
-          </button>
-          <button
-            type="button"
-            className={`mm-nav-tab ${menuTab === 'settings' ? 'active' : ''}`}
-            onClick={() => setMenuTab('settings')}
-          >
-            <Settings size={15} />
-            <span>Config</span>
           </button>
         </nav>
 
         <div className="mm-status-cluster">
+          <div className="mm-util-group">
+            <button
+              type="button"
+              className={`mm-util-btn ${menuTab === 'stats' ? 'active' : ''}`}
+              onClick={() => setMenuTab('stats')}
+              title="Histórico e Recordes"
+            >
+              <BarChart3 size={14} />
+              {highScore && highScore.time > 0 && <span>{formatTime(highScore.time)}</span>}
+            </button>
+            <button
+              type="button"
+              className={`mm-util-btn ${menuTab === 'controls' ? 'active' : ''}`}
+              onClick={() => setMenuTab('controls')}
+              title="Teclas e Mecânicas"
+            >
+              <HelpCircle size={14} />
+            </button>
+            <button
+              type="button"
+              className={`mm-util-btn ${menuTab === 'settings' ? 'active' : ''}`}
+              onClick={() => setMenuTab('settings')}
+              title="Configurações"
+            >
+              <Settings size={14} />
+            </button>
+          </div>
+
           <div className="mm-gold-vault" title="Ouro acumulado">
-            <GameIcon kind="pickup" id="gold" size={20} />
-            <div>
-              <span className="mm-chip-label">TESOURO</span>
-              <strong>{meta.totalGold.toLocaleString('pt-BR')}</strong>
-            </div>
+            <GameIcon kind="pickup" id="gold" size={18} />
+            <strong>{meta.totalGold.toLocaleString('pt-BR')}</strong>
           </div>
         </div>
       </header>
 
-      {/* Hidden Dev Mode Bar */}
       {devMode && (
         <div className="mm-dev-bar">
-          <span className="dev-tag">🛠️ DEV MODE</span>
+          <span className="dev-tag">
+            <Wrench size={12} /> DEV
+          </span>
           <button type="button" className="dev-btn" onClick={onDevUnlockAll}>
-            🔓 Desbloquear Tudo
+            <Unlock size={12} /> Desbloquear Tudo
           </button>
           <button type="button" className="dev-btn" onClick={onDevAddGold}>
-            🪙 +5.000 Ouro
+            +5.000 Ouro
           </button>
           <button type="button" className="dev-btn danger" onClick={onDevResetMeta}>
-            🔄 Resetar Save
+            <RotateCcw size={12} /> Resetar Save
           </button>
           <button type="button" className="dev-btn" onClick={onToggleDevMode}>
-            ✖ Fechar
+            <X size={12} /> Fechar
           </button>
         </div>
       )}
 
-      {/* Main Content Stage */}
       <main className="mm-stage">
         {menuTab === 'play' && (
           <div className="mm-command-deck">
             {/* Column 1: Hunter Roster */}
             <section className="mm-card-box mm-deck-roster">
               <div className="mm-box-header">
-                <div>
-                  <span className="mm-section-tag">ORDEM DOS CAÇADORES</span>
-                  <h2>Escolha seu Campeão</h2>
-                </div>
+                <h2>Caçadores</h2>
                 <div className="mm-roster-actions">
                   <button
                     type="button"
@@ -361,7 +376,8 @@ export function MainMenu({
                     }}
                     title="Sortear Caçador e Bioma"
                   >
-                    🎲 Sortear
+                    <Dices size={13} />
+                    <span>Sortear</span>
                   </button>
                   <span className="mm-counter-pill">
                     {meta.unlockedChars.length}/{CHARACTERS.length}
@@ -390,12 +406,19 @@ export function MainMenu({
                       disabled={!isUnlocked && !canBuyChar}
                     >
                       <div className="mm-char-pedestal">
-                        <div className="mm-char-aura" />
                         <div className="mm-char-sprite">
                           <GameIcon kind="char" id={c.id} size={38} />
                         </div>
-                        {isSelected && <span className="mm-active-pip">✓</span>}
-                        {!isUnlocked && <span className="mm-lock-pip">🔒</span>}
+                        {isSelected && (
+                          <span className="mm-active-pip">
+                            <Check size={11} strokeWidth={3} />
+                          </span>
+                        )}
+                        {!isUnlocked && (
+                          <span className="mm-lock-pip">
+                            <Lock size={11} />
+                          </span>
+                        )}
                       </div>
 
                       <div className="mm-char-meta">
@@ -410,7 +433,7 @@ export function MainMenu({
                         ) : buyCost > 0 ? (
                           <div className="mm-char-unlock-pill gold">
                             <GameIcon kind="pickup" id="gold" size={12} />
-                            <span>{buyCost} • Comprar</span>
+                            <span>{buyCost} — Recrutar</span>
                           </div>
                         ) : (
                           <div className="mm-char-unlock-pill">{c.unlockHint}</div>
@@ -422,36 +445,34 @@ export function MainMenu({
               </div>
             </section>
 
-            {/* Column 2: Center Hero Altar Spotlight */}
+            {/* Column 2: Center Hero Spotlight */}
             <aside
-              className="mm-hero-showcase mm-deck-hero"
+              className="mm-hero-showcase"
               style={{ '--hero-color': selectedChar.color } as React.CSSProperties}
             >
-              <div className="mm-showcase-bg-glow" />
-
               <div className="mm-showcase-top">
                 <span className="mm-showcase-role">{selectedChar.title}</span>
                 <h2 className="mm-showcase-name">{selectedChar.name}</h2>
-                <div className="mm-showcase-passive">✨ {selectedChar.bonusText}</div>
+                <div className="mm-showcase-passive">{selectedChar.bonusText}</div>
               </div>
 
-              <div className="mm-pedestal-stage">
-                <div
-                  className="mm-rune-ring"
-                  style={
-                    equippedAura.id !== 'default'
-                      ? { borderColor: equippedAura.color, boxShadow: `0 0 24px ${equippedAura.color}44` }
-                      : undefined
-                  }
-                />
+              <div
+                className="mm-pedestal-stage"
+                style={
+                  equippedAura.id !== 'default'
+                    ? { borderColor: equippedAura.color }
+                    : undefined
+                }
+              >
+                <div className="mm-pedestal-plinth" />
                 <div className="mm-hero-figure">
-                  <GameIcon kind="char" id={selectedChar.id} size={92} />
+                  <GameIcon kind="char" id={selectedChar.id} size={90} />
                 </div>
               </div>
 
               <div className="mm-weapon-card">
                 <div className="mm-weapon-frame">
-                  <GameIcon kind="weapon" id={startWeapon.id} size={32} />
+                  <GameIcon kind="weapon" id={startWeapon.id} size={30} />
                 </div>
                 <div className="mm-weapon-info">
                   <div className="mm-weapon-head">
@@ -462,26 +483,23 @@ export function MainMenu({
                   <div className="mm-weapon-evo-hint">
                     <GameIcon kind="passive" id={startWeapon.evolution.passive} size={13} />
                     <span>
-                      Nv 8 + <strong>{evoPassive.name}</strong> → ★ {startWeapon.evolution.name}
+                      Nv 8 + <strong>{evoPassive.name}</strong> → {startWeapon.evolution.name}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div
-                className="mm-weapon-card"
-                style={{ borderColor: `${selectedChar.color}55`, background: 'rgba(18, 14, 34, 0.78)' }}
-              >
+              <div className="mm-weapon-card ultimate">
                 <div
                   className="mm-weapon-frame"
-                  style={{ fontSize: 22, borderColor: `${selectedChar.color}77` }}
+                  style={{ color: selectedChar.color, borderColor: `${selectedChar.color}66` }}
                 >
-                  {selectedChar.ultimate.icon}
+                  <UltimateIcon charId={selectedChar.id} size={22} />
                 </div>
                 <div className="mm-weapon-info">
                   <div className="mm-weapon-head">
                     <span>ESPECIAL (Q / E)</span>
-                    <strong style={{ color: selectedChar.color }}>{selectedChar.ultimate.name}</strong>
+                    <strong>{selectedChar.ultimate.name}</strong>
                   </div>
                   <p>{selectedChar.ultimate.description}</p>
                 </div>
@@ -490,7 +508,9 @@ export function MainMenu({
               <div className="mm-stats-grid-2x2">
                 <div className="mm-stat-card">
                   <div className="mm-stat-label">
-                    <span>❤️ Vitalidade</span>
+                    <span>
+                      <Heart size={11} /> Vitalidade
+                    </span>
                     <strong>{effHp}</strong>
                   </div>
                   <div className="mm-stat-track">
@@ -500,7 +520,9 @@ export function MainMenu({
 
                 <div className="mm-stat-card">
                   <div className="mm-stat-label">
-                    <span>⚔️ Dano</span>
+                    <span>
+                      <Swords size={11} /> Dano
+                    </span>
                     <strong>{effDmg}%</strong>
                   </div>
                   <div className="mm-stat-track">
@@ -510,7 +532,9 @@ export function MainMenu({
 
                 <div className="mm-stat-card">
                   <div className="mm-stat-label">
-                    <span>💨 Velocidade</span>
+                    <span>
+                      <Wind size={11} /> Velocidade
+                    </span>
                     <strong>{effSpd}</strong>
                   </div>
                   <div className="mm-stat-track">
@@ -520,7 +544,9 @@ export function MainMenu({
 
                 <div className="mm-stat-card">
                   <div className="mm-stat-label">
-                    <span>⏳ Recarga</span>
+                    <span>
+                      <Clock size={11} /> Recarga
+                    </span>
                     <strong>{effCd}%</strong>
                   </div>
                   <div className="mm-stat-track">
@@ -535,8 +561,8 @@ export function MainMenu({
               <div className="mm-exp-scroll">
                 <div className="mm-exp-group">
                   <div className="mm-exp-head">
-                    <span className="mm-section-tag">1. CENÁRIO / BIOMA</span>
-                    <small style={{ color: activeMap.accentColor }}>{activeMap.name}</small>
+                    <span className="mm-section-label">Cenário</span>
+                    <small>{activeMap.name}</small>
                   </div>
                   <div className="mm-biome-grid">
                     {MAPS.map((m) => {
@@ -550,7 +576,7 @@ export function MainMenu({
                           style={{ '--accent-color': m.accentColor } as React.CSSProperties}
                         >
                           <div className="mm-exp-card-title">
-                            <span>{m.icon}</span>
+                            <BiomeIcon id={m.id} size={13} />
                             <strong>{m.name.split(' ')[0]}</strong>
                           </div>
                           <small>{m.subtitle}</small>
@@ -562,7 +588,7 @@ export function MainMenu({
 
                 <div className="mm-exp-group">
                   <div className="mm-exp-head">
-                    <span className="mm-section-tag">2. MODO DE PARTIDA</span>
+                    <span className="mm-section-label">Modo</span>
                     <small>{modeLabel}</small>
                   </div>
                   <div className="mm-biome-grid">
@@ -572,7 +598,7 @@ export function MainMenu({
                       className={`mm-exp-card ${selectedMode === 'timed' ? 'active' : ''}`}
                     >
                       <div className="mm-exp-card-title">
-                        <span>⏳</span>
+                        <ModeIcon id="timed" size={13} />
                         <strong>Caçada (10m)</strong>
                       </div>
                       <small>Sobreviva até o colapso</small>
@@ -583,7 +609,7 @@ export function MainMenu({
                       className={`mm-exp-card ${selectedMode === 'infinite' ? 'active' : ''}`}
                     >
                       <div className="mm-exp-card-title">
-                        <span>♾️</span>
+                        <ModeIcon id="infinite" size={13} />
                         <strong>Sem Fim</strong>
                       </div>
                       <small>Escala infinita de poder</small>
@@ -594,7 +620,7 @@ export function MainMenu({
                       className={`mm-exp-card ${selectedMode === 'boss_rush' ? 'active' : ''}`}
                     >
                       <div className="mm-exp-card-title">
-                        <span>👑</span>
+                        <ModeIcon id="boss_rush" size={13} />
                         <strong>Boss Rush</strong>
                       </div>
                       <small>Chefe a cada 25s</small>
@@ -605,10 +631,10 @@ export function MainMenu({
                       className={`mm-exp-card ${selectedMode === 'hyper' ? 'active' : ''}`}
                     >
                       <div className="mm-exp-card-title">
-                        <span>⚡</span>
+                        <ModeIcon id="hyper" size={13} />
                         <strong>Modo Hiper</strong>
                       </div>
-                      <small>5m • +35% Vel • -20% CD</small>
+                      <small>5m · +35% Vel · -20% CD</small>
                     </button>
                     <button
                       type="button"
@@ -617,34 +643,33 @@ export function MainMenu({
                         onSelectMap(dailySeed.mapId);
                         onSelectDifficulty(dailySeed.difficulty);
                       }}
-                      className={`mm-exp-card ${selectedMode === 'daily_seed' ? 'active' : ''}`}
-                      style={{ gridColumn: '1 / -1', borderColor: selectedMode === 'daily_seed' ? '#fbbf24' : undefined }}
+                      className={`mm-exp-card full-span ${selectedMode === 'daily_seed' ? 'active' : ''}`}
                     >
                       <div className="mm-exp-card-title">
-                        <span>🏆</span>
+                        <ModeIcon id="daily_seed" size={13} />
                         <strong>Corrida Diária ({todayKey})</strong>
                       </div>
-                      <small>
-                        {dailySeed.mutators.map((m) => `${m.icon} ${m.name}`).join(' • ')}
-                      </small>
+                      <small>{dailySeed.mutators.map((m) => m.name).join(' · ')}</small>
                     </button>
                   </div>
                   {onToggleCoOp && (
                     <button
                       type="button"
                       onClick={onToggleCoOp}
-                      className={`mm-curse-chip ${coOpMode ? 'active' : ''}`}
-                      style={{ width: '100%', marginTop: 6 }}
+                      className={`mm-curse-chip mm-coop-toggle ${coOpMode ? 'active' : ''}`}
                     >
-                      <strong>🎮 Co-op Local 2 Jogadores: {coOpMode ? 'ATIVADO' : 'DESATIVADO'}</strong>
-                      <small>P1: WASD / Controle • P2: Setas do teclado (compartilha XP e combate)</small>
+                      <strong>
+                        <Gamepad2 size={13} />
+                        Co-op Local 2 Jogadores: {coOpMode ? 'Ativo' : 'Desativado'}
+                      </strong>
+                      <small>P1: WASD / Controle · P2: Setas do teclado</small>
                     </button>
                   )}
                 </div>
 
                 <div className="mm-exp-group">
                   <div className="mm-exp-head">
-                    <span className="mm-section-tag">3. DIFICULDADE DA NOITE</span>
+                    <span className="mm-section-label">Dificuldade</span>
                     <small>{activeDiff.description}</small>
                   </div>
                   <div className="mm-diff-strip">
@@ -659,9 +684,16 @@ export function MainMenu({
                           className={`mm-diff-chip ${active ? 'active' : ''}`}
                           style={{ '--diff-color': diff.color } as React.CSSProperties}
                         >
-                          <span>{diff.icon} {diff.name}</span>
+                          <span>
+                            <DifficultyIcon id={diff.id} size={12} />
+                            {diff.name}
+                          </span>
                           <small>
-                            {goldBonus > 0 ? `+${goldBonus}% 🪙` : goldBonus < 0 ? `${goldBonus}% 🪙` : 'Padrão'}
+                            {goldBonus > 0
+                              ? `+${goldBonus}% ouro`
+                              : goldBonus < 0
+                                ? `${goldBonus}% ouro`
+                                : 'Padrão'}
                           </small>
                         </button>
                       );
@@ -671,7 +703,7 @@ export function MainMenu({
 
                 <div className="mm-exp-group">
                   <div className="mm-exp-head">
-                    <span className="mm-section-tag">4. MALDIÇÕES DE RISCO</span>
+                    <span className="mm-section-label">Maldições</span>
                     <small>
                       {selectedCurses.length > 0 ? `${selectedCurses.length} ativa(s)` : 'Opcional'}
                     </small>
@@ -686,7 +718,10 @@ export function MainMenu({
                           onClick={() => onToggleCurse(c.id)}
                           className={`mm-curse-chip ${active ? 'active' : ''}`}
                         >
-                          <strong>{c.icon} {c.name}</strong>
+                          <strong>
+                            <CurseIcon id={c.id} size={12} />
+                            {c.name}
+                          </strong>
                           <small>{c.description}</small>
                         </button>
                       );
@@ -697,10 +732,8 @@ export function MainMenu({
                 {onSelectArcana && (
                   <div className="mm-exp-group">
                     <div className="mm-exp-head">
-                      <span className="mm-section-tag">5. CARTA DE ARCANO</span>
-                      <small style={{ color: '#c084fc' }}>
-                        {ARCANAS.find((a) => a.id === selectedArcana)?.name}
-                      </small>
+                      <span className="mm-section-label">Arcano</span>
+                      <small>{ARCANAS.find((a) => a.id === selectedArcana)?.name}</small>
                     </div>
                     <div className="mm-biome-grid">
                       {ARCANAS.map((a) => {
@@ -711,10 +744,9 @@ export function MainMenu({
                             type="button"
                             onClick={() => onSelectArcana(a.id)}
                             className={`mm-exp-card ${active ? 'active' : ''}`}
-                            style={{ '--accent-color': '#c084fc' } as React.CSSProperties}
                           >
                             <div className="mm-exp-card-title">
-                              <span>{a.icon}</span>
+                              <ArcanaIcon id={a.id} size={13} />
                               <strong>{a.name.replace('Arcano ', '')}</strong>
                             </div>
                             <small>{a.description}</small>
@@ -727,25 +759,14 @@ export function MainMenu({
               </div>
 
               {(meta.expeditionBuffs?.length ?? 0) > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 6 }}>
+                <div className="mm-active-buffs-row">
                   {meta.expeditionBuffs!.map((bId) => {
                     const b = EXPEDITION_BUFFS.find((x) => x.id === bId);
                     if (!b) return null;
                     return (
-                      <span
-                        key={bId}
-                        title={b.description}
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          padding: '2px 7px',
-                          borderRadius: 999,
-                          background: 'rgba(245, 158, 11, 0.18)',
-                          border: '1px solid rgba(251, 191, 36, 0.45)',
-                          color: '#fde68a',
-                        }}
-                      >
-                        {b.icon} {b.name}
+                      <span key={bId} title={b.description} className="mm-active-buff-tag">
+                        <ExpeditionBuffIcon id={b.id} size={13} />
+                        {b.name}
                       </span>
                     );
                   })}
@@ -753,9 +774,12 @@ export function MainMenu({
               )}
 
               <button type="button" className="mm-launch-btn" onClick={onStartGame}>
-                <span className="mm-launch-title">⚔️ INICIAR CAÇADA</span>
+                <span className="mm-launch-title">
+                  <Swords size={16} />
+                  INICIAR CAÇADA
+                </span>
                 <small className="mm-launch-sub">
-                  {selectedChar.name} • {activeMap.icon} {activeMap.name.split(' ')[0]} • {activeDiff.name} • {modeLabel}
+                  {selectedChar.name} · {activeMap.name.split(' ')[0]} · {activeDiff.name} · {modeLabel}
                 </small>
               </button>
             </section>
@@ -817,21 +841,21 @@ export function MainMenu({
         )}
       </main>
 
-      {/* Mobile / Secondary-Tab Quick Launch Bar */}
       <footer className={`mm-bottom-bar ${menuTab === 'play' ? 'mobile-only' : ''}`}>
         <div className="mm-bottom-summary">
           <div className="mm-bottom-avatar" style={{ borderColor: selectedChar.color }}>
-            <GameIcon kind="char" id={selectedChar.id} size={26} />
+            <GameIcon kind="char" id={selectedChar.id} size={24} />
           </div>
           <div>
             <strong>{selectedChar.name}</strong>
             <small>
-              {activeMap.icon} {activeDiff.name} • {modeLabel}
+              {activeMap.name.split(' ')[0]} · {activeDiff.name} · {modeLabel}
             </small>
           </div>
         </div>
         <button type="button" className="btn-primary mm-quick-start-btn" onClick={onStartGame}>
-          ⚔️ INICIAR CAÇADA
+          <Swords size={14} />
+          Iniciar Caçada
         </button>
       </footer>
     </div>

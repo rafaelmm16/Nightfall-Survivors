@@ -1,20 +1,43 @@
 :root {
-  --font-display: Georgia, 'Times New Roman', serif;
-  --font-sans: 'Segoe UI', system-ui, sans-serif;
-  --bg-dark: #07060d;
-  --surface-1: rgba(16, 14, 27, 0.94);
-  --surface-2: rgba(24, 20, 40, 0.9);
-  --surface-3: rgba(10, 9, 18, 0.78);
-  --border-subtle: rgba(167, 139, 250, 0.22);
-  --border-strong: rgba(167, 139, 250, 0.45);
-  --accent-crimson: #e11d48;
-  --accent-gold: #f59e0b;
-  --accent-violet: #8b5cf6;
-  --accent-cyan: #38bdf8;
-  --accent-emerald: #22c55e;
-  --text-main: #f8fafc;
-  --text-soft: #cbd5e1;
-  --text-muted: #94a3b8;
+  --font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-sans: 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+  /* Weathered Obsidian, Stone & Iron Palette */
+  --bg-void: #0a0909;
+  --bg-dark: #0e0c0c;
+  --surface-1: #151312;
+  --surface-2: #1c1917;
+  --surface-3: #100e0d;
+  --surface-raised: #24201d;
+
+  /* Forged Iron & Tarnished Brass Borders */
+  --border-iron: #352e29;
+  --border-iron-light: #4e433b;
+  --border-subtle: #352e29;
+  --border-strong: #6e5942;
+  --border-brass: #9c7a43;
+  --border-brass-bright: #caa35c;
+
+  /* Muted Dark-Fantasy Accents */
+  --accent-crimson: #9e1f2b;
+  --accent-crimson-bright: #c42b39;
+  --accent-crimson-dark: #5c1018;
+  --accent-gold: #cfa34e;
+  --accent-gold-soft: #e6c987;
+  --accent-violet: #8c6aa6;
+  --accent-cyan: #6e99ab;
+  --accent-emerald: #529162;
+  --accent-ember: #c46835;
+
+  /* Aged Parchment Bone & Ash Text */
+  --text-main: #ebe2d0;
+  --text-soft: #b6a895;
+  --text-muted: #7f7364;
+
+  /* Tactile Panel Shadows */
+  --shadow-plate: inset 0 1px 0 rgba(235, 226, 208, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.65), 0 8px 24px rgba(0, 0, 0, 0.72);
+  --shadow-inset: inset 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
 * {
@@ -32,30 +55,101 @@ body {
   height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  background: var(--bg-dark);
+  background: var(--bg-void);
   color: var(--text-main);
-  font-family: var(--font-sans), 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-/* Custom Scrollbar */
+/* Tabular figures for numbers */
+strong,
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-gold-soft);
+  background: #12100f;
+  border: 1px solid var(--border-iron-light);
+  border-bottom-width: 2px;
+  border-radius: 2px;
+  margin: 0 1px;
+}
+
+input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent-gold);
+  cursor: pointer;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--accent-gold);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+/* Custom Scrollbar — Iron & Brass */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(10, 9, 18, 0.5);
+  background: #0d0b0b;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(167, 139, 250, 0.3);
-  border-radius: 999px;
+  background: #3d352f;
+  border-radius: 1px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(167, 139, 250, 0.55);
+  background: var(--border-brass);
 }
 
 #gameCanvas {
   display: block;
   width: 100vw;
   height: 100vh;
+}
+
+.game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-void);
+  color: var(--text-main);
+}
+
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.unlock-banner {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 2px;
+  background: #1b1714;
+  border: 1px solid var(--border-brass-bright);
+  border-left: 3px solid var(--accent-gold);
+  color: var(--accent-gold-soft);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(235, 226, 208, 0.12);
 }

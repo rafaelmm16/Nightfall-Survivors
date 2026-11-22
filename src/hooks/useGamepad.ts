@@ -36,6 +36,7 @@ interface UseGamepadOptions {
 
 export function useGamepad({ engRef, togglePause, applyUpgradeChoice }: UseGamepadOptions): void {
   const prevButtonsRef = useRef<boolean[]>([]);
+  const gamepadDrivingRef = useRef(false);
 
   useEffect(() => {
     let rafId = 0;
@@ -63,8 +64,10 @@ export function useGamepad({ engRef, togglePause, applyUpgradeChoice }: UseGamep
           if (eng.state === 'playing') {
             const mag = Math.hypot(ax, ay);
             if (mag > 0.1) {
+              gamepadDrivingRef.current = true;
               eng.joyVec = { x: ax / Math.max(1, mag), y: ay / Math.max(1, mag), active: true };
-            } else if (eng.joyVec.active) {
+            } else if (gamepadDrivingRef.current) {
+              gamepadDrivingRef.current = false;
               eng.joyVec = { x: 0, y: 0, active: false };
             }
 

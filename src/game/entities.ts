@@ -484,6 +484,7 @@ export class Projectile {
   public homing = false;
   public bounce = false;
   public hitSet = new Set<Enemy>();
+  public hitPillars = new Set<object>();
 
   constructor(opts: {
     x: number;

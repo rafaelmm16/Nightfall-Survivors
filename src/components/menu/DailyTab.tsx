@@ -1,8 +1,11 @@
 'use client';
 
 import React from 'react';
+import { Check, Download, Upload } from 'lucide-react';
 import { ACHIEVEMENTS, DailyChallengeDef } from '@/game/data';
 import { DailyProgress, getAchievementValue, MetaProgress } from '@/game/types';
+import { GameIcon } from '../GameIcon';
+import { ChallengeKindIcon } from '../UiGlyph';
 
 interface DailyTabProps {
   todayKey: string;
@@ -29,11 +32,11 @@ export function DailyTab({
     <div className="mm-panel-scroll">
       <div className="mm-panel-header">
         <div>
-          <span className="mm-section-tag">CONTRATOS DE CAÇA • {todayKey}</span>
-          <h2>Missões Diárias da Guilda</h2>
+          <h2>Missões Diárias ({todayKey})</h2>
           <p>Cumpra os objetivos durante suas partidas para receber bolsas extras de ouro.</p>
         </div>
       </div>
+
       <div className="nf-daily-list">
         {dailyChallenges.map((ch) => {
           const prog = Math.min(ch.target, Math.floor(dailyState.progress[ch.id] || 0));
@@ -44,7 +47,8 @@ export function DailyTab({
             <div key={ch.id} className={`nf-daily-card ${done ? 'done' : ''}`}>
               <div className="nf-daily-info">
                 <div className="nf-daily-title">
-                  {ch.icon} {ch.title}
+                  <ChallengeKindIcon kind={ch.kind} size={15} />
+                  <span>{ch.title}</span>
                 </div>
                 <div className="nf-daily-bar">
                   <div className="nf-daily-fill" style={{ width: `${pct}%` }} />
@@ -53,17 +57,27 @@ export function DailyTab({
                   <span>
                     Progresso: <strong>{prog} / {ch.target}</strong>
                   </span>
-                  <span className="mm-gold-text">Recompensa: +{ch.rewardGold} Ouro</span>
+                  <span className="mm-gold-text">+{ch.rewardGold} Ouro</span>
                 </div>
               </div>
               <button
                 type="button"
                 className={`shop-buy-btn ${done && !claimed ? 'can-buy' : ''}`}
-                style={{ width: 'auto', minWidth: 145 }}
+                style={{ width: 'auto', minWidth: 148 }}
                 disabled={!done || claimed}
                 onClick={() => onClaimDaily(ch.id)}
               >
-                {claimed ? '✓ RESGATADO' : done ? `RESGATAR 🪙 ${ch.rewardGold}` : 'EM PROGRESSO'}
+                {claimed ? (
+                  <>
+                    <Check size={12} /> RESGATADO
+                  </>
+                ) : done ? (
+                  <>
+                    RESGATAR <GameIcon kind="pickup" id="gold" size={12} /> {ch.rewardGold}
+                  </>
+                ) : (
+                  'EM PROGRESSO'
+                )}
               </button>
             </div>
           );
@@ -72,11 +86,11 @@ export function DailyTab({
 
       <div className="mm-panel-header" style={{ marginTop: 22 }}>
         <div>
-          <span className="mm-section-tag">HONRARIAS VITALÍCIAS</span>
           <h2>Conquistas Permanentes</h2>
-          <p>Objetivos permanentes acumulados ao longo de todas as suas caçadas.</p>
+          <p>Objetivos acumulados ao longo de todas as suas caçadas.</p>
         </div>
       </div>
+
       <div className="nf-daily-list">
         {ACHIEVEMENTS.map((ach) => {
           const rawVal = getAchievementValue(ach, meta);
@@ -88,7 +102,8 @@ export function DailyTab({
             <div key={ach.id} className={`nf-daily-card ${done ? 'done' : ''}`}>
               <div className="nf-daily-info">
                 <div className="nf-daily-title">
-                  {ach.icon} {ach.title}
+                  <ChallengeKindIcon kind={ach.kind} size={15} />
+                  <span>{ach.title}</span>
                 </div>
                 <div className="nf-daily-bar">
                   <div className="nf-daily-fill" style={{ width: `${pct}%` }} />
@@ -97,34 +112,43 @@ export function DailyTab({
                   <span>
                     Progresso: <strong>{prog} / {ach.target}</strong>
                   </span>
-                  <span className="mm-gold-text">Recompensa: +{ach.rewardGold} Ouro</span>
+                  <span className="mm-gold-text">+{ach.rewardGold} Ouro</span>
                 </div>
               </div>
               <button
                 type="button"
                 className={`shop-buy-btn ${done && !claimed ? 'can-buy' : ''}`}
-                style={{ width: 'auto', minWidth: 145 }}
+                style={{ width: 'auto', minWidth: 148 }}
                 disabled={!done || claimed}
                 onClick={() => onClaimAchievement(ach.id)}
               >
-                {claimed ? '✓ CONCLUÍDA' : done ? `RESGATAR 🪙 ${ach.rewardGold}` : 'BLOQUEADA'}
+                {claimed ? (
+                  <>
+                    <Check size={12} /> CONCLUÍDA
+                  </>
+                ) : done ? (
+                  <>
+                    RESGATAR <GameIcon kind="pickup" id="gold" size={12} /> {ach.rewardGold}
+                  </>
+                ) : (
+                  'BLOQUEADA'
+                )}
               </button>
             </div>
           );
         })}
       </div>
-      <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: '6px 10px' }} onClick={onExportSave}>
-            📤 Exportar Save
+
+      <div className="daily-footer-bar">
+        <div className="daily-footer-actions">
+          <button type="button" className="btn-secondary" onClick={onExportSave}>
+            <Download size={13} /> Exportar Save
           </button>
-          <button type="button" className="btn-secondary" style={{ fontSize: 12, padding: '6px 10px' }} onClick={onImportSave}>
-            📥 Importar Save
+          <button type="button" className="btn-secondary" onClick={onImportSave}>
+            <Upload size={13} /> Importar Save
           </button>
         </div>
-        <p style={{ margin: 0, fontSize: 11, color: '#64748b' }}>
-          Ícones: Game-Icons.net (CC BY 3.0)
-        </p>
+        <p className="daily-credit">Ícones de sprite: Game-Icons.net (CC BY 3.0)</p>
       </div>
     </div>
   );

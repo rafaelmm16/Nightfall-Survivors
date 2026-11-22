@@ -8,6 +8,7 @@ interface UseGameInputOptions {
   clearInputs: () => void;
   toggleDevMode: () => void;
   togglePause: () => void;
+  toggleMute?: () => void;
   applyUpgradeChoice: (index: number) => void;
 }
 
@@ -16,23 +17,40 @@ export function useGameInput({
   clearInputs,
   toggleDevMode,
   togglePause,
+  toggleMute,
   applyUpgradeChoice,
 }: UseGameInputOptions): void {
   useEffect(() => {
+    const isEditableTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'F9') {
         e.preventDefault();
         toggleDevMode();
         return;
       }
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-        e.preventDefault();
-      }
       if (e.ctrlKey || e.metaKey || e.altKey) {
         clearInputs();
         return;
       }
       const eng = engRef.current;
+
+      if (eng.state === 'playing' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (e.code === 'KeyM' && !e.repeat && !isEditableTarget(e.target) && toggleMute) {
+        if (eng.state === 'playing' || eng.state === 'paused') {
+          e.preventDefault();
+          toggleMute();
+          return;
+        }
+      }
+
       if (eng.state === 'levelup') {
         if (e.code === 'Digit1' || e.code === 'Numpad1') {
           e.preventDefault();
@@ -53,7 +71,7 @@ export function useGameInput({
       if (eng.state === 'playing') {
         eng.keys[e.code] = true;
       }
-      if (e.code === 'Escape' || e.code === 'KeyP') {
+      if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && !isEditableTarget(e.target)) {
         if (eng.state === 'playing' || eng.state === 'paused') {
           togglePause();
         }
@@ -64,19 +82,14 @@ export function useGameInput({
       const keys = engRef.current.keys;
       delete keys[e.code];
       const k = e.key.toLowerCase();
-      if (k === 'w' || e.key === 'ArrowUp') {
-        delete keys['KeyW'];
-        delete keys['ArrowUp'];
-      } else if (k === 's' || e.key === 'ArrowDown') {
-        delete keys['KeyS'];
-        delete keys['ArrowDown'];
-      } else if (k === 'a' || e.key === 'ArrowLeft') {
-        delete keys['KeyA'];
-        delete keys['ArrowLeft'];
-      } else if (k === 'd' || e.key === 'ArrowRight') {
-        delete keys['KeyD'];
-        delete keys['ArrowRight'];
-      }
+      if (k === 'w') delete keys['KeyW'];
+      else if (k === 's') delete keys['KeyS'];
+      else if (k === 'a') delete keys['KeyA'];
+      else if (k === 'd') delete keys['KeyD'];
+      else if (e.key === 'ArrowUp') delete keys['ArrowUp'];
+      else if (e.key === 'ArrowDown') delete keys['ArrowDown'];
+      else if (e.key === 'ArrowLeft') delete keys['ArrowLeft'];
+      else if (e.key === 'ArrowRight') delete keys['ArrowRight'];
     };
 
     const handleVisibilityChange = () => {
@@ -107,5 +120,5 @@ export function useGameInput({
       window.removeEventListener('pagehide', clearInputs);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [applyUpgradeChoice, clearInputs, engRef, toggleDevMode, togglePause]);
+  }, [applyUpgradeChoice, clearInputs, engRef, toggleDevMode, toggleMute, togglePause]);
 }

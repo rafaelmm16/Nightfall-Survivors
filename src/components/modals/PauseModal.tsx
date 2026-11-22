@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Music, Swords, Volume2 } from 'lucide-react';
 import { gameAudio } from '@/game/audio';
 import { DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
 import { DEFAULT_SETTINGS, formatTime, GameSettings, HudSnapshot } from '@/game/types';
 import { GameIcon } from '../GameIcon';
+import { DifficultyIcon } from '../UiGlyph';
 
 export function PauseModal({
   hud,
@@ -28,7 +30,8 @@ export function PauseModal({
     <div className="overlay">
       <div className="panel pause-panel">
         <div className="levelup-tag">
-          {diff.icon} {diff.name.toUpperCase()}
+          <DifficultyIcon id={diff.id} size={12} />
+          <span>{diff.name.toUpperCase()}</span>
         </div>
         <h2>JOGO PAUSADO</h2>
 
@@ -47,7 +50,10 @@ export function PauseModal({
           </div>
           <div className="summary-box">
             <span>Ouro</span>
-            <strong>🪙 {hud.gold}</strong>
+            <strong>
+              <GameIcon kind="pickup" id="gold" size={13} />
+              {hud.gold}
+            </strong>
           </div>
           <div className="summary-box">
             <span>Dano ATQ</span>
@@ -59,82 +65,53 @@ export function PauseModal({
           </div>
           <div className="summary-box">
             <span>Crítico</span>
-            <strong>🎯 {hud.critChance ?? 4}%</strong>
+            <strong>{hud.critChance ?? 4}%</strong>
           </div>
           <div className="summary-box">
             <span>Parry</span>
-            <strong>🛡️ {hud.parryChance ?? 0}%</strong>
+            <strong>{hud.parryChance ?? 0}%</strong>
           </div>
           <div className="summary-box">
             <span>Armadura</span>
-            <strong>🛡️ {hud.armor ?? 0}</strong>
+            <strong>{hud.armor ?? 0}</strong>
           </div>
           <div className="summary-box">
             <span>Regen/s</span>
-            <strong>💚 +{hud.regen ?? 0}</strong>
+            <strong>+{hud.regen ?? 0}</strong>
           </div>
           <div className="summary-box">
             <span>Área / Vel.</span>
             <strong>
-              {Math.round((hud.areaMult ?? 1) * 100)}% • {hud.speed}
+              {Math.round((hud.areaMult ?? 1) * 100)}% · {hud.speed}
             </strong>
           </div>
           <div className="summary-box">
             <span>XP / Ouro</span>
             <strong>
-              {Math.round((hud.xpMult ?? 1) * 100)}% • {Math.round((hud.goldMult ?? 1) * 100)}%
+              {Math.round((hud.xpMult ?? 1) * 100)}% · {Math.round((hud.goldMult ?? 1) * 100)}%
             </strong>
           </div>
         </div>
 
-        {/* Active Build & Live DPS Inspection */}
         {hud.weapons.length > 0 && (
-          <div
-            style={{
-              margin: '10px 0',
-              padding: '8px 10px',
-              borderRadius: 10,
-              background: 'rgba(15, 23, 42, 0.65)',
-              border: '1px solid rgba(148, 163, 184, 0.2)',
-              textAlign: 'left',
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 800, color: '#fde68a', marginBottom: 6, letterSpacing: '0.04em' }}>
-              ⚔️ ARSENAL ATIVO & DPS EM TEMPO REAL
+          <div className="pause-build-box">
+            <div className="pause-build-title">
+              <Swords size={12} />
+              <span>Arsenal Ativo & DPS</span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 }}>
+            <div className="pause-weapons-grid">
               {hud.weapons.map((w) => {
                 const def = WEAPONS[w.id];
                 const dps = Math.round(w.damageDealt / elapsedSec);
                 return (
-                  <div
-                    key={w.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 7,
-                      padding: '4px 7px',
-                      borderRadius: 7,
-                      background: 'rgba(30, 27, 46, 0.75)',
-                      border: w.evolved ? '1px solid rgba(251, 191, 36, 0.45)' : '1px solid rgba(148, 163, 184, 0.16)',
-                      fontSize: 11,
-                    }}
-                  >
-                    <GameIcon kind="weapon" id={w.id} color={w.evolved ? '#fde047' : '#e2e8f0'} size={18} />
+                  <div key={w.id} className={`pause-weapon-item ${w.evolved ? 'evolved' : ''}`}>
+                    <GameIcon kind="weapon" id={w.id} size={18} />
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div
-                        style={{
-                          fontWeight: 700,
-                          color: w.evolved ? '#fde047' : '#f1f5f9',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}
-                      >
+                      <div className="pause-weapon-name">
                         {w.evolved ? `${def.evolution.name} ★` : `${def.name} Nv.${w.level}`}
                       </div>
-                      <div style={{ fontSize: 10, color: '#94a3b8' }}>
-                        {w.damageDealt.toLocaleString('pt-BR')} dmg • <strong style={{ color: '#38bdf8' }}>{dps} DPS</strong>
+                      <div className="pause-weapon-dps">
+                        {w.damageDealt.toLocaleString('pt-BR')} dmg · <strong>{dps} DPS</strong>
                       </div>
                     </div>
                   </div>
@@ -142,23 +119,10 @@ export function PauseModal({
               })}
             </div>
             {hud.passives.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+              <div className="pause-passives-row">
                 {hud.passives.map((ps) => (
-                  <span
-                    key={ps.id}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      padding: '2px 7px',
-                      borderRadius: 6,
-                      background: 'rgba(56, 189, 248, 0.12)',
-                      border: '1px solid rgba(56, 189, 248, 0.25)',
-                      fontSize: 10,
-                      color: '#bae6fd',
-                    }}
-                  >
-                    <GameIcon kind="passive" id={ps.id} color="#7dd3fc" size={13} />
+                  <span key={ps.id} className="pause-passive-chip">
+                    <GameIcon kind="passive" id={ps.id} size={13} />
                     {PASSIVES[ps.id].name} Nv.{ps.level}
                   </span>
                 ))}
@@ -167,9 +131,11 @@ export function PauseModal({
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, margin: '8px 0 12px' }}>
-          <label style={{ fontSize: 12, color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span>🔊 Efeitos: {sfxVol}%</span>
+        <div className="pause-sliders">
+          <label className="pause-slider-label">
+            <span>
+              <Volume2 size={13} /> Efeitos: {sfxVol}%
+            </span>
             <input
               type="range"
               min={0}
@@ -183,8 +149,10 @@ export function PauseModal({
               }}
             />
           </label>
-          <label style={{ fontSize: 12, color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span>🎵 Música: {musicVol}%</span>
+          <label className="pause-slider-label">
+            <span>
+              <Music size={13} /> Música: {musicVol}%
+            </span>
             <input
               type="range"
               min={0}
@@ -199,19 +167,10 @@ export function PauseModal({
             />
           </label>
         </div>
+
         {onUpdateSettings && (
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 12,
-              justifyContent: 'center',
-              marginBottom: 14,
-              fontSize: 12,
-              color: '#cbd5e1',
-            }}
-          >
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+          <div className="pause-toggles">
+            <label className="pause-toggle-label">
               <input
                 type="checkbox"
                 checked={settings.showDamageNumbers}
@@ -219,7 +178,7 @@ export function PauseModal({
               />
               <span>Números de Dano</span>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <label className="pause-toggle-label">
               <input
                 type="checkbox"
                 checked={settings.screenShake}
@@ -227,7 +186,7 @@ export function PauseModal({
               />
               <span>Tremor de Tela</span>
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <label className="pause-toggle-label">
               <input
                 type="checkbox"
                 checked={settings.reducedParticles}
@@ -237,12 +196,13 @@ export function PauseModal({
             </label>
           </div>
         )}
+
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={onResume}>
-            CONTINUAR
+            Continuar
           </button>
           <button type="button" className="btn-danger" onClick={onQuit}>
-            VOLTAR AO MENU
+            Voltar ao Menu
           </button>
         </div>
       </div>

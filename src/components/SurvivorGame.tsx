@@ -514,6 +514,7 @@ export default function SurvivorGame() {
     clearInputs,
     toggleDevMode,
     togglePause,
+    toggleMute: handleToggleMute,
     applyUpgradeChoice,
   });
 
@@ -668,15 +669,27 @@ export default function SurvivorGame() {
 
   return (
     <div
-      className="relative w-screen h-[100dvh] overflow-hidden bg-[#0a0a12] text-slate-100 select-none font-sans"
+      className="game-shell"
       onContextMenu={(e) => e.preventDefault()}
     >
-      <canvas ref={canvasRef} className="block w-full h-full" />
-      <Toaster theme="dark" position="top-center" richColors />
+      <canvas ref={canvasRef} className="game-canvas" />
+      <Toaster
+        theme="dark"
+        position="top-center"
+        toastOptions={{
+          style: {
+            background: '#181513',
+            border: '1px solid #9c7a43',
+            borderRadius: '2px',
+            color: '#ebe2d0',
+            fontFamily: 'var(--font-sans)',
+          },
+        }}
+      />
 
       {unlockToast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-5 py-2.5 rounded-xl bg-amber-500/95 text-slate-950 font-black text-sm shadow-2xl border border-amber-200/70 animate-bounce">
-          🔓 DESBLOQUEADO: {unlockToast}
+        <div className="unlock-banner">
+          DESBLOQUEADO: {unlockToast}
         </div>
       )}
 

@@ -6,12 +6,20 @@ import '../styles/menu.css';
 
 export const metadata: Metadata = {
   title: 'Nightfall Survivors — Sobrevivência Gótica',
-  description: 'Jogo web estilo Vampire Survivors construído com Next.js e HTML5 Canvas',
+  description: 'Jogo de sobrevivência gótica em HTML5 Canvas',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

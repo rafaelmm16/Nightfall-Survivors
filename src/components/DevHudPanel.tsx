@@ -185,52 +185,52 @@ export function DevHudPanel({
   return (
     <div className="dev-hud-panel">
       <span className="dev-tag">
-        🛠️ DEV • E:{engRef.current.enemies.length} P:{engRef.current.projectiles.length}
+        DEV · E:{engRef.current.enemies.length} P:{engRef.current.projectiles.length}
       </span>
       <button type="button" className="dev-btn" onClick={devLevelUp}>
-        ⬆️ +1 Nível
+        +1 Nível
       </button>
       <button type="button" className="dev-btn" onClick={devEvolveAll}>
-        ⚡ Evoluir
+        Evoluir
       </button>
       <button type="button" className="dev-btn" onClick={devGrantAllWeapons}>
-        🗡️ Armas
+        Armas
       </button>
       <button type="button" className="dev-btn" onClick={devGrantAllPassives}>
-        🔮 Passivos
+        Passivos
       </button>
       <button type="button" className="dev-btn" onClick={devSpawnBoss}>
-        👹 Chefe
+        Chefe
       </button>
       <button type="button" className="dev-btn" onClick={devSpawnMiniBoss}>
-        ⚔️ Minichefe
+        Minichefe
       </button>
       <button type="button" className="dev-btn" onClick={devSpawnChest}>
-        📦 Baú
+        Baú
       </button>
       <button type="button" className="dev-btn" onClick={devTriggerChallenge}>
-        🎯 Missão
+        Missão
       </button>
       <button type="button" className="dev-btn" onClick={devSpawnShrine}>
-        🔥 Altar
+        Altar
       </button>
       <button type="button" className="dev-btn" onClick={devAdvanceWave}>
-        ⏩ +30s
+        +30s
       </button>
       <button type="button" className="dev-btn" onClick={devHealFull}>
-        ❤️ Curar
+        Curar
       </button>
       <button type="button" className="dev-btn" onClick={devKillAllEnemies}>
-        💀 Limpar
+        Limpar
       </button>
       <button type="button" className={`dev-btn ${timeScale > 1 ? 'active' : ''}`} onClick={devCycleSpeed}>
-        ⏱️ {timeScale}x
+        {timeScale}x
       </button>
       <button type="button" className={`dev-btn ${godMode ? 'active' : ''}`} onClick={devToggleGodMode}>
-        🛡️ God: {godMode ? 'ON' : 'OFF'}
+        God: {godMode ? 'ON' : 'OFF'}
       </button>
       <button type="button" className="dev-btn danger" onClick={onClose}>
-        ✖
+        Fechar
       </button>
     </div>
   );

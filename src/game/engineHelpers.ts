@@ -114,18 +114,29 @@ export function applyPlayerHazardDamage(
     );
     return false;
   }
+  const hpBefore = p.hp;
+  const shieldBefore = p.shield;
   if (!p.takeDamage(amount)) return false;
+
+  const hpLost = Math.max(0, Math.round(hpBefore - p.hp));
+  const shieldLost = Math.max(0, Math.round(shieldBefore - p.shield));
 
   gameAudio.playPlayerHurt();
   if (eng.settings?.screenShake !== false) {
     eng.screenShake = Math.max(eng.screenShake, shake);
   }
-  if (emitBlood && eng.particles.length < 120) {
+  if (emitBlood && hpLost > 0 && eng.particles.length < 120) {
     spawnParticles(eng, p.x, p.y, "#ef4444", 8, 150);
   }
-  eng.floatingTexts.push(
-    new FloatingText(p.x, p.y - 22, `-${amount}`, "#f43f5e", 16),
-  );
+  if (hpLost > 0) {
+    eng.floatingTexts.push(
+      new FloatingText(p.x, p.y - 22, `-${hpLost}`, "#f43f5e", 16),
+    );
+  } else if (shieldLost > 0) {
+    eng.floatingTexts.push(
+      new FloatingText(p.x, p.y - 22, `ESCUDO -${shieldLost}`, "#6e99ab", 14),
+    );
+  }
   const thornsLvl = p.passives.thorns || 0;
   if (thornsLvl > 0) {
     const thornDmg = Math.round(38 * thornsLvl * p.damageMult);

@@ -261,7 +261,11 @@ export function importSaveData(raw: string): MetaProgress | null {
     saveMeta(merged);
     if (typeof window !== 'undefined') {
       if (parsed.highScore) localStorage.setItem(HIGHSCORE_KEY, JSON.stringify(parsed.highScore));
-      if (Array.isArray(parsed.history)) localStorage.setItem(HISTORY_KEY, JSON.stringify(parsed.history.slice(0, 5)));
+      if (Array.isArray(parsed.history)) {
+        const trimmed = parsed.history.slice(0, 50);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed.slice(0, 10)));
+        idbSet(HISTORY_IDB_KEY, trimmed).catch(() => {});
+      }
     }
     return merged;
   } catch {

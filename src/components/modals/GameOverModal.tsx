@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import { Award, Flame, Hourglass, Skull, Zap } from 'lucide-react';
 import { DIFFICULTIES, WEAPONS } from '@/game/data';
 import { formatTime, HudSnapshot, RunHistoryEntry } from '@/game/types';
 import { GameIcon } from '../GameIcon';
+import { DifficultyIcon } from '../UiGlyph';
 
 export function GameOverModal({
   hud,
@@ -20,23 +22,28 @@ export function GameOverModal({
   const maxDmg = Math.max(1, sorted[0]?.damageDealt ?? 1);
   const totalDmg = Math.max(1, sorted.reduce((acc, w) => acc + w.damageDealt, 0));
   const diff = DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1];
-  const medals: Array<{ icon: string; label: string }> = [];
-  if (hud.kills >= 250) medals.push({ icon: '💀', label: 'Exterminador' });
-  if ((hud.combo ?? 0) >= 100) medals.push({ icon: '🔥', label: 'Mestre do Combo' });
-  if (hud.weapons.some((w) => w.evolved)) medals.push({ icon: '⚡', label: 'Arsenal Evoluído' });
-  if ((hud.curses?.length ?? 0) > 0) medals.push({ icon: '☠️', label: 'Desafiante Amaldiçoado' });
-  if (hud.elapsed >= 300) medals.push({ icon: '⏳', label: 'Veterano da Noite' });
+
+  const medals: Array<{ icon: React.ReactNode; label: string }> = [];
+  if (hud.kills >= 250) medals.push({ icon: <Skull size={12} />, label: 'Exterminador' });
+  if ((hud.combo ?? 0) >= 100) medals.push({ icon: <Flame size={12} />, label: 'Mestre do Combo' });
+  if (hud.weapons.some((w) => w.evolved)) medals.push({ icon: <Zap size={12} />, label: 'Arsenal Evoluído' });
+  if ((hud.curses?.length ?? 0) > 0) medals.push({ icon: <Award size={12} />, label: 'Sob Maldição' });
+  if (hud.elapsed >= 300) medals.push({ icon: <Hourglass size={12} />, label: 'Veterano da Noite' });
 
   return (
     <div className="overlay">
       <div className="panel gameover-panel">
         <div className="levelup-tag">
-          {hud.worldDestroyed ? '🌑 O MUNDO FOI DESTRUÍDO' : 'VOCÊ CAIU NA ESCURIDÃO'} • {diff.icon}{' '}
-          {diff.name.toUpperCase()}
+          <span>{hud.worldDestroyed ? 'VITÓRIA NO ECLIPSE' : 'CAÍDO NA ESCURIDÃO'}</span>
+          <span>·</span>
+          <DifficultyIcon id={diff.id} size={12} />
+          <span>{diff.name.toUpperCase()}</span>
         </div>
-        <h2 className="gameover-title" style={hud.worldDestroyed ? { color: '#fde68a' } : undefined}>
-          {hud.worldDestroyed ? 'SOBREVIVÊNCIA COMPLETA!' : 'FIM DE JOGO'}
+
+        <h2 className={`gameover-title ${hud.worldDestroyed ? 'victory' : ''}`}>
+          {hud.worldDestroyed ? 'SOBREVIVÊNCIA COMPLETA' : 'FIM DE JOGO'}
         </h2>
+
         <div className="summary-grid">
           <div className="summary-box">
             <span>Tempo</span>
@@ -52,34 +59,28 @@ export function GameOverModal({
           </div>
           <div className="summary-box">
             <span>Ouro Ganho</span>
-            <strong>🪙 +{hud.gold}</strong>
+            <strong>
+              <GameIcon kind="pickup" id="gold" size={14} />+{hud.gold}
+            </strong>
           </div>
         </div>
+
         {medals.length > 0 && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'center', marginBottom: 10 }}>
+          <div className="gameover-medals">
             {medals.map((m) => (
-              <span
-                key={m.label}
-                style={{
-                  padding: '3px 9px',
-                  borderRadius: 999,
-                  background: 'rgba(251, 191, 36, 0.14)',
-                  border: '1px solid rgba(251, 191, 36, 0.45)',
-                  color: '#fde68a',
-                  fontSize: 11,
-                  fontWeight: 800,
-                }}
-              >
-                {m.icon} {m.label}
+              <span key={m.label} className="gameover-medal">
+                {m.icon}
+                {m.label}
               </span>
             ))}
           </div>
         )}
+
         <div className="damage-breakdown">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-            <h3 style={{ margin: 0 }}>Relatório de Dano por Arma</h3>
-            <span style={{ fontSize: 11, color: '#94a3b8' }}>
-              Total: <strong style={{ color: '#e2e8f0' }}>{totalDmg.toLocaleString('pt-BR')}</strong> (
+          <div className="damage-breakdown-head">
+            <h3>Dano por Arma</h3>
+            <span className="damage-breakdown-total">
+              Total: <strong>{totalDmg.toLocaleString('pt-BR')}</strong> (
               {Math.round(totalDmg / Math.max(1, hud.elapsed))} DPS)
             </span>
           </div>
@@ -91,63 +92,48 @@ export function GameOverModal({
             return (
               <div key={w.id} className="dmg-item">
                 <div className="dmg-row">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <GameIcon kind="weapon" id={w.id} color={w.evolved ? '#fde047' : '#e2e8f0'} size={16} />
-                    {w.evolved ? `${def.evolution.name} (★)` : `${def.name} (Nv ${w.level})`}
-                    {isMvp && (
-                      <span
-                        style={{
-                          padding: '1px 6px',
-                          borderRadius: 999,
-                          background: 'rgba(251, 191, 36, 0.2)',
-                          border: '1px solid rgba(251, 191, 36, 0.5)',
-                          color: '#fde047',
-                          fontSize: 10,
-                          fontWeight: 800,
-                        }}
-                      >
-                        👑 MVP
-                      </span>
-                    )}
+                  <span className="dmg-weapon-label">
+                    <GameIcon kind="weapon" id={w.id} size={16} />
+                    {w.evolved ? `${def.evolution.name} ★` : `${def.name} (Nv ${w.level})`}
+                    {isMvp && <span className="dmg-mvp-tag">MVP</span>}
                   </span>
-                  <strong>
-                    {w.damageDealt.toLocaleString('pt-BR')} ({sharePct}% • {dps} DPS)
+                  <strong className="dmg-value">
+                    {w.damageDealt.toLocaleString('pt-BR')} ({sharePct}% · {dps} DPS)
                   </strong>
                 </div>
                 <div className="dmg-bar-bg">
                   <div
-                    className="dmg-bar-fill"
-                    style={{
-                      width: `${Math.round((w.damageDealt / maxDmg) * 100)}%`,
-                      background: isMvp ? 'linear-gradient(90deg, #f59e0b, #fde047)' : undefined,
-                    }}
+                    className={`dmg-bar-fill ${isMvp ? 'mvp' : ''}`}
+                    style={{ width: `${Math.round((w.damageDealt / maxDmg) * 100)}%` }}
                   />
                 </div>
               </div>
             );
           })}
         </div>
+
         {history.length > 0 && (
-          <div style={{ marginTop: 10, textAlign: 'left', fontSize: 11, color: '#94a3b8' }}>
-            <div style={{ fontWeight: 800, color: '#cbd5e1', marginBottom: 4 }}>Últimas Caçadas</div>
+          <div className="gameover-history">
+            <div className="gameover-history-title">Últimas Caçadas</div>
             {history.slice(0, 3).map((h, i) => (
-              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
+              <div key={i} className="gameover-history-row">
                 <span>
-                  {h.charName} • {h.mapName.split(' ')[0]}
+                  {h.charName} · {h.mapName.split(' ')[0]}
                 </span>
                 <span>
-                  {formatTime(h.elapsed)} • {h.kills}💀 • Nv {h.level}
+                  {formatTime(h.elapsed)} · {h.kills} abates · Nv {h.level}
                 </span>
               </div>
             ))}
           </div>
         )}
+
         <div className="modal-actions">
           <button type="button" className="btn-primary" onClick={onRetry}>
-            JOGAR NOVAMENTE
+            Jogar Novamente
           </button>
           <button type="button" className="btn-secondary" onClick={onMenu}>
-            MENU PRINCIPAL
+            Menu Principal
           </button>
         </div>
       </div>

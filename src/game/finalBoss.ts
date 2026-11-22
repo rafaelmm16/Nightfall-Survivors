@@ -64,7 +64,7 @@ export function updateEclipseArena(
     eng.eclipseArena = null;
     eng.finalBossDefeated = true;
     p.gold += 300;
-    cb.onDailyProgress?.({ gold: 300, bosses: 1 });
+    cb.onDailyProgress?.({ gold: 300 });
     return { bossDefeated: true, gameOver: false };
   }
 
@@ -106,10 +106,12 @@ export function updateEclipseArena(
     const pil = arena.pillars[i];
     for (let j = eng.projectiles.length - 1; j >= 0; j--) {
       const proj = eng.projectiles[j];
+      if (proj.hitPillars.has(pil)) continue;
       const dx = proj.x - pil.x;
       const dy = proj.y - pil.y;
       const r = pil.radius + proj.radius;
       if (dx * dx + dy * dy <= r * r) {
+        proj.hitPillars.add(pil);
         pil.hp -= proj.damage;
         proj.pierce--;
         spawnParticles(eng, pil.x, pil.y, '#c084fc', 3, 100);

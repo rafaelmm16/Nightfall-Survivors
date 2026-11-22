@@ -205,7 +205,10 @@ export function updateEnemies(
 
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.slowTimer > 0) e.slowTimer -= dt;
-    if (e.burnTimer > 0) e.burnTimer -= dt;
+    if (e.burnTimer > 0) {
+      e.burnTimer -= dt;
+      e.hp -= 10 * dt;
+    }
     if (e.poisonTimer > 0) {
       e.poisonTimer -= dt;
       e.hp -= 12 * dt;
@@ -272,7 +275,7 @@ export function updateEnemies(
       }
     });
 
-    if (e.isBoss || e.isMiniBoss) {
+    if (!isFrozen && (e.isBoss || e.isMiniBoss)) {
       if (e.isBoss && !e.enraged && e.hp <= e.maxHp * 0.4) {
         e.enraged = true;
         e.speed *= 1.22;
