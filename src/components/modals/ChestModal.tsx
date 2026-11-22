@@ -34,6 +34,7 @@ export function ChestModal({
               <GameIcon
                 kind={reward.items[0].kind === 'passive' ? 'passive' : 'weapon'}
                 id={reward.items[0].itemId}
+                evolved={reward.items[0].isEvolution}
                 size={52}
               />
             ) : (
@@ -56,6 +57,7 @@ export function ChestModal({
                     <GameIcon
                       kind={item.kind === 'passive' ? 'passive' : 'weapon'}
                       id={item.itemId}
+                      evolved={item.isEvolution}
                       size={22}
                     />
                   ) : (

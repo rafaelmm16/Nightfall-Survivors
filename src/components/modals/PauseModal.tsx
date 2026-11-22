@@ -105,7 +105,7 @@ export function PauseModal({
                 const dps = Math.round(w.damageDealt / elapsedSec);
                 return (
                   <div key={w.id} className={`pause-weapon-item ${w.evolved ? 'evolved' : ''}`}>
-                    <GameIcon kind="weapon" id={w.id} size={18} />
+                    <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={18} />
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div className="pause-weapon-name">
                         {w.evolved ? `${def.evolution.name} ★` : `${def.name} Nv.${w.level}`}

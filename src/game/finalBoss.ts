@@ -28,7 +28,7 @@ export function spawnFinalEclipseBoss(eng: EngineState): void {
   boss.attackCooldown = 2.0;
   eng.enemies.push(boss);
 
-  eng.bannerText = '🌑 CHEFE FINAL: O SENHOR DO ECLIPSE DESPERTOU!';
+  eng.bannerText = 'CHEFE FINAL · O SENHOR DO ECLIPSE DESPERTOU';
   eng.bannerTimer = 4.0;
   eng.screenFlash = { color: '#9333ea', alpha: 0.42 };
   if (eng.settings?.screenShake !== false) eng.screenShake = 18;
@@ -83,7 +83,7 @@ export function updateEclipseArena(
         maxHp: Math.round(320 * p.damageMult),
       };
     });
-    eng.bannerText = '🌑 FASE 2: DESTRUA OS PILARES DE OBSIDIANA!';
+    eng.bannerText = 'FASE 2 · DESTRUA OS PILARES DE OBSIDIANA';
     eng.bannerTimer = 3.5;
     eng.screenFlash = { color: '#c084fc', alpha: 0.3 };
     gameAudio.playBossWarning();
@@ -95,7 +95,7 @@ export function updateEclipseArena(
     arena.pillars = [];
     boss.enraged = true;
     boss.speed *= 1.2;
-    eng.bannerText = '🔥 FASE FINAL: LASERS DO ECLIPSE ATIVADOS!';
+    eng.bannerText = 'FASE FINAL · LASERS DO ECLIPSE ATIVADOS';
     eng.bannerTimer = 3.5;
     eng.screenFlash = { color: '#f43f5e', alpha: 0.35 };
     gameAudio.playBossWarning();

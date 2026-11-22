@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Flame,
   Heart,
@@ -32,31 +32,50 @@ interface HudProps {
 export function Hud({
   hud,
   muted,
+  isTouch,
   onToggleMute,
   onTogglePause,
   onTriggerDash,
   onTriggerUlt,
   onJoystickMove,
 }: HudProps) {
+  const joyBaseRef = useRef<HTMLDivElement | null>(null);
+  const joyKnobRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     let activeTouchId: number | null = null;
     let activePointerId: number | null = null;
     let originX = 0;
     let originY = 0;
-    const maxR = 42;
+    const maxR = 44;
+
+    const showJoyVisual = (ox: number, oy: number, dx: number, dy: number) => {
+      const base = joyBaseRef.current;
+      const knob = joyKnobRef.current;
+      if (!base || !knob) return;
+      base.style.opacity = '1';
+      base.style.transform = `translate3d(${ox - 44}px, ${oy - 44}px, 0)`;
+      knob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+    };
+
+    const hideJoyVisual = () => {
+      const base = joyBaseRef.current;
+      if (base) base.style.opacity = '0';
+    };
 
     const isInteractiveTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof Element)) return false;
-      return Boolean(target.closest('button, a, input, select, textarea, .overlay, .dev-hud-panel'));
+      return Boolean(target.closest('button, a, input, select, textarea, .overlay, .dev-hud-panel, .hud-mobile-abilities'));
     };
 
-    const updateFromPoint = (clientX: number, clientY: number) => {
+    const updateFromPoint = (clientX: number, clientY: number, isTouchInput: boolean) => {
       let dx = clientX - originX;
       let dy = clientY - originY;
       const dist = Math.hypot(dx, dy);
 
       if (dist < 3) {
         onJoystickMove(0, 0, false);
+        if (isTouchInput) showJoyVisual(originX, originY, 0, 0);
         return;
       }
 
@@ -67,12 +86,14 @@ export function Hud({
         originY = clientY - dy;
       }
 
+      if (isTouchInput) showJoyVisual(originX, originY, dx, dy);
       onJoystickMove(dx / maxR, dy / maxR, true);
     };
 
     const resetDrag = () => {
       activeTouchId = null;
       activePointerId = null;
+      hideJoyVisual();
       onJoystickMove(0, 0, false);
     };
 
@@ -84,6 +105,7 @@ export function Hud({
       activeTouchId = touch.identifier;
       originX = touch.clientX;
       originY = touch.clientY;
+      showJoyVisual(originX, originY, 0, 0);
       onJoystickMove(0, 0, false);
       if (e.cancelable) e.preventDefault();
     };
@@ -107,7 +129,7 @@ export function Hud({
       }
       if (!touch) return;
       if (e.cancelable) e.preventDefault();
-      updateFromPoint(touch.clientX, touch.clientY);
+      updateFromPoint(touch.clientX, touch.clientY, true);
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
@@ -136,7 +158,7 @@ export function Hud({
 
     const handlePointerMove = (e: PointerEvent) => {
       if (activePointerId === null || e.pointerId !== activePointerId) return;
-      updateFromPoint(e.clientX, e.clientY);
+      updateFromPoint(e.clientX, e.clientY, false);
     };
 
     const handlePointerUp = (e: PointerEvent) => {
@@ -167,13 +189,39 @@ export function Hud({
   }, [onJoystickMove]);
 
   const currentChar = CHARACTERS.find((c) => c.name === hud.charName) || CHARACTERS[0];
-  const ultReady = (hud.ultCharge ?? 0) >= 100;
-  const dashReady = (hud.dashCooldown ?? 0) <= 0;
+  const ultCharge = Math.max(0, Math.min(100, hud.ultCharge ?? 0));
+  const ultReady = ultCharge >= 100;
+  const dashCd = Math.max(0, hud.dashCooldown ?? 0);
+  const dashMaxCd = Math.max(0.5, hud.dashMaxCooldown ?? 4);
+  const dashReady = dashCd <= 0;
+  const dashFillPct = dashReady ? 100 : Math.max(0, Math.min(100, (1 - dashCd / dashMaxCd) * 100));
   const activeMap = MAPS.find((m) => m.id === hud.mapId) || MAPS[0];
   const activeDiff = DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1];
 
+  const triggerMobileDash = (e: React.TouchEvent | React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!dashReady) return;
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(16);
+    }
+    onTriggerDash?.();
+  };
+
+  const triggerMobileUlt = (e: React.TouchEvent | React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!ultReady) return;
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate([22, 26, 36]);
+    }
+    onTriggerUlt?.();
+  };
+
+  const ringCirc = 2 * Math.PI * 28;
+
   return (
-    <div id="hud">
+    <div id="hud" className={isTouch ? 'is-touch' : ''}>
       <div id="xp-bar-container">
         <div id="xp-bar-fill" style={{ width: `${hud.xpPercent}%` }} />
         <span id="level-badge">NV {hud.level}</span>
@@ -245,7 +293,7 @@ export function Hud({
                   >
                     {w && wDef && (
                       <>
-                        <GameIcon kind="weapon" id={w.id} size={22} />
+                        <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={22} />
                         <span className="inv-slot-lvl">{w.evolved ? '★' : canEvolve ? '!' : w.level}</span>
                       </>
                     )}
@@ -418,22 +466,59 @@ export function Hud({
         </div>
       )}
 
+      {/* Floating touch joystick indicator */}
+      <div ref={joyBaseRef} className="mobile-joy-base" aria-hidden="true">
+        <div ref={joyKnobRef} className="mobile-joy-knob" />
+      </div>
+
+      {/* Right-thumb ergonomic mobile action pads (instant touch-down, multi-touch safe) */}
       <div className="hud-mobile-abilities">
         <button
           type="button"
-          className={`stat-pill ${dashReady ? 'ready-dash' : 'on-cooldown'}`}
-          onClick={onTriggerDash}
+          className={`mobile-pad pad-ult ${ultReady ? 'ready' : 'charging'}`}
+          onTouchStart={triggerMobileUlt}
+          onMouseDown={triggerMobileUlt}
+          aria-label={ultReady ? `Usar ${currentChar.ultimate.name}` : `Especial ${Math.floor(ultCharge)}%`}
         >
-          <Wind size={13} />
-          {dashReady ? 'Dash' : `${(hud.dashCooldown ?? 0).toFixed(1)}s`}
+          <svg className="mobile-pad-ring" viewBox="0 0 64 64" aria-hidden="true">
+            <circle className="mobile-pad-track" cx="32" cy="32" r="28" />
+            <circle
+              className="mobile-pad-fill"
+              cx="32"
+              cy="32"
+              r="28"
+              strokeDasharray={ringCirc}
+              strokeDashoffset={ringCirc * (1 - ultCharge / 100)}
+            />
+          </svg>
+          <span className="mobile-pad-icon">
+            <UltimateIcon charId={currentChar.id} size={22} />
+          </span>
+          <span className="mobile-pad-label">{ultReady ? 'ULT' : `${Math.floor(ultCharge)}%`}</span>
         </button>
+
         <button
           type="button"
-          className={`stat-pill ${ultReady ? 'ready-ult' : 'on-cooldown'}`}
-          onClick={onTriggerUlt}
+          className={`mobile-pad pad-dash ${dashReady ? 'ready' : 'cooldown'}`}
+          onTouchStart={triggerMobileDash}
+          onMouseDown={triggerMobileDash}
+          aria-label={dashReady ? 'Executar Dash' : `Dash em recarga ${dashCd.toFixed(1)}s`}
         >
-          <UltimateIcon charId={currentChar.id} size={13} />
-          {ultReady ? 'ULT' : `${Math.floor(hud.ultCharge ?? 0)}%`}
+          <svg className="mobile-pad-ring" viewBox="0 0 64 64" aria-hidden="true">
+            <circle className="mobile-pad-track" cx="32" cy="32" r="28" />
+            <circle
+              className="mobile-pad-fill"
+              cx="32"
+              cy="32"
+              r="28"
+              strokeDasharray={ringCirc}
+              strokeDashoffset={ringCirc * (1 - dashFillPct / 100)}
+            />
+          </svg>
+          <span className="mobile-pad-icon">
+            <Wind size={22} />
+          </span>
+          <span className="mobile-pad-label">{dashReady ? 'DASH' : `${dashCd.toFixed(1)}s`}</span>
         </button>
       </div>
 

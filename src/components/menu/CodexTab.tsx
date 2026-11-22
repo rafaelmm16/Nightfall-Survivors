@@ -74,6 +74,7 @@ export function CodexTab({ meta }: { meta: MetaProgress }) {
                   <span>Nv 8 +</span>
                   <GameIcon kind="passive" id={w.evolution.passive} size={14} />
                   <span>{passive.name} →</span>
+                  <GameIcon kind="weapon" id={w.id} evolved size={16} />
                   <strong>{w.evolution.name}</strong>
                 </div>
               </div>
@@ -105,9 +106,9 @@ export function CodexTab({ meta }: { meta: MetaProgress }) {
                   </div>
                   <div className="codex-desc">{w.description}</div>
                   <div className="codex-evo">
-                    <GameIcon kind="weapon" id={wA.id} size={14} />
+                    <GameIcon kind="weapon" id={wA.id} evolved size={15} />
                     <span>{wA.evolution.name} +</span>
-                    <GameIcon kind="weapon" id={wB.id} size={14} />
+                    <GameIcon kind="weapon" id={wB.id} evolved size={15} />
                     <span>{wB.evolution.name}</span>
                   </div>
                 </div>

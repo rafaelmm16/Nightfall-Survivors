@@ -2,6 +2,100 @@ import { getPickupSprite } from '../sprites';
 import { EngineState } from '../types';
 import { isRoadCol, isRoadRow, tileHash } from '../worldBackground';
 
+type PointerKind = 'chest' | 'boss' | 'merchant' | 'goblin' | 'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive';
+
+function drawIndicatorSymbol(ctx: CanvasRenderingContext2D, kind: PointerKind, color: string): void {
+  if (kind === 'chest') {
+    const sp = getPickupSprite('chest');
+    if (sp) {
+      ctx.drawImage(sp, -9, -9, 18, 18);
+      return;
+    }
+  }
+  if (kind === 'gold' || kind === 'goblin') {
+    const sp = getPickupSprite('gold');
+    if (sp) {
+      ctx.drawImage(sp, -8, -8, 16, 16);
+      return;
+    }
+  }
+
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.7;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (kind === 'boss') {
+    // Crown silhouette
+    ctx.beginPath();
+    ctx.moveTo(-6, 4);
+    ctx.lineTo(-6, -3);
+    ctx.lineTo(-2.5, 0.5);
+    ctx.lineTo(0, -5);
+    ctx.lineTo(2.5, 0.5);
+    ctx.lineTo(6, -3);
+    ctx.lineTo(6, 4);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'merchant') {
+    // Awning / scale triangle
+    ctx.beginPath();
+    ctx.moveTo(-6, 4);
+    ctx.lineTo(-6, -1);
+    ctx.lineTo(0, -6);
+    ctx.lineTo(6, -1);
+    ctx.lineTo(6, 4);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillRect(-2, 0, 4, 4);
+  } else if (kind === 'fury') {
+    ctx.beginPath();
+    ctx.moveTo(0, -6.5);
+    ctx.quadraticCurveTo(5, -1, 3.5, 4);
+    ctx.quadraticCurveTo(0, 6.5, -3.5, 4);
+    ctx.quadraticCurveTo(-5, -1, 0, -6.5);
+    ctx.fill();
+  } else if (kind === 'heal') {
+    ctx.fillRect(-1.8, -5.5, 3.6, 11);
+    ctx.fillRect(-5.5, -1.8, 11, 3.6);
+  } else if (kind === 'magnet') {
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 4.5, 0, Math.PI, false);
+    ctx.moveTo(-4.5, 0);
+    ctx.lineTo(-4.5, -4.5);
+    ctx.moveTo(4.5, 0);
+    ctx.lineTo(4.5, -4.5);
+    ctx.stroke();
+  } else if (kind === 'overdrive') {
+    ctx.beginPath();
+    ctx.moveTo(1.5, -6.5);
+    ctx.lineTo(-3.5, 0.5);
+    ctx.lineTo(0.5, 0.5);
+    ctx.lineTo(-1.5, 6.5);
+    ctx.lineTo(3.5, -0.5);
+    ctx.lineTo(-0.5, -0.5);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // Chaos star
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI * i) / 4;
+      const r = i % 2 === 0 ? 6 : 2.4;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function drawOffscreenIndicators(
   ctx: CanvasRenderingContext2D,
   viewW: number,
@@ -14,15 +108,16 @@ export function drawOffscreenIndicators(
   if (!p) return;
 
   const isMobile = viewW < 640;
-  const sideMargin = isMobile ? 24 : 38;
-  const topMargin = isMobile ? 122 : 66;
-  const bottomMargin = isMobile ? 106 : 56;
+  const sideMargin = isMobile ? 28 : 42;
+  const topMargin = isMobile ? 124 : 74;
+  const bottomMargin = isMobile ? 110 : 62;
   const minXBound = sideMargin;
   const maxXBound = viewW - sideMargin;
   const minYBound = topMargin;
   const maxYBound = viewH - bottomMargin;
   const cx = viewW / 2;
   const cy = viewH / 2;
+
   const clampToSafeBox = (angle: number): { ix: number; iy: number } => {
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
@@ -31,111 +126,98 @@ export function drawOffscreenIndicators(
     const t = Math.max(0, Math.min(tx, ty));
     return { ix: cx + cos * t, iy: cy + sin * t };
   };
-  const chestSprite = getPickupSprite('chest');
+
+  const targets: Array<{ x: number; y: number; color: string; kind: PointerKind }> = [];
+
+  for (const pk of eng.pickups) {
+    if (pk.kind === 'chest') {
+      targets.push({ x: pk.x, y: pk.y, color: '#cfa34e', kind: 'chest' });
+    }
+  }
+
+  for (const sh of eng.shrines || []) {
+    const color =
+      sh.kind === 'fury'
+        ? '#d96b2b'
+        : sh.kind === 'heal'
+          ? '#569c68'
+          : sh.kind === 'chaos'
+            ? '#9c78b8'
+            : sh.kind === 'magnet'
+              ? '#6e99ab'
+              : '#cfa34e';
+    targets.push({ x: sh.x, y: sh.y, color, kind: sh.kind });
+  }
+
+  if (eng.merchant) {
+    targets.push({ x: eng.merchant.x, y: eng.merchant.y, color: '#cfa34e', kind: 'merchant' });
+  }
+
+  for (const e of eng.enemies) {
+    if (e.hp <= 0) continue;
+    if (e.isBoss) {
+      targets.push({ x: e.x, y: e.y, color: '#c42b39', kind: 'boss' });
+    } else if (e.type.id === 'treasure_goblin') {
+      targets.push({ x: e.x, y: e.y, color: '#e6c987', kind: 'goblin' });
+    }
+  }
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
 
-  // Point to off-screen chests
-  for (const pk of eng.pickups) {
-    if (pk.kind !== 'chest') continue;
-    const sx = pk.x - camX;
-    const sy = pk.y - camY;
-    if (sx >= 16 && sx <= viewW - 16 && sy >= 16 && sy <= viewH - 16) continue;
+  for (const tgt of targets) {
+    const sx = tgt.x - camX;
+    const sy = tgt.y - camY;
+    if (sx >= 20 && sx <= viewW - 20 && sy >= 20 && sy <= viewH - 20) continue;
 
-    const dx = pk.x - p.x;
-    const dy = pk.y - p.y;
+    const dx = tgt.x - p.x;
+    const dy = tgt.y - p.y;
+    const distMeters = Math.max(1, Math.round(Math.hypot(dx, dy) / 14));
     const angle = Math.atan2(dy, dx);
     const { ix, iy } = clampToSafeBox(angle);
 
     ctx.save();
     ctx.translate(ix, iy);
 
-    ctx.fillStyle = 'rgba(15, 11, 24, 0.9)';
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    if (chestSprite) {
-      ctx.drawImage(chestSprite, -10, -10, 20, 20);
-    }
-
-    // Little directional arrow outside badge
+    // Directional iron-brass pointer arrow
+    ctx.save();
     ctx.rotate(angle);
-    ctx.fillStyle = '#fde047';
+    ctx.fillStyle = tgt.color;
     ctx.beginPath();
-    ctx.moveTo(22, 0);
-    ctx.lineTo(15, -5);
-    ctx.lineTo(15, 5);
+    ctx.moveTo(23, 0);
+    ctx.lineTo(15, -5.5);
+    ctx.lineTo(15, 5.5);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
-  }
 
-  // Point to off-screen Shrines & Treasure Goblins
-  const extraTargets: Array<{ x: number; y: number; color: string; icon: string }> = [];
-  for (const sh of eng.shrines || []) {
-    extraTargets.push({
-      x: sh.x,
-      y: sh.y,
-      color:
-        sh.kind === 'fury'
-          ? '#f97316'
-          : sh.kind === 'heal'
-            ? '#4ade80'
-            : sh.kind === 'chaos'
-              ? '#c084fc'
-              : sh.kind === 'magnet'
-                ? '#38bdf8'
-                : sh.kind === 'overdrive'
-                  ? '#fde047'
-                  : '#fbbf24',
-      icon:
-        sh.kind === 'fury'
-          ? '🔥'
-          : sh.kind === 'heal'
-            ? '💚'
-            : sh.kind === 'chaos'
-              ? '🎲'
-              : sh.kind === 'magnet'
-                ? '🧲'
-                : sh.kind === 'overdrive'
-                  ? '⚡'
-                  : '🪙',
-    });
-  }
-  if (eng.merchant) {
-    extraTargets.push({ x: eng.merchant.x, y: eng.merchant.y, color: '#fbbf24', icon: '🛒' });
-  }
-  for (const e of eng.enemies) {
-    if (e.hp > 0 && e.type.id === 'treasure_goblin') {
-      extraTargets.push({ x: e.x, y: e.y, color: '#fde047', icon: '💰' });
-    }
-  }
-  for (const tgt of extraTargets) {
-    const sx = tgt.x - camX;
-    const sy = tgt.y - camY;
-    if (sx >= 16 && sx <= viewW - 16 && sy >= 16 && sy <= viewH - 16) continue;
-    const dx = tgt.x - p.x;
-    const dy = tgt.y - p.y;
-    const angle = Math.atan2(dy, dx);
-    const { ix, iy } = clampToSafeBox(angle);
-    ctx.save();
-    ctx.translate(ix, iy);
-    ctx.fillStyle = 'rgba(15, 11, 24, 0.9)';
+    // Chiseled octagonal dark-iron badge
+    ctx.fillStyle = 'rgba(18, 15, 14, 0.95)';
     ctx.strokeStyle = tgt.color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    for (let s = 0; s < 8; s++) {
+      const a = (Math.PI * 2 * s) / 8 + Math.PI / 8;
+      const px = Math.cos(a) * 14.5;
+      const py = Math.sin(a) * 14.5;
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.font = '13px "Segoe UI", sans-serif';
+
+    drawIndicatorSymbol(ctx, tgt.kind, tgt.color);
+
+    // Distance tag below badge
+    ctx.font = '700 9px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(tgt.icon, 0, 1);
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(12, 10, 9, 0.85)';
+    ctx.fillRect(-15, 16, 30, 11);
+    ctx.fillStyle = '#ebe2d0';
+    ctx.fillText(`${distMeters}m`, 0, 17);
+
     ctx.restore();
   }
 
@@ -147,9 +229,10 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
   if (!p) return;
 
   const isMobile = viewW < 640;
-  const size = isMobile ? 84 : 134;
-  const pad = isMobile ? 10 : 18;
-  const x0 = viewW - size - pad;
+  const isTouchLayout = isMobile || Boolean(eng.isTouch);
+  const size = isMobile ? 78 : isTouchLayout ? 108 : 136;
+  const pad = isMobile ? 10 : 16;
+  const x0 = isTouchLayout ? pad : viewW - size - pad;
   const y0 = viewH - size - pad;
   const cx = x0 + size / 2;
   const cy = y0 + size / 2;
@@ -158,22 +241,38 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
 
   ctx.save();
 
-  // Frame
-  ctx.fillStyle = 'rgba(10, 8, 18, 0.88)';
-  ctx.strokeStyle = 'rgba(217, 170, 99, 0.65)';
+  // Wrought-iron minimap frame
+  ctx.fillStyle = 'rgba(16, 14, 13, 0.93)';
+  ctx.fillRect(x0, y0, size, size);
+
+  const borderTint =
+    eng.nightEvent?.kind === 'blood_moon'
+      ? '#c42b39'
+      : eng.eclipseArena
+        ? '#9c78b8'
+        : '#52473f';
+  ctx.strokeStyle = borderTint;
   ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.roundRect(x0, y0, size, size, 8);
-  ctx.fill();
-  ctx.stroke();
+  ctx.strokeRect(x0 + 0.5, y0 + 0.5, size - 1, size - 1);
+
+  // Brass corner brackets
+  ctx.fillStyle = '#9c7a43';
+  ctx.fillRect(x0, y0, 10, 2);
+  ctx.fillRect(x0, y0, 2, 10);
+  ctx.fillRect(x0 + size - 10, y0, 10, 2);
+  ctx.fillRect(x0 + size - 2, y0, 2, 10);
+  ctx.fillRect(x0, y0 + size - 2, 10, 2);
+  ctx.fillRect(x0, y0 + size - 10, 2, 10);
+  ctx.fillRect(x0 + size - 10, y0 + size - 2, 10, 2);
+  ctx.fillRect(x0 + size - 2, y0 + size - 10, 2, 10);
 
   // Clip interior
   ctx.beginPath();
-  ctx.roundRect(x0 + 2, y0 + 2, size - 4, size - 4, 6);
+  ctx.rect(x0 + 2, y0 + 2, size - 4, size - 4);
   ctx.clip();
 
-  // Radar rings & crosshairs
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+  // Subtle compass crosshairs & range rings
+  ctx.strokeStyle = 'rgba(182, 168, 149, 0.1)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(cx, y0);
@@ -187,7 +286,7 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
   ctx.arc(cx, cy, (size - 12) * 0.5, 0, Math.PI * 2);
   ctx.stroke();
 
-  // World roads & structures on minimap
+  // World roads & structures
   const tile = 96;
   const minCol = Math.floor((p.x - range) / tile);
   const maxCol = Math.floor((p.x + range) / tile);
@@ -196,21 +295,21 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
 
   const roadColor =
     eng.mapId === 'volcano'
-      ? 'rgba(249, 115, 22, 0.34)'
+      ? 'rgba(196, 104, 53, 0.34)'
       : eng.mapId === 'glacier'
-        ? 'rgba(125, 211, 252, 0.32)'
+        ? 'rgba(110, 153, 171, 0.32)'
         : eng.mapId === 'swamp'
-          ? 'rgba(180, 140, 85, 0.34)'
-          : 'rgba(148, 163, 184, 0.24)';
+          ? 'rgba(140, 122, 82, 0.34)'
+          : 'rgba(125, 112, 97, 0.24)';
 
   const landmarkColor =
     eng.mapId === 'volcano'
-      ? 'rgba(251, 146, 60, 0.85)'
+      ? 'rgba(217, 107, 43, 0.8)'
       : eng.mapId === 'glacier'
-        ? 'rgba(56, 189, 248, 0.85)'
+        ? 'rgba(110, 153, 171, 0.8)'
         : eng.mapId === 'swamp'
-          ? 'rgba(74, 222, 128, 0.85)'
-          : 'rgba(56, 189, 248, 0.65)';
+          ? 'rgba(86, 156, 104, 0.8)'
+          : 'rgba(156, 122, 67, 0.65)';
 
   for (let r = minRow; r <= maxRow; r++) {
     const roadR = isRoadRow(r, eng.mapId);
@@ -232,13 +331,53 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
         ctx.fillStyle = landmarkColor;
         ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
       } else if (h > 0.865) {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.fillStyle = 'rgba(125, 112, 97, 0.32)';
         ctx.fillRect(mx - 1, my - 1, 2, 2);
       }
     }
   }
 
-  // Scattered pickups (non-xp or high-value)
+  // Biome Zones on minimap
+  for (const z of eng.biomeZones || []) {
+    const dx = z.x - p.x;
+    const dy = z.y - p.y;
+    if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
+    const mx = cx + dx * scale;
+    const my = cy + dy * scale;
+    const mr = Math.max(3, z.radius * scale);
+    ctx.fillStyle =
+      z.kind === 'magma'
+        ? 'rgba(217, 100, 38, 0.28)'
+        : z.kind === 'frost'
+          ? 'rgba(108, 169, 194, 0.28)'
+          : z.kind === 'acid'
+            ? 'rgba(102, 168, 68, 0.28)'
+            : 'rgba(166, 124, 196, 0.32)';
+    ctx.beginPath();
+    ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Eclipse Arena boundary & Pillars on minimap
+  if (eng.eclipseArena) {
+    const arena = eng.eclipseArena;
+    const amx = cx + (arena.cx - p.x) * scale;
+    const amy = cy + (arena.cy - p.y) * scale;
+    ctx.strokeStyle = arena.phase === 3 ? '#c42b39' : '#9c78b8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(amx, amy, arena.radius * scale, 0, Math.PI * 2);
+    ctx.stroke();
+
+    for (const pil of arena.pillars) {
+      const pmx = cx + (pil.x - p.x) * scale;
+      const pmy = cy + (pil.y - p.y) * scale;
+      ctx.fillStyle = '#d8c2eb';
+      ctx.fillRect(pmx - 2, pmy - 2, 4, 4);
+    }
+  }
+
+  // Pickups
   for (const pk of eng.pickups) {
     if (pk.kind === 'xp_blue') continue;
     const dx = pk.x - p.x;
@@ -248,52 +387,65 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
     const my = cy + dy * scale;
 
     if (pk.kind === 'chest') {
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#cfa34e';
       ctx.beginPath();
-      ctx.arc(mx, my, 3.8, 0, Math.PI * 2);
+      ctx.arc(mx, my, 3.6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#ebe2d0';
       ctx.lineWidth = 1;
       ctx.stroke();
     } else if (pk.kind === 'magnet') {
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#6e99ab';
       ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
     } else if (pk.kind === 'heal') {
-      ctx.fillStyle = '#4ade80';
+      ctx.fillStyle = '#569c68';
       ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
     } else if (pk.kind === 'gold') {
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.75)';
+      ctx.fillStyle = 'rgba(207, 163, 78, 0.72)';
       ctx.fillRect(mx - 1, my - 1, 2, 2);
     }
   }
 
-  // Interactive shrines on minimap
+  // Shrines (rotated diamond with border)
   for (const sh of eng.shrines || []) {
     const dx = sh.x - p.x;
     const dy = sh.y - p.y;
     if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
     const mx = cx + dx * scale;
     const my = cy + dy * scale;
-    ctx.fillStyle = sh.kind === 'fury' ? '#f97316' : sh.kind === 'heal' ? '#4ade80' : '#fbbf24';
+    const col =
+      sh.kind === 'fury'
+        ? '#d96b2b'
+        : sh.kind === 'heal'
+          ? '#569c68'
+          : sh.kind === 'chaos'
+            ? '#9c78b8'
+            : sh.kind === 'magnet'
+              ? '#6e99ab'
+              : '#cfa34e';
     ctx.save();
     ctx.translate(mx, my);
     ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
+    ctx.fillStyle = col;
+    ctx.fillRect(-3, -3, 6, 6);
+    ctx.strokeStyle = '#ebe2d0';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(-3, -3, 6, 6);
     ctx.restore();
   }
 
-  // Wandering Merchant on minimap
+  // Wandering Merchant
   if (eng.merchant) {
     const dx = eng.merchant.x - p.x;
     const dy = eng.merchant.y - p.y;
     if (Math.abs(dx) <= range && Math.abs(dy) <= range) {
       const mx = cx + dx * scale;
       const my = cy + dy * scale;
-      ctx.fillStyle = '#fbbf24';
-      ctx.strokeStyle = '#ffffff';
+      ctx.fillStyle = '#cfa34e';
+      ctx.strokeStyle = '#ebe2d0';
       ctx.lineWidth = 1;
-      ctx.fillRect(mx - 3, my - 3, 6, 6);
-      ctx.strokeRect(mx - 3, my - 3, 6, 6);
+      ctx.fillRect(mx - 3.2, my - 3.2, 6.4, 6.4);
+      ctx.strokeRect(mx - 3.2, my - 3.2, 6.4, 6.4);
     }
   }
 
@@ -306,24 +458,26 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
     const my = cy + dy * scale;
 
     if (e.isBoss) {
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#c42b39';
       ctx.beginPath();
       ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#fde047';
+      ctx.strokeStyle = '#e6c987';
       ctx.lineWidth = 1.2;
       ctx.stroke();
     } else if (e.isMiniBoss) {
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#cfa34e';
       ctx.beginPath();
-      ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
+      ctx.arc(mx, my, 3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+    } else if (e.type.id === 'treasure_goblin') {
+      ctx.fillStyle = '#f0d89e';
+      ctx.beginPath();
+      ctx.arc(mx, my, 2.8, 0, Math.PI * 2);
+      ctx.fill();
     } else {
-      ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';
-      ctx.fillRect(mx - 1.2, my - 1.2, 2.4, 2.4);
+      ctx.fillStyle = 'rgba(184, 58, 68, 0.82)';
+      ctx.fillRect(mx - 1.1, my - 1.1, 2.2, 2.2);
     }
   }
 
@@ -331,22 +485,22 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
   const angle = Math.atan2(p.facingY, p.facingX);
   ctx.translate(cx, cy);
   ctx.rotate(angle);
-  ctx.fillStyle = '#fef08a';
+  ctx.fillStyle = '#ebe2d0';
   ctx.beginPath();
   ctx.moveTo(5.5, 0);
   ctx.lineTo(-4, -3.5);
-  ctx.lineTo(-2.5, 0);
+  ctx.lineTo(-2.2, 0);
   ctx.lineTo(-4, 3.5);
   ctx.closePath();
   ctx.fill();
 
   ctx.restore();
 
-  // Mini label
+  // Header label
   ctx.save();
-  ctx.font = '800 9px "Segoe UI", sans-serif';
+  ctx.font = '700 8.5px "Cinzel", Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(254, 243, 199, 0.85)';
+  ctx.fillStyle = 'rgba(230, 201, 135, 0.85)';
   ctx.fillText('MAPA', cx, y0 + 11);
   ctx.restore();
 }

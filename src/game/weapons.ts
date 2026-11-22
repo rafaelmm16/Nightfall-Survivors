@@ -82,7 +82,15 @@ export function updateWeapons(
       if (wState.timer <= 0) {
         wState.timer = (stats.interval ?? 0.5) * cdMult;
         const radius = (stats.radius ?? 74) * p.areaMult;
-        eng.visualEffects.push({ kind: 'aura', x: p.x, y: p.y, radius, life: 0.22, maxLife: 0.22 });
+        eng.visualEffects.push({
+          kind: 'aura',
+          x: p.x,
+          y: p.y,
+          radius,
+          evolved: wState.evolved,
+          life: 0.22,
+          maxLife: 0.22,
+        });
         const r2 = radius * radius;
         for (const e of eng.enemies) {
           if (e.hp <= 0) continue;
@@ -157,6 +165,7 @@ export function updateWeapons(
             life: 1.6,
             color: wState.evolved ? '#fbbf24' : '#38bdf8',
             weaponId: 'wand',
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -180,6 +189,7 @@ export function updateWeapons(
               color: '#f43f5e',
               weaponId: 'axe',
               spin: 18,
+              evolved: true,
             })
           );
         }
@@ -226,6 +236,7 @@ export function updateWeapons(
             color: wState.evolved ? '#c084fc' : '#22d3ee',
             weaponId: 'dagger',
             angle,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -251,6 +262,7 @@ export function updateWeapons(
             color: wState.evolved ? '#f43f5e' : '#f97316',
             weaponId: 'fireball',
             aoeRadius,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -264,7 +276,15 @@ export function updateWeapons(
         const target = candidates[Math.floor(Math.random() * candidates.length)];
         const tx = target.x;
         const ty = target.y;
-        eng.visualEffects.push({ kind: 'lightning', x: tx, y: ty, radius: aoeRadius, life: 0.24, maxLife: 0.24 });
+        eng.visualEffects.push({
+          kind: 'lightning',
+          x: tx,
+          y: ty,
+          radius: aoeRadius,
+          evolved: wState.evolved,
+          life: 0.24,
+          maxLife: 0.24,
+        });
         if (eng.particles.length < 120) {
           spawnParticles(tx, ty, '#fde047', 6, 160);
         }
@@ -344,6 +364,7 @@ export function updateWeapons(
             spin: 14,
             color: wState.evolved ? '#fb7185' : '#cbd5e1',
             weaponId: 'scythe',
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -370,6 +391,7 @@ export function updateWeapons(
             color: wState.evolved ? '#e0f2fe' : '#38bdf8',
             weaponId: 'frost',
             aoeRadius,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -412,6 +434,7 @@ export function updateWeapons(
             spin: 18,
             color: wState.evolved ? '#fde047' : '#e0f2fe',
             weaponId: 'boomerang',
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -438,6 +461,7 @@ export function updateWeapons(
             color: wState.evolved ? '#84cc16' : '#4ade80',
             weaponId: 'poison',
             aoeRadius,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -476,6 +500,7 @@ export function updateWeapons(
             color: wState.evolved ? '#fde047' : '#f59e0b',
             weaponId: 'spear',
             angle,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -546,6 +571,7 @@ export function updateWeapons(
             color: wState.evolved ? '#fde047' : '#38bdf8',
             weaponId: 'crossbow',
             angle,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -597,6 +623,7 @@ export function updateWeapons(
             color: i % 2 === 0 ? '#f97316' : '#38bdf8',
             weaponId: 'thermo_orb',
             aoeRadius,
+            evolved: true,
           })
         );
       }
@@ -621,6 +648,7 @@ export function updateWeapons(
             spin: 16,
             color: '#fb7185',
             weaponId: 'crimson_reap',
+            evolved: true,
           })
         );
       }
@@ -696,6 +724,7 @@ export function updateWeapons(
             color: wState.evolved ? '#fde047' : '#c084fc',
             weaponId: 'mirror_blade',
             homing: true,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -738,6 +767,7 @@ export function updateWeapons(
             color: '#a855f7',
             weaponId: 'eclipse_nova',
             aoeRadius: 70 * p.areaMult,
+            evolved: true,
           })
         );
       }
@@ -764,6 +794,7 @@ export function updateWeapons(
             color: wState.evolved ? '#fde047' : '#f97316',
             weaponId: 'chakram',
             bounce: true,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -791,6 +822,7 @@ export function updateWeapons(
             weaponId: 'soul_vortex',
             homing: true,
             bounce: true,
+            evolved: true,
           })
         );
       }
@@ -872,6 +904,7 @@ export function updateWeapons(
             spin: 12,
             color: wState.evolved ? '#fde047' : '#7dd3fc',
             weaponId: 'nova_pulse',
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -901,6 +934,7 @@ export function updateWeapons(
             color: wState.evolved ? '#f43f5e' : '#e11d48',
             weaponId: 'blood_lance',
             angle,
+            evolved: Boolean(wState.evolved),
           })
         );
       }
@@ -934,6 +968,7 @@ export function updateWeapons(
             weaponId: 'celestial_lance',
             aoeRadius,
             angle,
+            evolved: true,
           })
         );
       }

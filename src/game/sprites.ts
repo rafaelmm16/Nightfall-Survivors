@@ -3,7 +3,9 @@ import {
   CHARACTER_SPRITES,
   drawPixelSpriteToCanvas,
   ENEMY_SPRITES,
+  EVOLVED_WEAPON_SPRITES,
   PICKUP_SPRITES,
+  PROJECTILE_SPRITES,
   WEAPON_SPRITES,
 } from './gameIconsData';
 
@@ -11,6 +13,7 @@ const enemySpriteCache = new Map<string, HTMLCanvasElement>();
 const playerSpriteCache = new Map<string, HTMLCanvasElement>();
 const pickupSpriteCache = new Map<string, HTMLCanvasElement>();
 const weaponSpriteCache = new Map<string, HTMLCanvasElement>();
+const projectileSpriteCache = new Map<string, HTMLCanvasElement>();
 
 function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D | null] {
   const c = document.createElement('canvas');
@@ -71,18 +74,39 @@ export function getPickupSprite(kind: string): HTMLCanvasElement | null {
   return c;
 }
 
-export function getWeaponSprite(weaponId: WeaponId, size = 28): HTMLCanvasElement | null {
+export function getWeaponSprite(weaponId: WeaponId, size = 28, evolved = false): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
-  const key = `${weaponId}_${size}`;
+  const key = `${weaponId}_${evolved ? 'evo' : 'base'}_${size}`;
   const cached = weaponSpriteCache.get(key);
   if (cached) return cached;
 
   const [c, ctx] = makeCanvas(size, size);
   if (!ctx) return null;
 
-  const sprite = WEAPON_SPRITES[weaponId] || WEAPON_SPRITES.wand;
+  const sprite =
+    (evolved ? EVOLVED_WEAPON_SPRITES[weaponId] : undefined) ||
+    WEAPON_SPRITES[weaponId] ||
+    WEAPON_SPRITES.wand;
   drawPixelSpriteToCanvas(ctx, sprite, size, 1);
 
   weaponSpriteCache.set(key, c);
+  return c;
+}
+
+export function getProjectileSprite(id: string, size = 24): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${id}_${size}`;
+  const cached = projectileSpriteCache.get(key);
+  if (cached) return cached;
+
+  const sprite = PROJECTILE_SPRITES[id];
+  if (!sprite) return null;
+
+  const [c, ctx] = makeCanvas(size, size);
+  if (!ctx) return null;
+
+  drawPixelSpriteToCanvas(ctx, sprite, size, 1);
+
+  projectileSpriteCache.set(key, c);
   return c;
 }

@@ -372,8 +372,182 @@
   transition: width 0.12s ease-out;
 }
 
+.mobile-joy-base {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(156, 122, 67, 0.55);
+  background: rgba(16, 14, 13, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  z-index: 18;
+}
+
+.mobile-joy-knob {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-brass-bright);
+  background: rgba(34, 28, 24, 0.82);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
 .hud-mobile-abilities {
   display: none;
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 152px;
+  height: 118px;
+  pointer-events: none;
+  z-index: 22;
+}
+
+#hud.is-touch .hud-ability-btn {
+  display: none !important;
+}
+
+#hud.is-touch .hud-mobile-abilities {
+  display: block;
+}
+
+.mobile-pad {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-iron-light);
+  background: rgba(18, 15, 14, 0.92);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.72), inset 0 2px 6px rgba(0, 0, 0, 0.65);
+  transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-pad:active {
+  transform: scale(0.92);
+}
+
+.pad-dash {
+  width: 68px;
+  height: 68px;
+  right: 0;
+  bottom: 0;
+}
+
+.pad-ult {
+  width: 72px;
+  height: 72px;
+  left: 0;
+  top: 0;
+}
+
+.mobile-pad-ring {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.mobile-pad-track {
+  fill: none;
+  stroke: rgba(78, 67, 59, 0.45);
+  stroke-width: 3;
+}
+
+.mobile-pad-fill {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: butt;
+  transition: stroke-dashoffset 0.1s linear;
+}
+
+.mobile-pad-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-pad-label {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* Dash States */
+.pad-dash.ready {
+  border-color: var(--accent-cyan);
+  background: rgba(20, 29, 34, 0.94);
+  color: #cbe2ec;
+}
+
+.pad-dash.ready .mobile-pad-fill {
+  stroke: var(--accent-cyan);
+}
+
+.pad-dash.cooldown {
+  border-color: var(--border-iron);
+  color: var(--text-muted);
+  opacity: 0.85;
+}
+
+.pad-dash.cooldown .mobile-pad-fill {
+  stroke: #4e6975;
+}
+
+/* Ultimate States */
+.pad-ult.charging {
+  border-color: var(--border-iron);
+  color: var(--text-muted);
+  opacity: 0.86;
+}
+
+.pad-ult.charging .mobile-pad-fill {
+  stroke: var(--border-brass);
+}
+
+.pad-ult.ready {
+  border-color: var(--border-brass-bright);
+  background: linear-gradient(180deg, #382714 0%, #1d140b 100%);
+  color: var(--accent-gold-soft);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(245, 226, 179, 0.25);
+  animation: ultPadReady 1.3s ease-in-out infinite;
+}
+
+.pad-ult.ready .mobile-pad-fill {
+  stroke: var(--accent-gold-soft);
+}
+
+@keyframes ultPadReady {
+  0%, 100% {
+    border-color: var(--border-brass);
+    transform: scale(1);
+  }
+  50% {
+    border-color: var(--accent-gold-soft);
+    transform: scale(1.04);
+  }
 }
 
 .hud-combo-badge {
@@ -569,23 +743,25 @@
   }
 
   .hud-mobile-abilities {
-    display: flex;
-    position: fixed;
-    left: 10px;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    gap: 6px;
-    pointer-events: auto;
-    z-index: 22;
+    display: block;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    width: 144px;
+    height: 112px;
   }
 
-  .hud-mobile-abilities .stat-pill {
-    padding: 7px 10px;
-    font-size: 11px;
-    background: rgba(18, 15, 14, 0.96);
+  .pad-dash {
+    width: 64px;
+    height: 64px;
+  }
+
+  .pad-ult {
+    width: 68px;
+    height: 68px;
   }
 
   .hud-combo-badge {
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     padding: 4px 10px;
   }
 

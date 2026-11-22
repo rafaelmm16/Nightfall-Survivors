@@ -190,7 +190,7 @@ export function updateEngine(
   const timedLimit = eng.mode === "hyper" ? HYPER_MODE_DURATION : TIMED_MODE_DURATION;
   if (eng.mode === "timed" || eng.mode === "hyper" || eng.mode === "daily_seed") {
     if (!eng.finalBossSpawned && eng.elapsed >= timedLimit - 10 && eng.elapsed - dt < timedLimit - 10) {
-      eng.bannerText = "⚠️ 10s PARA O DESPERTAR DO SENHOR DO ECLIPSE!";
+      eng.bannerText = "10s PARA O DESPERTAR DO SENHOR DO ECLIPSE";
       eng.bannerTimer = 3.5;
       gameAudio.playBossWarning();
     }
@@ -220,7 +220,7 @@ export function updateEngine(
     cb.onUnlock({
       charId: "vesper",
       weaponId: "dagger",
-      label: "🥷 Vesper & 🗡️ Adaga Sombria",
+      label: "Vesper & Adaga Sombria",
     });
   }
   if (eng.screenShake > 0)

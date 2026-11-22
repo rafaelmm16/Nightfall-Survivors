@@ -165,6 +165,7 @@ export function LevelUpModal({
                     <GameIcon
                       kind={choice.kind === 'passive' ? 'passive' : 'weapon'}
                       id={choice.id}
+                      evolved={Boolean(choice.isEvolution)}
                       size={32}
                     />
                   </div>

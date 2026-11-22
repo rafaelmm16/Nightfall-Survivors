@@ -6,6 +6,8 @@ import {
   CHARACTER_SPRITES,
   ENEMY_ICON_BODIES,
   ENEMY_SPRITES,
+  EVOLVED_WEAPON_ICON_BODIES,
+  EVOLVED_WEAPON_SPRITES,
   PASSIVE_ICON_BODIES,
   PASSIVE_SPRITES,
   PICKUP_ICON_BODIES,
@@ -22,9 +24,10 @@ interface GameIconProps {
   color?: string;
   size?: number;
   className?: string;
+  evolved?: boolean;
 }
 
-export function GameIcon({ kind, id, size = 24, className }: GameIconProps) {
+export function GameIcon({ kind, id, size = 24, className, evolved = false }: GameIconProps) {
   const [bodyMap, spriteMap] =
     kind === 'char'
       ? [CHARACTER_ICON_BODIES, CHARACTER_SPRITES]
@@ -36,7 +39,9 @@ export function GameIcon({ kind, id, size = 24, className }: GameIconProps) {
             ? [UPGRADE_ICON_BODIES, UPGRADE_SPRITES]
             : kind === 'pickup'
               ? [PICKUP_ICON_BODIES, PICKUP_SPRITES]
-              : [WEAPON_ICON_BODIES, WEAPON_SPRITES];
+              : evolved && EVOLVED_WEAPON_ICON_BODIES[id]
+                ? [EVOLVED_WEAPON_ICON_BODIES, EVOLVED_WEAPON_SPRITES]
+                : [WEAPON_ICON_BODIES, WEAPON_SPRITES];
 
   const body = bodyMap[id] || WEAPON_ICON_BODIES.whip;
   const sprite = spriteMap[id] || WEAPON_SPRITES.whip;

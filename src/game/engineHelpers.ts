@@ -166,7 +166,7 @@ export function applyPlayerHazardDamage(
   if (eng.activeChallenge?.kind === "no_hit") {
     eng.activeChallenge = null;
     eng.challengeCooldown = 28;
-    eng.bannerText = "❌ DESAFIO INTOCÁVEL FALHOU!";
+    eng.bannerText = "DESAFIO INTOCÁVEL FALHOU";
     eng.bannerTimer = 2.0;
   }
   if (p.hp <= 0) {
@@ -186,7 +186,7 @@ export function applyPlayerHazardDamage(
       });
       spawnParticles(eng, p.x, p.y, "#fde047", 26, 260);
       gameAudio.playChest();
-      eng.bannerText = "🔥 RESSURREIÇÃO DA FÊNIX!";
+      eng.bannerText = "RESSURREIÇÃO DA FÊNIX";
       eng.bannerTimer = 2.8;
       return false;
     }
@@ -251,20 +251,20 @@ export function updateShrines(
         if (sh.kind === "fury") {
           p.furyBuffTimer = 20;
           spawnParticles(eng, sh.x, sh.y, "#f97316", 20, 210);
-          eng.bannerText = "🔥 ALTAR DA FÚRIA: +40% Dano por 20s!";
+          eng.bannerText = "ALTAR DA FÚRIA · +40% DANO POR 20s";
           eng.bannerTimer = 2.6;
         } else if (sh.kind === "heal") {
           if ((eng.curses || []).includes("no_heal")) {
             p.gold += 35;
             cb.onDailyProgress?.({ gold: 35 });
             spawnParticles(eng, sh.x, sh.y, "#fbbf24", 20, 210);
-            eng.bannerText = "🩸 MALDIÇÃO ATIVA: Fonte convertida em +35 Ouro!";
+            eng.bannerText = "MALDIÇÃO ATIVA · +35 OURO";
             eng.bannerTimer = 2.4;
           } else {
             const healAmt = Math.round(p.maxHp * 0.6);
             p.healWithShield(healAmt);
             spawnParticles(eng, sh.x, sh.y, "#4ade80", 20, 210);
-            eng.bannerText = `💚 FONTE SAGRADA: +${healAmt} HP / Escudo!`;
+            eng.bannerText = `FONTE SAGRADA · +${healAmt} HP / ESCUDO`;
             eng.bannerTimer = 2.4;
           }
         } else if (sh.kind === "magnet") {
@@ -275,14 +275,14 @@ export function updateShrines(
             eng.pickups.push(new Pickup(sh.x + (g - 1) * 18, sh.y, "xp_purple", 12));
           }
           spawnParticles(eng, sh.x, sh.y, "#38bdf8", 22, 220);
-          eng.bannerText = "🧲 ALTAR MAGNÉTICO: Todo XP e Ouro atraídos!";
+          eng.bannerText = "ALTAR MAGNÉTICO · GEMAS E OURO ATRAÍDOS";
           eng.bannerTimer = 2.4;
         } else if (sh.kind === "overdrive") {
           eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 40);
           p.dashCooldown = 0;
           p.furyBuffTimer = Math.max(p.furyBuffTimer, 8);
           spawnParticles(eng, sh.x, sh.y, "#fde047", 24, 240);
-          eng.bannerText = "⚡ ALTAR DE SOBRECARGA: +40% Especial & Fúria!";
+          eng.bannerText = "ALTAR DE CARGA · +40% ESPECIAL & FÚRIA";
           eng.bannerTimer = 2.6;
         } else if (sh.kind === "chaos") {
           const wIds = Object.keys(p.weapons) as WeaponId[];
@@ -293,13 +293,13 @@ export function updateShrines(
           p.gold += 25;
           cb.onDailyProgress?.({ gold: 25 });
           spawnParticles(eng, sh.x, sh.y, "#c084fc", 24, 230);
-          eng.bannerText = "🎲 ALTAR DO CAOS: Arma Aprimorada + 25 Ouro!";
+          eng.bannerText = "ALTAR DO CAOS · ARMA APRIMORADA + 25 OURO";
           eng.bannerTimer = 2.6;
         } else {
           p.gold += 50;
           cb.onDailyProgress?.({ gold: 50 });
           spawnParticles(eng, sh.x, sh.y, "#fbbf24", 20, 210);
-          eng.bannerText = "🪙 OBELISCO DOURADO: +50 Ouro!";
+          eng.bannerText = "OBELISCO DE OURO · +50 OURO";
           eng.bannerTimer = 2.4;
         }
       }
@@ -459,7 +459,7 @@ export function updateInGameChallenge(
         maxLife: 0.45,
       });
       gameAudio.playLevelUp();
-      eng.bannerText = `🎯 MISSÃO: ${pick.title}!`;
+      eng.bannerText = `MISSÃO: ${pick.title}`;
       eng.bannerTimer = 3.2;
     }
   } else {
@@ -474,15 +474,15 @@ export function updateInGameChallenge(
       cb.onDailyProgress?.({ gold: ch.rewardGold });
       spawnParticles(eng, p.x, p.y, "#fbbf24", 20, 210);
       eng.floatingTexts.push(
-        new FloatingText(p.x, p.y - 34, `+${ch.rewardGold}🪙 +${ch.rewardXp}XP`, "#fde047", 16),
+        new FloatingText(p.x, p.y - 34, `+${ch.rewardGold} OURO · +${ch.rewardXp} XP`, "#fde047", 15),
       );
       gameAudio.playLevelUp();
-      eng.bannerText = `✅ DESAFIO CONCLUÍDO: ${ch.title}!`;
+      eng.bannerText = `DESAFIO CONCLUÍDO · ${ch.title}`;
       eng.bannerTimer = 2.6;
       eng.activeChallenge = null;
       eng.challengeCooldown = 35;
     } else if (ch.timeLeft <= 0) {
-      eng.bannerText = `❌ DESAFIO EXPIRADO: ${ch.title}`;
+      eng.bannerText = `DESAFIO EXPIRADO · ${ch.title}`;
       eng.bannerTimer = 2.0;
       eng.activeChallenge = null;
       eng.challengeCooldown = 30;
@@ -565,7 +565,7 @@ export function updateNightEvents(
       ];
       const pick = kinds[Math.floor(Math.random() * kinds.length)];
       eng.nightEvent = { ...pick, timeLeft: pick.duration };
-      eng.bannerText = `${pick.icon} EVENTO: ${pick.title}`;
+      eng.bannerText = `EVENTO · ${pick.title.toUpperCase()}`;
       eng.bannerTimer = 3.0;
       gameAudio.playBossWarning();
 

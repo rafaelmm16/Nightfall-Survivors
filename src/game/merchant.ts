@@ -64,7 +64,7 @@ export function updateWanderingMerchant(
         maxLife: 48,
         offers: buildMerchantOffers(),
       };
-      eng.bannerText = '🛒 MERCADOR ERRANTE APARECEU NO MAPA!';
+      eng.bannerText = 'MERCADOR ERRANTE APARECEU NO MAPA';
       eng.bannerTimer = 3.0;
       gameAudio.playGem();
     }

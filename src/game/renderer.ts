@@ -2,6 +2,7 @@ import { AURA_SKINS, WEAPONS } from './data';
 import { renderParticlesAndTexts, renderVisualEffects } from './render/renderEffects';
 import { drawMinimap, drawOffscreenIndicators } from './render/renderMinimap';
 import { renderWorldEntities } from './render/renderWorldEntities';
+import { getProjectileSprite } from './sprites';
 import { EngineState } from './types';
 import { drawBackground } from './worldBackground';
 
@@ -45,9 +46,60 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.fillRect(0, 0, viewW, viewH);
   }
 
-  if (eng.nightEvent?.kind === 'blood_moon') {
-    ctx.fillStyle = 'rgba(153, 27, 27, 0.16)';
-    ctx.fillRect(0, 0, viewW, viewH);
+  if (eng.nightEvent) {
+    const ev = eng.nightEvent;
+    ctx.save();
+    if (ev.kind === 'blood_moon') {
+      const bmGrad = ctx.createRadialGradient(
+        viewW / 2,
+        viewH / 2,
+        Math.min(viewW, viewH) * 0.28,
+        viewW / 2,
+        viewH / 2,
+        Math.max(viewW, viewH) * 0.72
+      );
+      bmGrad.addColorStop(0, 'rgba(120, 16, 26, 0.04)');
+      bmGrad.addColorStop(1, 'rgba(140, 18, 30, 0.34)');
+      ctx.fillStyle = bmGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Drifting crimson blood-moon motes
+      ctx.fillStyle = 'rgba(224, 96, 108, 0.45)';
+      for (let m = 0; m < 16; m++) {
+        const mx = ((m * 173 + eng.elapsed * (18 + (m % 4) * 7)) % (viewW + 40)) - 20;
+        const my = ((m * 97 + eng.elapsed * (12 + (m % 3) * 6)) % (viewH + 40)) - 20;
+        ctx.fillRect(mx, my, 2.2, 2.2);
+      }
+    } else if (ev.kind === 'swarm') {
+      const pulse = 0.24 + Math.sin(eng.elapsed * 4.5) * 0.06;
+      const swGrad = ctx.createRadialGradient(
+        viewW / 2,
+        viewH / 2,
+        Math.min(viewW, viewH) * 0.3,
+        viewW / 2,
+        viewH / 2,
+        Math.max(viewW, viewH) * 0.72
+      );
+      swGrad.addColorStop(0, 'rgba(10, 8, 12, 0)');
+      swGrad.addColorStop(1, `rgba(14, 10, 20, ${pulse.toFixed(2)})`);
+      ctx.fillStyle = swGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+    } else if (ev.kind === 'arcane_storm') {
+      const glint = Math.max(0, Math.sin(eng.elapsed * 7.5)) > 0.94 ? 0.14 : 0.05;
+      const stGrad = ctx.createRadialGradient(
+        viewW / 2,
+        viewH / 2,
+        Math.min(viewW, viewH) * 0.32,
+        viewW / 2,
+        viewH / 2,
+        Math.max(viewW, viewH) * 0.72
+      );
+      stGrad.addColorStop(0, `rgba(110, 153, 171, ${(glint * 0.4).toFixed(2)})`);
+      stGrad.addColorStop(1, `rgba(54, 86, 108, ${(0.22 + glint).toFixed(2)})`);
+      ctx.fillStyle = stGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
+    ctx.restore();
   }
 
   if (p.weapons.aura) {
@@ -57,22 +109,31 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     const px = p.x - camX;
     const py = p.y - camY;
     ctx.save();
-    const auraGrad = ctx.createRadialGradient(px, py, r * 0.2, px, py, r);
+    const auraGrad = ctx.createRadialGradient(px, py, r * 0.28, px, py, r);
     auraGrad.addColorStop(0, 'rgba(0,0,0,0)');
-    auraGrad.addColorStop(1, aState.evolved ? 'rgba(244, 63, 94, 0.22)' : 'rgba(168, 85, 247, 0.18)');
+    auraGrad.addColorStop(1, aState.evolved ? 'rgba(176, 44, 58, 0.2)' : 'rgba(140, 106, 166, 0.16)');
     ctx.fillStyle = auraGrad;
     ctx.beginPath();
     ctx.arc(px, py, r, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(px, py);
-    ctx.rotate(eng.elapsed * 0.9);
-    ctx.setLineDash([10, 8]);
-    ctx.strokeStyle = aState.evolved ? 'rgba(251, 113, 133, 0.65)' : 'rgba(192, 132, 252, 0.52)';
-    ctx.lineWidth = aState.evolved ? 3 : 2;
+    ctx.strokeStyle = aState.evolved ? 'rgba(218, 92, 106, 0.55)' : 'rgba(172, 142, 196, 0.46)';
+    ctx.lineWidth = aState.evolved ? 2.2 : 1.6;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
+
+    ctx.rotate(eng.elapsed * 0.75);
+    ctx.strokeStyle = aState.evolved ? 'rgba(240, 182, 128, 0.65)' : 'rgba(210, 190, 224, 0.48)';
+    ctx.lineWidth = 1.4;
+    for (let k = 0; k < 8; k++) {
+      const a = (Math.PI * 2 * k) / 8;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (r - 6), Math.sin(a) * (r - 6));
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -133,20 +194,18 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     const px = p.x - camX;
     const py = p.y - camY + 6;
     const pct = Math.max(0, Math.min(1, ch.progress / ch.target));
-    const pulse = 1 + Math.sin(eng.elapsed * 5) * 0.05;
     ctx.save();
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(207, 163, 78, 0.16)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(px, py, 28 * pulse, 0, Math.PI * 2);
+    ctx.arc(px, py, 33, 0, Math.PI * 2);
     ctx.stroke();
 
     if (pct > 0) {
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 3.5;
-      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(230, 201, 135, 0.72)';
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.arc(px, py, 28 * pulse, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      ctx.arc(px, py, 33, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
       ctx.stroke();
     }
     ctx.restore();
@@ -156,23 +215,53 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       const tx = t.x - camX;
       const ty = t.y - camY;
       const progress = Math.max(0, Math.min(1, 1 - t.timeLeft / t.maxTime));
+      const imminent = progress >= 0.78;
+      const flash = imminent && Math.floor(eng.elapsed * 26) % 2 === 0;
       ctx.save();
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+
+      // Dark outer contrast ring so telegraphs read clearly on bright lava/ice floors
+      ctx.strokeStyle = 'rgba(10, 6, 6, 0.78)';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(tx, ty, t.radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Base danger zone fill
+      ctx.fillStyle = imminent ? 'rgba(184, 34, 48, 0.22)' : 'rgba(158, 31, 43, 0.14)';
       ctx.beginPath();
       ctx.arc(tx, ty, t.radius, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+      // Expanding detonation progress disc
+      ctx.fillStyle = flash ? 'rgba(245, 210, 145, 0.42)' : 'rgba(206, 46, 60, 0.34)';
       ctx.beginPath();
       ctx.arc(tx, ty, t.radius * progress, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 4]);
+      // Expanding inner shock ring edge
+      ctx.strokeStyle = flash ? '#f5e2b3' : 'rgba(240, 136, 146, 0.9)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(tx, ty, t.radius * progress, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Crisp outer danger rim
+      ctx.strokeStyle = flash ? '#f5e2b3' : '#d63e4d';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(tx, ty, t.radius, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Center impact reticle
+      ctx.strokeStyle = flash ? '#f5e2b3' : 'rgba(240, 160, 168, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(tx - 6, ty);
+      ctx.lineTo(tx + 6, ty);
+      ctx.moveTo(tx, ty - 6);
+      ctx.lineTo(tx, ty + 6);
+      ctx.stroke();
+
       ctx.restore();
     }
   }
@@ -381,30 +470,49 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.stroke();
     ctx.setLineDash([]);
 
+    const orbSp = getProjectileSprite(oState.evolved ? 'orb_evo' : 'orb_base', oState.evolved ? 30 : 24);
     for (let i = 0; i < count; i++) {
       const a = eng.orbAngle + (i * Math.PI * 2) / count;
       const ox = px + Math.cos(a) * radius;
       const oy = py + Math.sin(a) * radius;
       // Curved orbital wake behind each orb
-      ctx.strokeStyle = oState.evolved ? 'rgba(251, 191, 36, 0.55)' : 'rgba(192, 132, 252, 0.55)';
-      ctx.lineWidth = oState.evolved ? 6 : 4.5;
+      ctx.strokeStyle = oState.evolved ? 'rgba(251, 191, 36, 0.6)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = oState.evolved ? 6.5 : 4.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(px, py, radius, a - 0.55, a);
+      ctx.arc(px, py, radius, a - (oState.evolved ? 0.68 : 0.55), a);
       ctx.stroke();
 
-      ctx.fillStyle = oState.evolved ? 'rgba(251, 191, 36, 0.32)' : 'rgba(168, 85, 247, 0.32)';
+      ctx.fillStyle = oState.evolved ? 'rgba(251, 191, 36, 0.34)' : 'rgba(168, 85, 247, 0.32)';
       ctx.beginPath();
-      ctx.arc(ox, oy, oState.evolved ? 18 : 15, 0, Math.PI * 2);
+      ctx.arc(ox, oy, oState.evolved ? 19 : 15, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = oState.evolved ? '#f59e0b' : '#c084fc';
-      ctx.beginPath();
-      ctx.arc(ox, oy, oState.evolved ? 13 : 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
-      ctx.fill();
+
+      if (oState.evolved) {
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.8)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 16 + Math.sin(eng.elapsed * 9 + i) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (orbSp) {
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(ox, oy);
+        ctx.rotate(eng.elapsed * (oState.evolved ? 3.5 : 2.0) + i);
+        ctx.drawImage(orbSp, -orbSp.width / 2, -orbSp.height / 2);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = oState.evolved ? '#f59e0b' : '#c084fc';
+        ctx.beginPath();
+        ctx.arc(ox, oy, oState.evolved ? 13 : 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ox, oy, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
@@ -462,35 +570,36 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
 
   if (eng.bannerTimer > 0 && eng.bannerText && !(eng.activeChallenge && eng.bannerText.includes('MISSÃO:'))) {
-    const alpha = Math.min(1, eng.bannerTimer * 1.3);
+    const alpha = Math.min(1, eng.bannerTimer * 1.4);
     ctx.save();
     ctx.globalAlpha = alpha;
     const isMobile = viewW < 640;
-    ctx.font = isMobile ? '800 12px "Segoe UI", sans-serif' : '900 17px "Segoe UI", sans-serif';
+    ctx.font = isMobile ? '700 11.5px "Cinzel", Georgia, serif' : '700 15px "Cinzel", Georgia, serif';
     const textW = ctx.measureText(eng.bannerText).width;
-    const boxW = Math.min(viewW - 28, Math.max(isMobile ? 180 : 280, textW + (isMobile ? 28 : 56)));
-    const boxH = isMobile ? 32 : 40;
-    const bx = viewW / 2 - boxW / 2;
+    const boxW = Math.min(viewW - 28, Math.max(isMobile ? 190 : 290, textW + (isMobile ? 32 : 60)));
+    const boxH = isMobile ? 30 : 38;
+    const bx = Math.round(viewW / 2 - boxW / 2);
     const hasBoss = eng.enemies.some((e) => e.isBoss && e.hp > 0);
     const by = hasBoss ? (isMobile ? 148 : 146) : isMobile ? 112 : 92;
 
-    const bgGrad = ctx.createLinearGradient(bx, by, bx + boxW, by);
-    bgGrad.addColorStop(0, 'rgba(12, 10, 18, 0.1)');
-    bgGrad.addColorStop(0.18, 'rgba(20, 16, 30, 0.92)');
-    bgGrad.addColorStop(0.82, 'rgba(20, 16, 30, 0.92)');
-    bgGrad.addColorStop(1, 'rgba(12, 10, 18, 0.1)');
-    ctx.fillStyle = bgGrad;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, boxW, boxH, 8);
-    ctx.fill();
+    // Chiseled wrought-iron banner plate
+    ctx.fillStyle = 'rgba(18, 15, 14, 0.94)';
+    ctx.fillRect(bx, by, boxW, boxH);
+    ctx.strokeStyle = '#52473f';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(bx + 0.5, by + 0.5, boxW - 1, boxH - 1);
 
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    // Antique brass top/bottom accent edges & corner ticks
+    ctx.fillStyle = '#cfa34e';
+    ctx.fillRect(bx, by, 12, 2);
+    ctx.fillRect(bx + boxW - 12, by, 12, 2);
+    ctx.fillRect(bx, by + boxH - 2, 12, 2);
+    ctx.fillRect(bx + boxW - 12, by + boxH - 2, 12, 2);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#fef08a';
-    ctx.fillText(eng.bannerText, viewW / 2, by + (isMobile ? 20 : 25));
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e6c987';
+    ctx.fillText(eng.bannerText, viewW / 2, by + boxH / 2 + 1);
     ctx.restore();
   }
 

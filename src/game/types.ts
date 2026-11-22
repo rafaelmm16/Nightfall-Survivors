@@ -167,6 +167,7 @@ export interface HudSnapshot {
   worldDestroyed?: boolean;
   activeChallenge?: InGameChallenge | null;
   dashCooldown?: number;
+  dashMaxCooldown?: number;
   furyTimer?: number;
   freezeTimer?: number;
   revivalsLeft?: number;
@@ -387,6 +388,7 @@ export interface EngineState {
   player: Player | null;
   player2?: Player | null;
   coOpMode?: boolean;
+  isTouch?: boolean;
   dailyMutators?: string[];
   unlockedTalents?: TalentId[];
   merchant?: WanderingMerchant | null;

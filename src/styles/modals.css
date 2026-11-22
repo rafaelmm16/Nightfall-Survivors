@@ -1283,12 +1283,12 @@
   }
 
   .hud-challenge-card {
-    top: auto;
+    top: 108px;
     right: auto;
-    left: 10px;
-    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-    width: 160px;
-    padding: 6px 8px;
+    left: 8px;
+    bottom: auto;
+    width: 158px;
+    padding: 5px 8px;
   }
 
   .hud-challenge-tag {

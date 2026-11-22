@@ -83,6 +83,8 @@ export default function SurvivorGame() {
   } = useMetaProgress(setSelectedCharId);
   const [muted, setMuted] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
+  const isTouchRef = useRef(false);
+  isTouchRef.current = isTouch;
   const [upgradeChoices, setUpgradeChoices] = useState<UpgradeChoice[]>([]);
   const [chestReward, setChestReward] = useState<ChestReward | null>(null);
   const [merchantOffers, setMerchantOffers] = useState<MerchantOffer[]>([]);
@@ -164,6 +166,7 @@ export default function SurvivorGame() {
       worldDestroyed: eng.worldDestroyed,
       activeChallenge: eng.activeChallenge ? { ...eng.activeChallenge } : null,
       dashCooldown: p.dashCooldown,
+      dashMaxCooldown: p.dashCooldownDuration,
       furyTimer: p.furyBuffTimer,
       freezeTimer: eng.freezeTimer,
       revivalsLeft: Math.max(0, (p.passives.revival || 0) - p.revivalsUsed),
@@ -209,6 +212,7 @@ export default function SurvivorGame() {
       fresh.unlockedTalents = talents;
       fresh.dailyMutators = dailyCfg ? dailyCfg.mutators.map((m) => m.id) : [];
       fresh.coOpMode = coOpMode;
+      fresh.isTouch = isTouchRef.current;
       fresh.player = new Player(charDef, metaRef.current.permUpgrades);
       fresh.player.arcanas = [selectedArcana];
       fresh.player.expeditionBuffs = activeExpBuffs;
@@ -459,8 +463,8 @@ export default function SurvivorGame() {
   }, [clearInputs, syncHud]);
 
   const handleTriggerDash = useCallback(() => {
-    triggerDash(engRef.current);
-  }, []);
+    if (triggerDash(engRef.current)) syncHud(null);
+  }, [syncHud]);
 
   const collectChestModal = useCallback(() => {
     const eng = engRef.current;
@@ -554,12 +558,16 @@ export default function SurvivorGame() {
   }, [clearInputs, syncHud]);
 
   useEffect(() => {
-    setIsTouch(
+    const initialTouch =
       'ontouchstart' in window ||
-        navigator.maxTouchPoints > 0 ||
-        Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
-    );
-    const markTouch = () => setIsTouch(true);
+      navigator.maxTouchPoints > 0 ||
+      Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    setIsTouch(initialTouch);
+    engRef.current.isTouch = initialTouch;
+    const markTouch = () => {
+      setIsTouch(true);
+      engRef.current.isTouch = true;
+    };
     window.addEventListener('touchstart', markTouch, { passive: true, once: true });
 
     const canvas = canvasRef.current;

@@ -19,6 +19,7 @@ import { updateEngine } from '../engine';
 import { EnemySpatialGrid } from '../spatialGrid';
 import { getDefaultMeta, importSaveData } from '../storage';
 import { ENEMY_TYPES } from '../data';
+import { EVOLVED_WEAPON_SPRITES, PROJECTILE_SPRITES, WEAPON_SPRITES } from '../icons/weaponSprites';
 import { getAchievementValue } from '../types';
 
 describe('Survivor Game Core Logic', () => {
@@ -411,5 +412,44 @@ describe('Survivor Game Core Logic', () => {
     updateEclipseArena(eng, 0.016, { onClearInputs: () => {}, onGameOver: () => {} });
     updateEclipseArena(eng, 0.016, { onClearInputs: () => {}, onGameOver: () => {} });
     expect(pil.hp).toBe(startHp - 25);
+  });
+
+  it('defines valid 16x16 pixel sprites for all base weapons, evolutions, and dedicated projectiles', () => {
+    const validateSprite = (name: string, sp: { w: number; h: number; palette: Record<string, string>; rows: string[] }) => {
+      expect(sp, `missing sprite ${name}`).toBeDefined();
+      expect(sp.rows.length, `${name} row count`).toBe(sp.h);
+      for (let r = 0; r < sp.rows.length; r++) {
+        expect(sp.rows[r].length, `${name} row ${r} length`).toBe(sp.w);
+        for (const ch of sp.rows[r]) {
+          if (ch !== '.') {
+            expect(sp.palette[ch], `${name} row ${r} unknown pixel '${ch}'`).toBeDefined();
+          }
+        }
+      }
+    };
+
+    for (const def of Object.values(WEAPONS)) {
+      validateSprite(`base:${def.id}`, WEAPON_SPRITES[def.id]);
+      if (!def.fusionOnly) {
+        validateSprite(`evo:${def.id}`, EVOLVED_WEAPON_SPRITES[def.id]);
+      }
+    }
+
+    for (const [key, sp] of Object.entries(PROJECTILE_SPRITES)) {
+      validateSprite(`proj:${key}`, sp);
+    }
+
+    // Verify evolved flag propagates onto fired projectiles
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const player = new Player(CHARACTERS[0], {});
+    player.weapons = {
+      crossbow: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      spear: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+    };
+    eng.player = player;
+    eng.enemies.push(new Enemy(ENEMY_TYPES.bat, 120, 0, 1, 1, 1));
+    updateWeapons(eng, 0.016, () => {}, () => {}, 1280, 720);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'crossbow' && pr.evolved)).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'spear' && pr.evolved)).toBe(true);
   });
 });

@@ -483,8 +483,10 @@ export function MainMenu({
                   <div className="mm-weapon-evo-hint">
                     <GameIcon kind="passive" id={startWeapon.evolution.passive} size={13} />
                     <span>
-                      Nv 8 + <strong>{evoPassive.name}</strong> → {startWeapon.evolution.name}
+                      Nv 8 + <strong>{evoPassive.name}</strong> →
                     </span>
+                    <GameIcon kind="weapon" id={startWeapon.id} evolved size={15} />
+                    <span>{startWeapon.evolution.name}</span>
                   </div>
                 </div>
               </div>

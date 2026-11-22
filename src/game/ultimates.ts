@@ -68,6 +68,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           color: "#c084fc",
           weaponId: "wand",
           homing: true,
+          evolved: true,
         }),
       );
     }
@@ -102,6 +103,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           color: "#22d3ee",
           weaponId: "dagger",
           angle: a,
+          evolved: true,
         }),
       );
     }
@@ -128,7 +130,7 @@ export function triggerUltimate(eng: EngineState): boolean {
       .sort((a, b) => b.hp - a.hp)
       .slice(0, 5);
     for (const e of strongest) {
-      eng.visualEffects.push({ kind: "lightning", x: e.x, y: e.y, radius: 85, life: 0.3, maxLife: 0.3 });
+      eng.visualEffects.push({ kind: "lightning", x: e.x, y: e.y, radius: 85, evolved: true, life: 0.3, maxLife: 0.3 });
       damageRadius(e.x, e.y, 90, Math.round(baseDmg * 0.85), 140);
     }
   } else if (charId === "selene") {
@@ -151,6 +153,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           color: "#7dd3fc",
           weaponId: "frost",
           aoeRadius: 60,
+          evolved: true,
         }),
       );
     }
@@ -181,6 +184,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           spin: 18,
           color: "#e879f9",
           weaponId: "scythe",
+          evolved: true,
         }),
       );
     }
@@ -231,6 +235,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           weaponId: "mirror_blade",
           homing: true,
           bounce: true,
+          evolved: true,
         }),
       );
     }

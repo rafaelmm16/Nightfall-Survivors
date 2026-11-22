@@ -18,87 +18,123 @@ export function renderVisualEffects(
       const tipY = sy - 4;
       ctx.globalAlpha = alpha;
 
-      // Wide shadow arc glow
-      ctx.strokeStyle = fx.evolved ? 'rgba(192, 38, 211, 0.42)' : 'rgba(147, 51, 234, 0.38)';
-      ctx.lineWidth = (fx.evolved ? 26 : 18) * alpha;
+      // Wide arc glow (crimson-blood for Lâmina Sanguinária, shadow-violet for base whip)
+      ctx.strokeStyle = fx.evolved ? 'rgba(225, 29, 72, 0.48)' : 'rgba(147, 51, 234, 0.38)';
+      ctx.lineWidth = (fx.evolved ? 28 : 18) * alpha;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.bezierCurveTo(
         sx + dir * range * 0.32,
-        sy - 42,
+        sy - (fx.evolved ? 48 : 42),
         sx + dir * range * 0.68,
-        sy + 26,
+        sy + (fx.evolved ? 30 : 26),
         tipX,
         tipY
       );
       ctx.stroke();
 
-      // Main purple whip cord
-      ctx.strokeStyle = fx.evolved ? '#e879f9' : '#a855f7';
-      ctx.lineWidth = (fx.evolved ? 8 : 6) * alpha;
+      // Main lash cord
+      ctx.strokeStyle = fx.evolved ? '#f43f5e' : '#a855f7';
+      ctx.lineWidth = (fx.evolved ? 9 : 6) * alpha;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.bezierCurveTo(
         sx + dir * range * 0.32,
-        sy - 42,
+        sy - (fx.evolved ? 48 : 42),
         sx + dir * range * 0.68,
-        sy + 26,
+        sy + (fx.evolved ? 30 : 26),
         tipX,
         tipY
       );
       ctx.stroke();
 
-      // Bright core highlight along the whip
-      ctx.strokeStyle = fx.evolved ? '#fdf4ff' : '#e9d5ff';
-      ctx.lineWidth = (fx.evolved ? 3 : 2.2) * alpha;
+      // Bright razor core highlight along the whip
+      ctx.strokeStyle = fx.evolved ? '#ffe4e6' : '#e9d5ff';
+      ctx.lineWidth = (fx.evolved ? 3.2 : 2.2) * alpha;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.bezierCurveTo(
         sx + dir * range * 0.32,
-        sy - 42,
+        sy - (fx.evolved ? 48 : 42),
         sx + dir * range * 0.68,
-        sy + 26,
+        sy + (fx.evolved ? 30 : 26),
         tipX,
         tipY
       );
       ctx.stroke();
+
+      // Secondary gilded slash wave on evolved Lâmina Sanguinária
+      if (fx.evolved) {
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+        ctx.lineWidth = 2.2 * alpha;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy + 6);
+        ctx.bezierCurveTo(
+          sx + dir * range * 0.35,
+          sy + 26,
+          sx + dir * range * 0.72,
+          sy - 24,
+          tipX,
+          tipY + 4
+        );
+        ctx.stroke();
+      }
 
       // Whip crack spark at tip
-      ctx.fillStyle = '#f3e8ff';
+      ctx.fillStyle = fx.evolved ? '#fef08a' : '#f3e8ff';
       ctx.beginPath();
-      ctx.arc(tipX, tipY, (fx.evolved ? 7 : 5) * alpha, 0, Math.PI * 2);
+      ctx.arc(tipX, tipY, (fx.evolved ? 8 : 5) * alpha, 0, Math.PI * 2);
       ctx.fill();
     } else if (fx.kind === 'lightning') {
       const sx = fx.x - camX;
       const sy = fx.y - camY;
       const rad = fx.radius ?? 46;
       ctx.globalAlpha = alpha;
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.4)';
-      ctx.lineWidth = 10;
+      ctx.strokeStyle = fx.evolved ? 'rgba(56, 189, 248, 0.5)' : 'rgba(253, 224, 71, 0.42)';
+      ctx.lineWidth = fx.evolved ? 14 : 10;
       ctx.beginPath();
-      ctx.moveTo(sx + (Math.random() - 0.5) * 18, sy - 280);
-      ctx.lineTo(sx - 16, sy - 160);
-      ctx.lineTo(sx + 14, sy - 85);
-      ctx.lineTo(sx - 6, sy - 35);
+      ctx.moveTo(sx + (Math.random() - 0.5) * 18, sy - 290);
+      ctx.lineTo(sx - 18, sy - 165);
+      ctx.lineTo(sx + 15, sy - 85);
+      ctx.lineTo(sx - 7, sy - 35);
       ctx.lineTo(sx, sy);
       ctx.stroke();
 
-      ctx.strokeStyle = '#fef9c3';
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = fx.evolved ? '#ffffff' : '#fef9c3';
+      ctx.lineWidth = fx.evolved ? 4.5 : 3.5;
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+      if (fx.evolved) {
+        // Forked secondary storm branch for Trovão Celestial
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(sx + 15, sy - 85);
+        ctx.lineTo(sx + 34, sy - 42);
+        ctx.lineTo(sx + 22, sy - 8);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = fx.evolved ? 'rgba(125, 211, 252, 0.28)' : 'rgba(250, 204, 21, 0.25)';
       ctx.beginPath();
       ctx.arc(sx, sy, rad * (1.15 - alpha * 0.25), 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = fx.evolved ? '#fde047' : '#fde047';
+      ctx.lineWidth = fx.evolved ? 2.8 : 2;
       ctx.stroke();
+
+      if (fx.evolved) {
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad * 0.65 * (1.15 - alpha * 0.2), 0, Math.PI * 2);
+        ctx.stroke();
+      }
     } else if (fx.kind === 'aura') {
-      ctx.globalAlpha = alpha * 0.55;
-      ctx.strokeStyle = '#d8b4fe';
-      ctx.lineWidth = 3;
+      ctx.globalAlpha = alpha * (fx.evolved ? 0.68 : 0.55);
+      ctx.strokeStyle = fx.evolved ? '#fb7185' : '#d8b4fe';
+      ctx.lineWidth = fx.evolved ? 3.8 : 3;
       ctx.beginPath();
       ctx.arc(fx.x - camX, fx.y - camY, (fx.radius ?? 74) * (1.05 - alpha * 0.18), 0, Math.PI * 2);
       ctx.stroke();

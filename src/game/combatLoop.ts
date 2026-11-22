@@ -280,7 +280,7 @@ export function updateEnemies(
         e.enraged = true;
         e.speed *= 1.22;
         e.attackCooldown = Math.min(e.attackCooldown, 1.2);
-        eng.bannerText = `🔥 ${e.type.name} ENTROU EM FÚRIA!`;
+        eng.bannerText = `${e.type.name.toUpperCase()} ENTROU EM FÚRIA`;
         eng.bannerTimer = 2.6;
         eng.screenFlash = { color: "#ef4444", alpha: 0.24 };
       }
