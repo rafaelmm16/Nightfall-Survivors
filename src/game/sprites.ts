@@ -1,5 +1,7 @@
 import { CharacterDef, EnemyTypeDef, WeaponId } from './data';
 import {
+  CHARACTER_ANIM_SPRITES,
+  CharacterAnimFrame,
   CHARACTER_SPRITES,
   drawPixelSpriteToCanvas,
   ENEMY_SPRITES,
@@ -26,19 +28,24 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   return [c, ctx];
 }
 
-export function getPlayerSprite(charDef: CharacterDef): HTMLCanvasElement | null {
+export function getPlayerSprite(
+  charDef: CharacterDef,
+  frame: CharacterAnimFrame = 'idle'
+): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
-  const cached = playerSpriteCache.get(charDef.id);
+  const key = `${charDef.id}_${frame}`;
+  const cached = playerSpriteCache.get(key);
   if (cached) return cached;
 
-  const size = 52;
+  const size = 54;
   const [c, ctx] = makeCanvas(size, size);
   if (!ctx) return null;
 
-  const sprite = CHARACTER_SPRITES[charDef.id] || CHARACTER_SPRITES.alaric;
+  const set = CHARACTER_ANIM_SPRITES[charDef.id] || CHARACTER_ANIM_SPRITES.alaric;
+  const sprite = set?.[frame] || CHARACTER_SPRITES[charDef.id] || CHARACTER_SPRITES.alaric;
   drawPixelSpriteToCanvas(ctx, sprite, size, 2);
 
-  playerSpriteCache.set(charDef.id, c);
+  playerSpriteCache.set(key, c);
   return c;
 }
 

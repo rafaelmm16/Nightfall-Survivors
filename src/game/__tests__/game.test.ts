@@ -20,6 +20,7 @@ import { updateEngine } from '../engine';
 import { EnemySpatialGrid } from '../spatialGrid';
 import { getDefaultMeta, importSaveData } from '../storage';
 import { ENEMY_TYPES } from '../data';
+import { CHARACTER_ANIM_SPRITES, CHARACTER_SPRITES } from '../icons/characterSprites';
 import { EVOLVED_WEAPON_SPRITES, PROJECTILE_SPRITES, WEAPON_SPRITES } from '../icons/weaponSprites';
 import { getAchievementValue } from '../types';
 
@@ -483,5 +484,28 @@ describe('Survivor Game Core Logic', () => {
     expect(player.baseAreaMult).toBeCloseTo(baseArea * 1.15);
     expect(player.baseGoldMult).toBeCloseTo(baseGold * 1.2);
     expect(player.baseParryChance).toBeGreaterThanOrEqual(0.1);
+  });
+
+  it('defines valid 16x16 multi-frame animation sprites (idle, idle2, walk1, walk2) for every character', () => {
+    for (const c of CHARACTERS) {
+      const set = CHARACTER_ANIM_SPRITES[c.id];
+      expect(set, `missing anim set for ${c.id}`).toBeDefined();
+      expect(CHARACTER_SPRITES[c.id], `missing base sprite for ${c.id}`).toBe(set.idle);
+      for (const frameName of ['idle', 'idle2', 'walk1', 'walk2'] as const) {
+        const sp = set[frameName];
+        expect(sp.rows.length, `${c.id}:${frameName} row count`).toBe(sp.h);
+        for (let r = 0; r < sp.rows.length; r++) {
+          expect(sp.rows[r].length, `${c.id}:${frameName} row ${r} len`).toBe(sp.w);
+          for (const ch of sp.rows[r]) {
+            if (ch !== '.') {
+              expect(sp.palette[ch], `${c.id}:${frameName} row ${r} unknown pixel '${ch}'`).toBeDefined();
+            }
+          }
+        }
+      }
+      // Ensure walk stride frames actually differ from idle
+      expect(set.walk1.rows.join('')).not.toBe(set.idle.rows.join(''));
+      expect(set.walk2.rows.join('')).not.toBe(set.walk1.rows.join(''));
+    }
   });
 });

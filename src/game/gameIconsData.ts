@@ -1,11 +1,12 @@
-import { CHARACTER_SPRITES } from './icons/characterSprites';
+import { CHARACTER_ANIM_SPRITES, CharacterAnimFrame, CHARACTER_SPRITES } from './icons/characterSprites';
 import { drawPixelSpriteToCanvas, PixelSpriteDef, pixelSpriteToSvgBody } from './icons/core';
 import { ENEMY_SPRITES } from './icons/enemySprites';
 import { PASSIVE_SPRITES, PICKUP_SPRITES, UPGRADE_SPRITES } from './icons/itemSprites';
 import { EVOLVED_WEAPON_SPRITES, PROJECTILE_SPRITES, WEAPON_SPRITES } from './icons/weaponSprites';
 
-export type { PixelSpriteDef };
+export type { CharacterAnimFrame, PixelSpriteDef };
 export {
+  CHARACTER_ANIM_SPRITES,
   CHARACTER_SPRITES,
   drawPixelSpriteToCanvas,
   ENEMY_SPRITES,

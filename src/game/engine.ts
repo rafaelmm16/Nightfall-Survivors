@@ -257,14 +257,17 @@ export function updateEngine(
     if (eng.keys["ArrowLeft"]) p2x -= 1;
     if (eng.keys["ArrowRight"]) p2x += 1;
     const p2mag = Math.hypot(p2x, p2y);
+    p2.isMoving = p2mag > 0.01;
+    p2.moveBlend += ((p2.isMoving ? 1 : 0) - p2.moveBlend) * Math.min(1, dt * 13);
     if (p2mag > 0.01) {
       p2x /= p2mag;
       p2y /= p2mag;
       p2.facingX = p2x;
       p2.facingY = p2y;
+      if (Math.abs(p2x) > 0.08) p2.facingSign = p2x >= 0 ? 1 : -1;
       p2.x += p2x * p2.speed * dt;
       p2.y += p2y * p2.speed * dt;
-      p2.walkAnim += dt;
+      p2.walkAnim += dt * (p2.speed / 185);
     }
     // Keep P2 tethered within visible camera bounds around P1
     const maxDx = Math.max(220, viewW * 0.44);
@@ -323,6 +326,7 @@ export function updateEngine(
     my /= mag;
     p.facingX = mx;
     p.facingY = my;
+    if (Math.abs(mx) > 0.08) p.facingSign = mx >= 0 ? 1 : -1;
   }
 
   if (eng.keys["Space"] || eng.keys["ShiftLeft"] || eng.keys["ShiftRight"]) {
@@ -338,20 +342,41 @@ export function updateEngine(
   if (p.grazeCooldown > 0) p.grazeCooldown = Math.max(0, p.grazeCooldown - dt);
   if (p.furyBuffTimer > 0) p.furyBuffTimer = Math.max(0, p.furyBuffTimer - dt);
 
+  const movingNow = p.dashTimer > 0 || mag > 0.01;
+  p.isMoving = movingNow;
+  p.moveBlend += ((movingNow ? 1 : 0) - p.moveBlend) * Math.min(1, dt * 13);
+
   if (p.dashTimer > 0) {
     p.dashTimer = Math.max(0, p.dashTimer - dt);
     const hyperSpd = eng.mode === "hyper" ? 1.35 : 1;
+    if (Math.abs(p.dashDirX) > 0.08) p.facingSign = p.dashDirX >= 0 ? 1 : -1;
     p.x += p.dashDirX * p.speed * hyperSpd * 2.85 * p.dashPowerMult * dt;
     p.y += p.dashDirY * p.speed * hyperSpd * 2.85 * p.dashPowerMult * dt;
-    p.walkAnim += dt * 2;
+    p.walkAnim += dt * 2.2;
     if (eng.particles.length < 130) {
       spawnParticles(eng, p.x, p.y, "#7dd3fc", 1, 50);
     }
   } else if (mag > 0.01) {
     const hyperSpd = eng.mode === "hyper" ? 1.35 : 1;
+    const speedRatio = Math.max(0.85, Math.min(1.65, (p.speed * hyperSpd) / 185));
     p.x += mx * p.speed * hyperSpd * dt;
     p.y += my * p.speed * hyperSpd * dt;
-    p.walkAnim += dt;
+    p.walkAnim += dt * speedRatio;
+    p.stepDustTimer -= dt * speedRatio;
+    if (p.stepDustTimer <= 0) {
+      p.stepDustTimer = 0.24;
+      if (!eng.settings?.reducedParticles && eng.particles.length < 140) {
+        const dustColor =
+          eng.mapId === "glacier"
+            ? "#bae6fd"
+            : eng.mapId === "volcano"
+              ? "#fb923c"
+              : eng.mapId === "swamp"
+                ? "#86efac"
+                : "#a8a29e";
+        spawnParticles(eng, p.x - mx * 6, p.y + 15, dustColor, 2, 28);
+      }
+    }
     const trailId = eng.settings?.trailSkin;
     if (trailId && trailId !== "none" && eng.particles.length < 180 && Math.random() < dt * 18) {
       const trailDef = TRAIL_SKINS.find((t) => t.id === trailId);
@@ -359,6 +384,8 @@ export function updateEngine(
         spawnParticles(eng, p.x, p.y + 12, trailDef.color, 1, 35);
       }
     }
+  } else {
+    p.stepDustTimer = 0.08;
   }
 
   // Interactive shrines & Wandering Merchant

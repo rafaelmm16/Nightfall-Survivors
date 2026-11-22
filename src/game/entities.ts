@@ -42,6 +42,10 @@ export class Player {
 
   public invulnTimer = 0;
   public walkAnim = 0;
+  public isMoving = false;
+  public moveBlend = 0;
+  public facingSign = 1;
+  public stepDustTimer = 0;
   public dashTimer = 0;
   public dashCooldown = 0;
   public dashDirX = 1;
@@ -244,15 +248,65 @@ export class Player {
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, time: number): void {
     const sx = this.x - camX;
     const sy = this.y - camY;
-    const bob = Math.sin(this.walkAnim * 12) * 2.2;
+    const isDashing = this.dashTimer > 0;
+    const blend = isDashing ? 1 : this.moveBlend;
+
+    // 4-step natural pixel stride cycle: walk1 (push-off R) -> idle (contact) -> walk2 (push-off L) -> idle (contact)
+    const cyclePhase = this.walkAnim * 9.5;
+    const stepIndex = Math.floor(cyclePhase) % 4;
+    const frame: 'idle' | 'idle2' | 'walk1' | 'walk2' = isDashing
+      ? 'walk1'
+      : blend > 0.14
+        ? stepIndex === 0
+          ? 'walk1'
+          : stepIndex === 2
+            ? 'walk2'
+            : 'idle'
+        : Math.floor(time * 2.2) % 2 === 0
+          ? 'idle'
+          : 'idle2';
+
+    // Springy footstep arc (peaks during stride frames, lands softly on contact)
+    const strideWave = Math.abs(Math.sin(cyclePhase * (Math.PI * 0.5)));
+    const lift = isDashing ? 3.2 : strideWave * 3.0 * blend;
+    const idleBreathScaleY = blend <= 0.14 ? 1 + Math.sin(time * 4.2) * 0.018 : 1;
+
+    // Squash on foot plant, gentle vertical stretch at top of stride, horizontal stretch on dash
+    const scaleX = isDashing
+      ? 1.13
+      : 1 + (0.045 - strideWave * 0.075) * blend;
+    const scaleY = isDashing
+      ? 0.9
+      : idleBreathScaleY + (strideWave * 0.065 - 0.04) * blend;
+
+    // Forward lean in movement direction + gentle hip-stride counter-rock
+    const sway = Math.sin(cyclePhase * (Math.PI * 0.5)) * 0.055 * blend;
+    const lean = (isDashing ? 0.2 : 0.085 * blend) + sway;
 
     ctx.save();
     ctx.translate(sx, sy);
 
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    // Responsive ground contact shadow (shrinks & softens slightly when feet lift off ground)
+    const shadowRx = Math.max(10, 15.5 - lift * 0.65);
+    const shadowRy = Math.max(4.5, 6.8 - lift * 0.28);
+    ctx.fillStyle = `rgba(0, 0, 0, ${(0.46 - lift * 0.03).toFixed(2)})`;
     ctx.beginPath();
-    ctx.ellipse(0, 16, 15, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 17, shadowRx, shadowRy, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Subtle brass facing chevron on the ground ring
+    const aimAngle = Math.atan2(this.facingY, this.facingX);
+    ctx.save();
+    ctx.rotate(aimAngle);
+    ctx.fillStyle = 'rgba(230, 201, 135, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(24, 0);
+    ctx.lineTo(18.5, -3.5);
+    ctx.lineTo(20, 0);
+    ctx.lineTo(18.5, 3.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
 
     // Fury golden aura when buff is active
     if (this.furyBuffTimer > 0) {
@@ -267,16 +321,19 @@ export class Player {
       ctx.fill();
     }
 
-    const sprite = getPlayerSprite(this.charDef);
+    const sprite = getPlayerSprite(this.charDef, frame);
+    const flipX = this.facingSign >= 0 ? 1 : -1;
+
     // Dash ghost afterimages
-    if (this.dashTimer > 0 && sprite) {
+    if (isDashing && sprite) {
       for (let g = 2; g >= 1; g--) {
         ctx.save();
-        ctx.globalAlpha = g === 1 ? 0.38 : 0.2;
+        ctx.globalAlpha = g === 1 ? 0.36 : 0.18;
         ctx.imageSmoothingEnabled = false;
-        ctx.translate(-this.dashDirX * g * 13, -this.dashDirY * g * 13 + bob);
-        ctx.scale(this.facingX >= 0 ? 1 : -1, 1);
-        ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+        ctx.translate(-this.dashDirX * g * 13, 18 - lift - this.dashDirY * g * 13);
+        ctx.scale(flipX * scaleX, scaleY);
+        ctx.rotate(lean);
+        ctx.drawImage(sprite, -sprite.width / 2, -sprite.height + 4);
         ctx.restore();
       }
     }
@@ -285,19 +342,16 @@ export class Player {
       ctx.globalAlpha = 0.45;
     }
 
+    // Pivot transforms from the feet (y = 18) so boots stay planted while torso leans & bounces
     if (sprite) {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      ctx.translate(0, bob);
-      ctx.scale(this.facingX >= 0 ? 1 : -1, 1);
-      ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+      ctx.translate(0, 18 - lift);
+      ctx.scale(flipX * scaleX, scaleY);
+      ctx.rotate(lean);
+      ctx.drawImage(sprite, -sprite.width / 2, -sprite.height + 4);
       ctx.restore();
     }
-
-    ctx.fillStyle = 'rgba(253, 230, 138, 0.85)';
-    ctx.beginPath();
-    ctx.arc(this.facingX * 20, this.facingY * 20 + bob, 3, 0, Math.PI * 2);
-    ctx.fill();
 
     ctx.restore();
 
