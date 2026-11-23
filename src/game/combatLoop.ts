@@ -218,6 +218,12 @@ export function updateEnemies(
     const dx = p.x - e.x;
     const dy = p.y - e.y;
     const dist = Math.hypot(dx, dy) || 1;
+    // Despawn far-away non-boss enemies so running in one direction never soft-locks spawning
+    if (!e.isBoss && !e.isMiniBoss && dist > 1500) {
+      e.hp = 0;
+      e.dead = true;
+      continue;
+    }
     if (Math.abs(dx) > 1) e.facingX = dx >= 0 ? 1 : -1;
 
     const isFrozen = (eng.freezeTimer ?? 0) > 0;
@@ -276,7 +282,7 @@ export function updateEnemies(
     });
 
     if (!isFrozen && (e.isBoss || e.isMiniBoss)) {
-      if (e.isBoss && !e.enraged && e.hp <= e.maxHp * 0.4) {
+      if (e.isBoss && e.type.id !== "boss_eclipse" && !e.enraged && e.hp <= e.maxHp * 0.4) {
         e.enraged = true;
         e.speed *= 1.22;
         e.attackCooldown = Math.min(e.attackCooldown, 1.2);

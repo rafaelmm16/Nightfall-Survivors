@@ -3,14 +3,17 @@ import { FloatingText } from './entities';
 import { spawnParticles } from './spawner';
 import { EngineState, MerchantOffer, MerchantOfferId } from './types';
 
-function buildMerchantOffers(): MerchantOffer[] {
-  return [
+function buildMerchantOffers(eng: EngineState): MerchantOffer[] {
+  const relics = eng.relics ?? [];
+  const noHeal = (eng.curses ?? []).includes('no_heal');
+  const offers: MerchantOffer[] = [
     {
       id: 'explosive_crits',
       name: 'Relíquia: Crítico Explosivo',
       icon: '💥',
       cost: 65,
       description: 'Seus golpes críticos detonam em área (65px) durante toda esta partida.',
+      bought: relics.includes('explosive_crits'),
     },
     {
       id: 'cosmic_magnet',
@@ -38,9 +41,12 @@ function buildMerchantOffers(): MerchantOffer[] {
       name: 'Elixir Supremo',
       icon: '🧪',
       cost: 35,
-      description: 'Restaura 100% da Vida e concede Escudo Temporário completo.',
+      description: noHeal
+        ? 'Maldição Sem Misericórdia ativa: concede apenas Escudo Temporário completo.'
+        : 'Restaura 100% da Vida e concede Escudo Temporário completo.',
     },
   ];
+  return offers;
 }
 
 export function updateWanderingMerchant(
@@ -62,7 +68,7 @@ export function updateWanderingMerchant(
         radius: 34,
         life: 48,
         maxLife: 48,
-        offers: buildMerchantOffers(),
+        offers: buildMerchantOffers(eng),
       };
       eng.bannerText = 'MERCADOR ERRANTE APARECEU NO MAPA';
       eng.bannerTimer = 3.0;
@@ -120,10 +126,20 @@ export function purchaseMerchantOffer(
     p.baseDamageMult *= 1.35;
     eng.floatingTexts.push(new FloatingText(p.x, p.y - 30, '🩸 PACTO: +35% DANO!', '#f43f5e', 16));
   } else if (offerId === 'supreme_elixir') {
+    const maxShield = Math.round(p.maxHp * 0.4);
     if (!(eng.curses ?? []).includes('no_heal')) {
-      p.healWithShield(p.maxHp + Math.round(p.maxHp * 0.4));
+      p.hp = p.maxHp;
     }
-    eng.floatingTexts.push(new FloatingText(p.x, p.y - 30, '🧪 VIDA & ESCUDO CHEIOS!', '#4ade80', 16));
+    p.shield = Math.max(p.shield, maxShield);
+    eng.floatingTexts.push(
+      new FloatingText(
+        p.x,
+        p.y - 30,
+        (eng.curses ?? []).includes('no_heal') ? '🛡️ ESCUDO CHEIO!' : '🧪 VIDA & ESCUDO CHEIOS!',
+        '#4ade80',
+        16,
+      ),
+    );
   } else if (offerId === 'guaranteed_chest') {
     return { bought: true, triggerChest: true };
   }

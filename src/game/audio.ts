@@ -49,7 +49,7 @@ export class SoundEngine {
 
   init(): void {
     if (typeof window === 'undefined') return;
-    if (!this.ctx) {
+    if (!this.ctx || this.ctx.state === 'closed') {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -59,6 +59,9 @@ export class SoundEngine {
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
+    }
+    if (this.zzfxMod?.ZZFX?.audioContext?.state === 'suspended') {
+      this.zzfxMod.ZZFX.audioContext.resume().catch(() => {});
     }
     if (!this.zzfxMod) {
       import('zzfx')
@@ -74,8 +77,11 @@ export class SoundEngine {
     if (!this.zzfxMod) return;
     try {
       const { ZZFX } = this.zzfxMod;
-      if (ZZFX.audioContext && ZZFX.audioContext.state === 'suspended') {
-        ZZFX.audioContext.resume().catch(() => {});
+      if (ZZFX.audioContext && ZZFX.audioContext.state !== 'running') {
+        if (ZZFX.audioContext.state === 'suspended') {
+          ZZFX.audioContext.resume().catch(() => {});
+        }
+        return;
       }
       const samples = ZZFX.buildSamples(...params);
       ZZFX.playSamples([samples], this.sfxVolume);
@@ -157,7 +163,7 @@ export class SoundEngine {
     volume?: number;
     delay?: number;
   }): void {
-    if (this.muted || !this.ctx) return;
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     const {
       freq = 440,
       endFreq = null,
@@ -166,21 +172,23 @@ export class SoundEngine {
       volume = 0.1,
       delay = 0,
     } = opts;
-    if (volume <= 0.0005) return;
-    const now = this.ctx.currentTime + delay;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (endFreq !== null) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-    }
-    gain.gain.setValueAtTime(volume, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.01);
+    if (volume <= 0.002) return;
+    try {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, freq), now);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      }
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    } catch {}
   }
 
   playTone(opts: {

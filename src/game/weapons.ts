@@ -1,7 +1,27 @@
 import { gameAudio } from './audio';
 import { getWeaponStats, WEAPONS, WeaponId } from './data';
 import { Enemy, Projectile } from './entities';
+import { damageEclipsePillarsInRadius } from './finalBoss';
 import { EngineState } from './types';
+
+const TARGET_REQUIRED_WEAPONS = new Set<WeaponId>([
+  'wand',
+  'fireball',
+  'lightning',
+  'scythe',
+  'frost',
+  'poison',
+  'meteor',
+  'crossbow',
+  'totem',
+  'thermo_orb',
+  'soul_chain',
+  'mirror_blade',
+  'eclipse_nova',
+  'soul_vortex',
+  'blood_lance',
+  'celestial_lance',
+]);
 
 export type DamageEnemyFn = (
   enemy: Enemy,
@@ -32,9 +52,10 @@ export function updateWeapons(
   if (!p) return;
   const maxTargetX = Math.min(440, viewW * 0.5 + 16);
   const maxTargetY = Math.min(380, viewH * 0.5 + 16);
-  const visibleEnemies = eng.enemies.filter(
-    (e) => e.hp > 0 && Math.abs(e.x - p.x) <= maxTargetX && Math.abs(e.y - p.y) <= maxTargetY
-  );
+  const getVisibleEnemies = () =>
+    eng.enemies.filter(
+      (e) => e.hp > 0 && Math.abs(e.x - p.x) <= maxTargetX && Math.abs(e.y - p.y) <= maxTargetY
+    );
   const rageLvl = p.passives.rage_charm || 0;
   const comboBonus = rageLvl > 0 ? Math.min(0.45, (eng.comboCount ?? 0) * 0.002 * rageLvl) : 0;
   const hyperCd = eng.mode === 'hyper' ? 0.8 : 1;
@@ -62,6 +83,7 @@ export function updateWeapons(
         const a = eng.orbAngle + (i * Math.PI * 2) / count;
         const ox = p.x + Math.cos(a) * radius;
         const oy = p.y + Math.sin(a) * radius;
+        damageEclipsePillarsInRadius(eng, ox, oy, 14, Math.max(1, Math.round(stats.damage * p.damageMult * dt * 3.5)));
         for (const e of eng.enemies) {
           if (e.hp <= 0 || e.orbHitCooldown > 0) continue;
           const dx = e.x - ox;
@@ -82,6 +104,7 @@ export function updateWeapons(
       if (wState.timer <= 0) {
         wState.timer = (stats.interval ?? 0.5) * cdMult;
         const radius = (stats.radius ?? 74) * p.areaMult;
+        damageEclipsePillarsInRadius(eng, p.x, p.y, radius, Math.max(1, Math.round(stats.damage * p.damageMult)));
         eng.visualEffects.push({
           kind: 'aura',
           x: p.x,
@@ -92,6 +115,7 @@ export function updateWeapons(
           maxLife: 0.22,
         });
         const r2 = radius * radius;
+        const auraKnock = wState.evolved ? 95 : wState.level >= 6 ? 75 : 45;
         for (const e of eng.enemies) {
           if (e.hp <= 0) continue;
           const dx = e.x - p.x;
@@ -99,7 +123,7 @@ export function updateWeapons(
           if (dx * dx + dy * dy <= r2) {
             e.slowTimer = 0.4;
             const len = Math.hypot(dx, dy) || 1;
-            damageEnemy(e, stats.damage, 'aura', dx / len, dy / len, 45);
+            damageEnemy(e, stats.damage, 'aura', dx / len, dy / len, auraKnock);
           }
         }
       }
@@ -108,6 +132,11 @@ export function updateWeapons(
 
     wState.timer -= dt;
     if (wState.timer > 0) continue;
+    const visibleEnemies = getVisibleEnemies();
+    if (TARGET_REQUIRED_WEAPONS.has(id) && visibleEnemies.length === 0) {
+      wState.timer = 0;
+      continue;
+    }
     wState.timer = (stats.cooldown ?? 1.0) * cdMult;
 
     if (id === 'whip') {
@@ -117,6 +146,7 @@ export function updateWeapons(
       const range = (stats.range ?? 135) * p.areaMult;
       let healed = false;
       for (const d of dirs) {
+        damageEclipsePillarsInRadius(eng, p.x + d * (range * 0.5), p.y, range * 0.55, Math.max(1, Math.round(stats.damage * p.damageMult)));
         eng.visualEffects.push({
           kind: 'whip',
           x: p.x,
@@ -322,6 +352,7 @@ export function updateWeapons(
         }
         eng.screenShake = Math.max(eng.screenShake, wState.evolved ? 6 : 3);
         const r2 = aoeRadius * aoeRadius;
+        damageEclipsePillarsInRadius(eng, tx, ty, aoeRadius, Math.max(1, Math.round(stats.damage * p.damageMult)));
         for (const e of eng.enemies) {
           if (e.hp <= 0) continue;
           const dx = e.x - tx;
@@ -402,7 +433,7 @@ export function updateWeapons(
       const pierce = stats.pierce ?? 99;
       let baseAngle = Math.atan2(p.facingY, p.facingX);
       if (eng.enemies.length > 0) {
-        let nearest = eng.enemies[0];
+        let nearest: Enemy | null = null;
         let bestDist = Infinity;
         for (const e of eng.enemies) {
           if (e.hp <= 0) continue;
@@ -412,7 +443,7 @@ export function updateWeapons(
             nearest = e;
           }
         }
-        baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+        if (nearest) baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
       }
       for (let i = 0; i < count; i++) {
         const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.36;
@@ -472,7 +503,7 @@ export function updateWeapons(
       const pierce = stats.pierce ?? 5;
       let baseAngle = Math.atan2(p.facingY, p.facingX);
       if (eng.enemies.length > 0) {
-        let nearest = eng.enemies[0];
+        let nearest: Enemy | null = null;
         let bestDist = Infinity;
         for (const e of eng.enemies) {
           if (e.hp <= 0) continue;
@@ -482,7 +513,7 @@ export function updateWeapons(
             nearest = e;
           }
         }
-        baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+        if (nearest) baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
       }
       for (let i = 0; i < count; i++) {
         const spread = (i - (count - 1) / 2) * 0.1;

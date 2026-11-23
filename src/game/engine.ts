@@ -35,7 +35,7 @@ import {
   spawnParticles,
   spawnScatteredItems,
 } from "./spawner";
-import { spawnFinalEclipseBoss, updateEclipseArena } from "./finalBoss";
+import { clampPlayersToEclipseArena, spawnFinalEclipseBoss, updateEclipseArena } from "./finalBoss";
 import { purchaseMerchantOffer, updateWanderingMerchant } from "./merchant";
 import { buildChestReward, buildUpgradePool } from "./upgradePool";
 import { triggerUltimate } from "./ultimates";
@@ -260,14 +260,15 @@ export function updateEngine(
     p2.isMoving = p2mag > 0.01;
     p2.moveBlend += ((p2.isMoving ? 1 : 0) - p2.moveBlend) * Math.min(1, dt * 13);
     if (p2mag > 0.01) {
+      const hyperSpd = eng.mode === "hyper" ? 1.35 : 1;
       p2x /= p2mag;
       p2y /= p2mag;
       p2.facingX = p2x;
       p2.facingY = p2y;
       if (Math.abs(p2x) > 0.08) p2.facingSign = p2x >= 0 ? 1 : -1;
-      p2.x += p2x * p2.speed * dt;
-      p2.y += p2y * p2.speed * dt;
-      p2.walkAnim += dt * (p2.speed / 185);
+      p2.x += p2x * p2.speed * hyperSpd * dt;
+      p2.y += p2y * p2.speed * hyperSpd * dt;
+      p2.walkAnim += dt * ((p2.speed * hyperSpd) / 185);
     }
     // Keep P2 tethered within visible camera bounds around P1
     const maxDx = Math.max(220, viewW * 0.44);
@@ -300,7 +301,7 @@ export function updateEngine(
               vx: Math.cos(ang) * 500,
               vy: Math.sin(ang) * 500,
               radius: 8,
-              damage: Math.round((24 + p.level * 4) * p.damageMult),
+              damage: 24 + p.level * 4,
               pierce: 2,
               life: 1.2,
               color: "#38bdf8",
@@ -388,6 +389,11 @@ export function updateEngine(
     p.stepDustTimer = 0.08;
   }
 
+  // Clamp players inside Eclipse Arena after movement/dash so they never visually clip outside
+  if (eng.eclipseArena) {
+    clampPlayersToEclipseArena(eng);
+  }
+
   // Interactive shrines & Wandering Merchant
   updateShrines(eng, p, dt, spawnParticles, cb);
   if (
@@ -416,7 +422,7 @@ export function updateEngine(
     0.1,
     (0.9 - eng.elapsed * 0.0048) / (diff.spawnRateMult * curseSpawnMult),
   );
-  if (eng.spawnTimer <= 0 && eng.enemies.length < maxEnemies) {
+  if (!eng.eclipseArena && eng.spawnTimer <= 0 && eng.enemies.length < maxEnemies) {
     eng.spawnTimer = spawnInterval;
     const batch = eng.elapsed > 150 ? 4 : eng.elapsed > 80 ? 3 : eng.elapsed > 30 ? 2 : 1;
     for (let i = 0; i < batch; i++) spawnEnemy(eng, viewW, viewH);
@@ -491,7 +497,7 @@ export function updateEngine(
             vx: Math.cos(ang) * 390,
             vy: Math.sin(ang) * 390,
             radius: 5,
-            damage: Math.round(28 * p.damageMult),
+            damage: 28,
             pierce: 2,
             life: 0.55,
             color: "#bae6fd",
@@ -692,8 +698,17 @@ export function updateEngine(
               : "xp_blue";
         eng.pickups.push(new Pickup(enemy.x, enemy.y, xpKind, enemy.xp));
       } else {
-        const existing = eng.pickups.find((pk) => pk.kind.startsWith("xp_"));
-        if (existing) existing.value += enemy.xp;
+        let nearestXp: Pickup | null = null;
+        let bestD2 = Infinity;
+        for (const pk of eng.pickups) {
+          if (!pk.kind.startsWith("xp_")) continue;
+          const d2 = (pk.x - p.x) ** 2 + (pk.y - p.y) ** 2;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            nearestXp = pk;
+          }
+        }
+        if (nearestXp) nearestXp.value += enemy.xp;
       }
     }
   };
@@ -721,14 +736,31 @@ export function updateEngine(
     const cCount = eng.comboCount ?? 0;
     const comboDmgMult =
       cCount >= 400 ? 1.25 : cCount >= 200 ? 1.18 : cCount >= 80 ? 1.1 : cCount >= 25 ? 1.05 : 1;
+    const isExplosiveWeapon =
+      weaponId === "fireball" ||
+      weaponId === "meteor" ||
+      weaponId === "thermo_orb" ||
+      weaponId === "nova_pulse" ||
+      weaponId === "eclipse_nova" ||
+      weaponId === "celestial_lance";
+    const cataclysmDmgMult =
+      isExplosiveWeapon && p.arcanas.includes("cataclysm") ? 1.28 : 1;
     let dmg = Math.max(
       1,
       Math.round(
-        rawDamage * p.damageMult * comboDmgMult * critMult * execMult * armorMult * pillarShieldMult,
+        rawDamage *
+          p.damageMult *
+          comboDmgMult *
+          critMult *
+          execMult *
+          armorMult *
+          pillarShieldMult *
+          cataclysmDmgMult,
       ),
     );
     if (isCrit && (hasSuperCrit || (eng.relics ?? []).includes("explosive_crits"))) {
-      const blastR = (eng.relics ?? []).includes("explosive_crits") ? 65 : 55;
+      const blastR = ((eng.relics ?? []).includes("explosive_crits") ? 65 : 55) * p.areaMult;
+      const blastDmgMult = p.arcanas.includes("cataclysm") ? 0.51 : 0.4;
       eng.visualEffects.push({
         kind: "explosion",
         x: enemy.x,
@@ -742,15 +774,25 @@ export function updateEngine(
         const cdx = other.x - enemy.x;
         const cdy = other.y - enemy.y;
         if (cdx * cdx + cdy * cdy <= blastR * blastR) {
-          other.hp -= Math.round(dmg * 0.4);
+          other.hp -= Math.round(dmg * blastDmgMult);
           other.hitFlash = 0.07;
         }
       }
     }
 
-    const isFireWeapon = weaponId === "fireball" || weaponId === "meteor" || weaponId === "totem";
-    const isFrostWeapon = weaponId === "frost";
-    const isLightningWeapon = weaponId === "lightning" || weaponId === "soul_chain";
+    const isFireWeapon =
+      weaponId === "fireball" ||
+      weaponId === "meteor" ||
+      weaponId === "totem" ||
+      weaponId === "thermo_orb" ||
+      weaponId === "eclipse_nova" ||
+      weaponId === "celestial_lance";
+    const isFrostWeapon = weaponId === "frost" || weaponId === "thermo_orb";
+    const isLightningWeapon =
+      weaponId === "lightning" ||
+      weaponId === "soul_chain" ||
+      weaponId === "eclipse_nova" ||
+      weaponId === "soul_vortex";
     if (isFireWeapon) enemy.burnTimer = Math.max(enemy.burnTimer, 2.5);
     if (weaponId === "poison") enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.0);
 
@@ -848,6 +890,7 @@ export function updateEngine(
       if (e.hp <= 0 && !e.dead) {
         handleEnemyDeath(e);
         resolvedAny = true;
+        if ((eng.state as string) === "gameover") return;
       }
     }
     if (!resolvedAny) break;
@@ -999,7 +1042,13 @@ export function updateEngine(
       const curseGoldMult = curses.includes("frenzy") ? 1.3 : 1;
       if (pk.kind.startsWith("xp_")) {
         gameAudio.playGem();
-        if (p.gainXp(Math.max(1, Math.round(pk.value * mapDef.xpMult * comboMult * eventRewardMult * curseXpMult)))) leveledUp = true;
+        const lvls = p.gainXpLevels(
+          Math.max(1, Math.round(pk.value * mapDef.xpMult * comboMult * eventRewardMult * curseXpMult)),
+        );
+        if (lvls > 0) {
+          eng.pendingLevelUps = (eng.pendingLevelUps ?? 0) + lvls;
+          leveledUp = true;
+        }
       } else if (pk.kind === "heal") {
         if (!noHeal) {
           p.healWithShield(pk.value);
@@ -1040,13 +1089,21 @@ export function updateEngine(
           life: 0.4,
           maxLife: 0.4,
         });
-        for (const e of eng.enemies) {
+        for (const e of [...eng.enemies]) {
           if (e.hp <= 0) continue;
           const d = Math.hypot(e.x - p.x, e.y - p.y);
           if (d <= 650) {
             damageEnemy(e, e.isBoss ? 220 : 9999, "lightning", 0, 0, 200);
           }
         }
+        for (let ni = 0; ni < eng.enemies.length; ni++) {
+          const ne = eng.enemies[ni];
+          if (ne.hp <= 0 && !ne.dead) {
+            handleEnemyDeath(ne);
+            if ((eng.state as string) === "gameover") return;
+          }
+        }
+        eng.enemies = eng.enemies.filter((e) => e.hp > 0);
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 28, "💥 ROSÁRIO ASTRAL!", "#fde047", 17),
         );
@@ -1110,13 +1167,15 @@ export function updateEngine(
     cb.onSyncHud(activeBoss);
   }
 
-  if (leveledUp) {
+  if (leveledUp || (eng.pendingLevelUps ?? 0) > 0) {
+    eng.pendingLevelUps = Math.max(0, (eng.pendingLevelUps ?? 1) - 1);
     const pool = buildUpgradePool(eng, cb.unlockedWeapons);
     if (pool.length === 0) {
       if (!noHeal) {
         p.hp = Math.min(p.maxHp, p.hp + 30);
       }
       p.gold += 25;
+      cb.onDailyProgress?.({ gold: 25 });
       eng.floatingTexts.push(
         new FloatingText(p.x, p.y - 26, noHeal ? "+25 Ouro!" : "+30 HP & +25 Ouro!", "#fbbf24", 15),
       );

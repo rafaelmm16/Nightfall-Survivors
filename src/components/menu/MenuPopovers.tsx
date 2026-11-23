@@ -304,38 +304,38 @@ export function ControlsTab() {
     <div className="mm-panel-scroll">
       <div className="mm-panel-header">
         <div>
-          <h2>Teclas & Mecânicas</h2>
-          <p>Atalhos de teclado, controle/touch e sistemas de combate.</p>
+          <h2>Guia Rápido · Teclas & Mecânicas</h2>
+          <p>Domine os comandos de teclado, controle, co-op local e os sistemas de combate da noite.</p>
         </div>
       </div>
 
-      <div className="nf-shop-section-title">Comandos</div>
+      <div className="nf-shop-section-title">Comandos (Teclado, Controle & Touch)</div>
       <div className="shop-grid" style={{ marginBottom: 18 }}>
         <div className="shop-card">
           <div className="shop-name">
             <Gamepad2 size={15} />
-            <span>Movimentação</span>
+            <span>Movimentação & Co-op</span>
           </div>
           <div className="shop-desc">
-            Use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou as <kbd>Setas</kbd>. Em telas touch, arraste em qualquer área para mover.
+            Use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> ou <kbd>Setas</kbd> (ou analógico esquerdo/touch). No <strong>Co-op Local</strong>, P1 usa <kbd>WASD</kbd>/Controle e P2 usa as <kbd>Setas</kbd>.
           </div>
         </div>
         <div className="shop-card">
           <div className="shop-name">
             <Wind size={15} />
-            <span>Esquiva / Dash</span>
+            <span>Dash + Parry Perfeito</span>
           </div>
           <div className="shop-desc">
-            Pressione <kbd>Espaço</kbd> ou <kbd>Shift</kbd> para atravessar inimigos com breve invulnerabilidade e repulsão.
+            Pressione <kbd>Espaço</kbd>, <kbd>Shift</kbd> ou <kbd>A</kbd>/<kbd>RB</kbd> no controle para esquivar e abrir <strong>0,35s de Parry Perfeito</strong> que reflete projéteis e cura HP.
           </div>
         </div>
         <div className="shop-card">
           <div className="shop-name">
             <Zap size={15} />
-            <span>Habilidade Especial</span>
+            <span>Especial do Caçador</span>
           </div>
           <div className="shop-desc">
-            Ao carregar <strong>100%</strong> abatendo inimigos, pressione <kbd>Q</kbd> ou <kbd>E</kbd> para ativar o especial do caçador.
+            Ao carregar <strong>100%</strong> abatendo inimigos, pressione <kbd>Q</kbd>, <kbd>E</kbd> ou <kbd>Y</kbd>/<kbd>LB</kbd> no controle para liberar a habilidade suprema.
           </div>
         </div>
         <div className="shop-card">
@@ -344,20 +344,20 @@ export function ControlsTab() {
             <span>Atalhos Rápidos</span>
           </div>
           <div className="shop-desc">
-            Use <kbd>1</kbd>, <kbd>2</kbd> ou <kbd>3</kbd> para escolher no Level-Up. <kbd>M</kbd> silencia o áudio e <kbd>ESC</kbd> ou <kbd>P</kbd> pausa.
+            No Level-Up use <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> (ou <kbd>X</kbd>/<kbd>A</kbd>/<kbd>B</kbd> no controle). <kbd>M</kbd> silencia o áudio e <kbd>ESC</kbd>/<kbd>P</kbd> pausa.
           </div>
         </div>
       </div>
 
-      <div className="nf-shop-section-title">Combate</div>
+      <div className="nf-shop-section-title">Sistemas de Combate & Progressão</div>
       <div className="shop-grid">
         <div className="shop-card">
           <div className="shop-name">
             <Shield size={15} />
-            <span>Parry</span>
+            <span>Parry & Contra-Ataque</span>
           </div>
           <div className="shop-desc">
-            Seus projéteis podem anular disparos inimigos no ar. Com <em>Reflexo de Aparar</em> ou <em>Égide de Aparar</em>, você também apara golpes recebidos e contra-ataca em área.
+            Aparar ataques no momento exato do Dash anula o dano, devolve projéteis teleguiados, reduz 50% da recarga do Dash e carrega o Especial.
           </div>
         </div>
         <div className="shop-card">
@@ -366,16 +366,25 @@ export function ControlsTab() {
             <span>Reações Elementais</span>
           </div>
           <div className="shop-desc">
-            Fogo em alvos congelados causa <strong>Choque Térmico</strong> (+60% dano em área). Raio em alvos envenenados ativa <strong>Sobrecarga</strong> (+55% dano).
+            Fogo em alvos congelados gera <strong>Choque Térmico</strong> (+60% dano em área). Raio em alvos envenenados ativa <strong>Sobrecarga</strong> (+55% dano).
           </div>
         </div>
         <div className="shop-card">
           <div className="shop-name">
             <Sparkles size={15} />
-            <span>Evoluções & Fusões</span>
+            <span>Evoluções & Fusões Secretas</span>
           </div>
           <div className="shop-desc">
-            Eleve uma arma ao <strong>Nível 8</strong> com sua relíquia passiva para evoluí-la. Certos pares evoluídos podem se fundir e liberar 1 slot de arma.
+            Eleve uma arma ao <strong>Nível 8</strong> com seu passivo correspondente para evoluí-la. Pares evoluídos específicos podem se fundir e liberar 1 slot de arma.
+          </div>
+        </div>
+        <div className="shop-card">
+          <div className="shop-name">
+            <Crown size={15} />
+            <span>Mercador Errante & Chefe Final</span>
+          </div>
+          <div className="shop-desc">
+            Procure o <strong>Mercador Errante</strong> no mapa para relíquias exclusivas da partida. No modo Caçada (10m), vença o <strong>Senhor do Eclipse</strong> em 3 fases.
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { gameAudio } from "./audio";
 import { FloatingText, Projectile } from "./entities";
+import { damageEclipsePillarsInRadius } from "./finalBoss";
 import { spawnParticles } from "./spawner";
 import { EngineState } from "./types";
 
@@ -21,13 +22,16 @@ export function triggerUltimate(eng: EngineState): boolean {
   const baseDmg = Math.round(185 * p.damageMult);
 
   const damageRadius = (cx: number, cy: number, radius: number, dmg: number, knock = 300, slow = 0, burn = 0) => {
+    damageEclipsePillarsInRadius(eng, cx, cy, radius, dmg);
+    const hasPillars = (eng.eclipseArena?.pillars.length ?? 0) > 0;
     for (const e of eng.enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - cx;
       const dy = e.y - cy;
       const d = Math.hypot(dx, dy);
       if (d <= radius) {
-        e.hp -= dmg;
+        const shieldMult = e.type.id === "boss_eclipse" && hasPillars ? 0.25 : 1;
+        e.hp -= Math.max(1, Math.round(dmg * shieldMult));
         e.hitFlash = 0.14;
         if (slow > 0) e.slowTimer = Math.max(e.slowTimer, slow);
         if (burn > 0) e.burnTimer = Math.max(e.burnTimer, burn);
@@ -62,7 +66,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           vx: Math.cos(a) * 460,
           vy: Math.sin(a) * 460,
           radius: 10,
-          damage: Math.round(95 * p.damageMult),
+          damage: 95,
           pierce: 4,
           life: 1.8,
           color: "#c084fc",
@@ -97,7 +101,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           vx: Math.cos(a) * 620,
           vy: Math.sin(a) * 620,
           radius: 9,
-          damage: Math.round(115 * p.damageMult),
+          damage: 115,
           pierce: 6,
           life: 1.2,
           color: "#22d3ee",
@@ -147,7 +151,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           vx: Math.cos(a) * 480,
           vy: Math.sin(a) * 480,
           radius: 11,
-          damage: Math.round(105 * p.damageMult),
+          damage: 105,
           pierce: 4,
           life: 1.5,
           color: "#7dd3fc",
@@ -178,7 +182,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           vx: Math.cos(a) * 430,
           vy: Math.sin(a) * 430,
           radius: 19,
-          damage: Math.round(135 * p.damageMult),
+          damage: 135,
           pierce: 99,
           life: 1.5,
           spin: 18,
@@ -228,7 +232,7 @@ export function triggerUltimate(eng: EngineState): boolean {
           vx: Math.cos(a) * 520,
           vy: Math.sin(a) * 520,
           radius: 10,
-          damage: Math.round(105 * p.damageMult),
+          damage: 105,
           pierce: 4,
           life: 1.6,
           color: i % 2 === 0 ? "#e879f9" : "#38bdf8",

@@ -12,7 +12,7 @@ import { getDailySeedConfig } from '../dailySeed';
 import { applyConstellationTalents, canRefundTalent, canUnlockTalent, TALENT_NODES } from '../constellation';
 import { buildChestReward, buildUpgradePool, createInitialEngineState, purchaseMerchantOffer, triggerUltimate } from '../engine';
 import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
-import { applyPlayerHazardDamage } from '../engineHelpers';
+import { applyPlayerHazardDamage, updateBossHazards } from '../engineHelpers';
 import { Enemy, Pickup, Player, Projectile } from '../entities';
 import { updateEnemies } from '../combatLoop';
 import { updateWeapons } from '../weapons';
@@ -21,6 +21,7 @@ import { EnemySpatialGrid } from '../spatialGrid';
 import { getDefaultMeta, importSaveData } from '../storage';
 import { ENEMY_TYPES } from '../data';
 import { CHARACTER_ANIM_SPRITES, CHARACTER_SPRITES } from '../icons/characterSprites';
+import { ENEMY_SPRITES } from '../icons/enemySprites';
 import { EVOLVED_WEAPON_SPRITES, PROJECTILE_SPRITES, WEAPON_SPRITES } from '../icons/weaponSprites';
 import { getAchievementValue } from '../types';
 
@@ -413,7 +414,7 @@ describe('Survivor Game Core Logic', () => {
 
     updateEclipseArena(eng, 0.016, { onClearInputs: () => {}, onGameOver: () => {} });
     updateEclipseArena(eng, 0.016, { onClearInputs: () => {}, onGameOver: () => {} });
-    expect(pil.hp).toBe(startHp - 25);
+    expect(pil.hp).toBe(startHp - Math.round(25 * eng.player.damageMult));
   });
 
   it('defines valid 16x16 pixel sprites for all base weapons, evolutions, and dedicated projectiles', () => {
@@ -507,5 +508,124 @@ describe('Survivor Game Core Logic', () => {
       expect(set.walk1.rows.join('')).not.toBe(set.idle.rows.join(''));
       expect(set.walk2.rows.join('')).not.toBe(set.walk1.rows.join(''));
     }
+  });
+
+  it('defines valid pixel palettes for all enemy sprites with no unmapped pixels', () => {
+    for (const def of Object.values(ENEMY_TYPES)) {
+      const sp = ENEMY_SPRITES[def.id];
+      expect(sp, `missing enemy sprite ${def.id}`).toBeDefined();
+      expect(sp.rows.length, `${def.id} row count`).toBe(sp.h);
+      for (let r = 0; r < sp.rows.length; r++) {
+        expect(sp.rows[r].length, `${def.id} row ${r} len`).toBe(sp.w);
+        for (const ch of sp.rows[r]) {
+          if (ch !== '.') {
+            expect(sp.palette[ch], `${def.id} row ${r} unknown pixel '${ch}'`).toBeDefined();
+          }
+        }
+      }
+    }
+  });
+
+  it('tracks multi-level XP jumps, preserves oversized shields, and scales hammer/dagger properly', () => {
+    const p = new Player(CHARACTERS[0], {});
+    const gained = p.gainXpLevels(120);
+    expect(gained).toBeGreaterThanOrEqual(2);
+    expect(p.level).toBe(1 + gained);
+
+    // Oversized shield (e.g. Bastion + Glass Cannon) should not shrink on overflow heal
+    p.maxHp = 60;
+    p.hp = 60;
+    p.shield = 35;
+    p.healWithShield(20);
+    expect(p.shield).toBe(35);
+
+    // Hammer scales aoeRadius & Evolved Dagger never slows down in Infinite Mode
+    const h1 = getWeaponStats('hammer', 1, false);
+    const h6 = getWeaponStats('hammer', 6, false);
+    const hEvo = getWeaponStats('hammer', 8, true);
+    expect(h6.aoeRadius).toBeGreaterThan(h1.aoeRadius ?? 0);
+    expect(hEvo.aoeRadius).toBeGreaterThan(h6.aoeRadius ?? 0);
+
+    const d8 = getWeaponStats('dagger', 8, true);
+    const d9 = getWeaponStats('dagger', 9, true);
+    expect(d9.cooldown!).toBeLessThanOrEqual(d8.cooldown!);
+  });
+
+  it('respects banished fusions, scales owned fusions in infinite mode, and enforces 6-slot chest cap', () => {
+    const eng = createInitialEngineState('normal', 'infinite', 'graveyard');
+    const p = new Player(CHARACTERS[0], {});
+    p.weapons = {
+      fireball: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      frost: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      whip: { level: 8, timer: 0, damageDealt: 0, evolved: false },
+      wand: { level: 8, timer: 0, damageDealt: 0, evolved: false },
+      orbs: { level: 8, timer: 0, damageDealt: 0, evolved: false },
+    };
+    eng.player = p;
+
+    // Banishing thermo_orb keeps it out of pool
+    eng.banishedIds = ['weapon:thermo_orb'];
+    expect(buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS).some((c) => c.id === 'thermo_orb')).toBe(false);
+
+    // Unbanished fusion in a chest does not also award consumed ingredients or exceed 6 weapons
+    eng.banishedIds = [];
+    for (let t = 0; t < 15; t++) {
+      const reward = buildChestReward(eng, DEFAULT_UNLOCKED_WEAPONS, 1);
+      const hasFusion = reward.items.some((i) => i.itemId === 'thermo_orb');
+      if (hasFusion) {
+        expect(reward.items.some((i) => i.itemId === 'fireball' || i.itemId === 'frost')).toBe(false);
+      }
+      const newWeapons = reward.items.filter(
+        (i) => i.kind === 'weapon' && i.itemId && !p.weapons[i.itemId as keyof typeof p.weapons] && !i.fusionConsume
+      );
+      expect(Object.keys(p.weapons).length - (hasFusion ? 1 : 0) + newWeapons.length).toBeLessThanOrEqual(6);
+    }
+
+    // Owned fusion weapon scales past Lv 8 in Infinite Mode
+    p.weapons.thermo_orb = { level: 8, timer: 0, damageDealt: 0, evolved: true };
+    const infPool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    expect(infPool.some((c) => c.id === 'thermo_orb' && c.nextLevel === 9)).toBe(true);
+  });
+
+  it('reflects the colliding enemy projectile on Perfect Parry and avoids double damageMult on projectile ultimates', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const lyra = CHARACTERS.find((c) => c.id === 'lyra')!;
+    const p = new Player(lyra, {});
+    p.baseDamageMult = 3.0;
+    p.parryWindowTimer = 0.35;
+    eng.player = p;
+    eng.state = 'playing';
+    eng.enemyProjectiles = [{ x: p.x, y: p.y, vx: 200, vy: 0, radius: 8, damage: 15, life: 2, color: '#f43f5e' }];
+
+    const dead = updateBossHazards(eng, p, 0.016, () => {}, { onClearInputs: () => {}, onGameOver: () => {} });
+    expect(dead).toBe(false);
+    expect(eng.enemyProjectiles.length).toBe(0);
+    // Triggering projectile itself was reflected with raw damage (95, not pre-multiplied by damageMult)
+    expect(eng.projectiles.length).toBe(1);
+    expect(eng.projectiles[0].damage).toBe(95);
+
+    // Lyra projectile ultimate uses raw damage (95) rather than 95 * damageMult
+    eng.projectiles = [];
+    eng.ultCharge = 100;
+    expect(triggerUltimate(eng)).toBe(true);
+    expect(eng.projectiles.length).toBe(14);
+    expect(eng.projectiles[0].damage).toBe(95);
+  });
+
+  it('survives malformed optional fields when importing save data without wiping gold', () => {
+    const payload = JSON.stringify({
+      meta: {
+        totalGold: 999,
+        permUpgrades: { might: 3 },
+        unlockedChars: ['alaric', 'lyra', 'gideon'],
+        unlockedWeapons: DEFAULT_UNLOCKED_WEAPONS,
+        settings: { musicVol: 99, sfxVol: 'invalid' },
+        unlockedTalents: null,
+      },
+    });
+    const imported = importSaveData(payload);
+    expect(imported).not.toBeNull();
+    expect(imported?.totalGold).toBe(999);
+    expect(imported?.permUpgrades.might).toBe(3);
   });
 });

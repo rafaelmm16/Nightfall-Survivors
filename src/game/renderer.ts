@@ -1,7 +1,7 @@
-import { AURA_SKINS, WEAPONS } from './data';
+import { AURA_SKINS, getWeaponStats, WEAPONS } from './data';
 import { renderParticlesAndTexts, renderVisualEffects } from './render/renderEffects';
 import { drawMinimap, drawOffscreenIndicators } from './render/renderMinimap';
-import { renderWorldEntities } from './render/renderWorldEntities';
+import { renderEclipseArenaOverlay, renderWorldEntities } from './render/renderWorldEntities';
 import { getProjectileSprite } from './sprites';
 import { EngineState } from './types';
 import { drawBackground } from './worldBackground';
@@ -9,6 +9,7 @@ import { drawBackground } from './worldBackground';
 export { drawBackground };
 
 let cachedVignetteKey = '';
+let cachedVignetteCtx: CanvasRenderingContext2D | null = null;
 let cachedVignetteGrad: CanvasGradient | null = null;
 
 export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, eng: EngineState): void {
@@ -344,20 +345,6 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       ctx.restore();
     }
   }
-  // Dash Afterimage Ghosts
-  if (p.dashTimer > 0) {
-    const px = p.x - camX;
-    const py = p.y - camY;
-    ctx.save();
-    for (let g = 1; g <= 3; g++) {
-      ctx.globalAlpha = 0.28 - g * 0.07;
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(px - p.dashDirX * g * 14, py - p.dashDirY * g * 14, 15 - g * 2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
   p.draw(ctx, camX, camY, eng.elapsed);
 
   // Co-op Player 2 rendering
@@ -368,7 +355,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.font = '800 10px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#38bdf8';
-    ctx.fillText('P2', p2.x - camX, p2.y - camY - 24);
+    ctx.fillText('P2', p2.x - camX, p2.y - camY - 38);
     ctx.restore();
   }
 
@@ -455,7 +442,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
 
   if (p.weapons.orbs) {
     const oState = p.weapons.orbs;
-    const oStats = WEAPONS.orbs.getStats(oState.level, oState.evolved);
+    const oStats = getWeaponStats('orbs', oState.level, oState.evolved);
     const count = oStats.count ?? 2;
     const radius = (oStats.radius ?? 78) * p.areaMult;
     const px = p.x - camX;
@@ -517,11 +504,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.restore();
   }
 
+  renderEclipseArenaOverlay(ctx, camX, camY, eng);
   renderParticlesAndTexts(ctx, camX, camY, minX, maxX, minY, maxY, eng);
 
   const vigKey = `${viewW}x${viewH}`;
-  if (!cachedVignetteGrad || cachedVignetteKey !== vigKey) {
+  if (!cachedVignetteGrad || cachedVignetteKey !== vigKey || cachedVignetteCtx !== ctx) {
     cachedVignetteKey = vigKey;
+    cachedVignetteCtx = ctx;
     const grad = ctx.createRadialGradient(
       viewW / 2,
       viewH / 2,

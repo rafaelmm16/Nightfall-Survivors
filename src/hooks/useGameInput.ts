@@ -9,6 +9,7 @@ interface UseGameInputOptions {
   toggleDevMode: () => void;
   togglePause: () => void;
   toggleMute?: () => void;
+  closeMerchant?: () => void;
   applyUpgradeChoice: (index: number) => void;
 }
 
@@ -18,6 +19,7 @@ export function useGameInput({
   toggleDevMode,
   togglePause,
   toggleMute,
+  closeMerchant,
   applyUpgradeChoice,
 }: UseGameInputOptions): void {
   useEffect(() => {
@@ -51,7 +53,7 @@ export function useGameInput({
         }
       }
 
-      if (eng.state === 'levelup') {
+      if (eng.state === 'levelup' && !e.repeat) {
         if (e.code === 'Digit1' || e.code === 'Numpad1') {
           e.preventDefault();
           applyUpgradeChoice(0);
@@ -74,6 +76,8 @@ export function useGameInput({
       if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && !isEditableTarget(e.target)) {
         if (eng.state === 'playing' || eng.state === 'paused') {
           togglePause();
+        } else if (eng.state === 'merchant' && e.code === 'Escape' && closeMerchant) {
+          closeMerchant();
         }
       }
     };
@@ -100,7 +104,7 @@ export function useGameInput({
       if (engRef.current.state === 'playing') {
         e.preventDefault();
       }
-      engRef.current.keys = {};
+      clearInputs();
     };
 
     window.addEventListener('keydown', handleKeyDown, { capture: true });
@@ -120,5 +124,5 @@ export function useGameInput({
       window.removeEventListener('pagehide', clearInputs);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [applyUpgradeChoice, clearInputs, engRef, toggleDevMode, toggleMute, togglePause]);
+  }, [applyUpgradeChoice, clearInputs, closeMerchant, engRef, toggleDevMode, toggleMute, togglePause]);
 }

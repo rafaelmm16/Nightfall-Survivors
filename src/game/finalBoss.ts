@@ -2,8 +2,56 @@ import { gameAudio } from './audio';
 import { ENEMY_TYPES } from './data';
 import { Enemy, FloatingText } from './entities';
 import { applyPlayerHazardDamage, HazardCallbacks } from './engineHelpers';
-import { spawnParticles } from './spawner';
+import { getDifficultyDef, getMapDef, spawnParticles } from './spawner';
 import { EngineState } from './types';
+
+export function clampPlayersToEclipseArena(eng: EngineState): void {
+  const arena = eng.eclipseArena;
+  const p = eng.player;
+  if (!arena || !p) return;
+
+  const clampToArena = (unit: { x: number; y: number; radius: number }) => {
+    const dx = unit.x - arena.cx;
+    const dy = unit.y - arena.cy;
+    const d = Math.hypot(dx, dy);
+    const maxD = arena.radius - unit.radius - 6;
+    if (d > maxD && d > 0) {
+      unit.x = arena.cx + (dx / d) * maxD;
+      unit.y = arena.cy + (dy / d) * maxD;
+    }
+  };
+  clampToArena(p);
+  if (eng.player2 && eng.player2.hp > 0) clampToArena(eng.player2);
+}
+
+export function damageEclipsePillarsInRadius(
+  eng: EngineState,
+  cx: number,
+  cy: number,
+  radius: number,
+  dmg: number,
+): void {
+  const arena = eng.eclipseArena;
+  if (!arena || arena.pillars.length === 0 || dmg <= 0) return;
+
+  for (let i = arena.pillars.length - 1; i >= 0; i--) {
+    const pil = arena.pillars[i];
+    const dx = pil.x - cx;
+    const dy = pil.y - cy;
+    const r = pil.radius + radius;
+    if (dx * dx + dy * dy <= r * r) {
+      pil.hp -= dmg;
+      spawnParticles(eng, pil.x, pil.y, '#c084fc', 3, 100);
+      if (pil.hp <= 0) {
+        arena.pillars.splice(i, 1);
+        spawnParticles(eng, pil.x, pil.y, '#fde047', 20, 220);
+        eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 18);
+        eng.floatingTexts.push(new FloatingText(pil.x, pil.y - 20, '💥 PILAR DESTRUÍDO!', '#fde047', 16));
+        gameAudio.playChest();
+      }
+    }
+  }
+}
 
 export function spawnFinalEclipseBoss(eng: EngineState): void {
   const p = eng.player;
@@ -24,7 +72,14 @@ export function spawnFinalEclipseBoss(eng: EngineState): void {
   // Clear weak enemies to focus on the Final Boss duel
   eng.enemies = eng.enemies.filter((e) => e.isBoss);
 
-  const boss = new Enemy(ENEMY_TYPES.boss_eclipse, p.x, p.y - 240, 1.35, 1.15, 1);
+  const diff = getDifficultyDef(eng.difficulty);
+  const mapDef = getMapDef(eng.mapId);
+  const timeScale = 1 + Math.min(2.5, eng.elapsed / 300);
+  const hpMult = 1.45 * diff.enemyHpMult * timeScale;
+  const dmgMult = 1.15 * diff.enemyDmgMult * mapDef.enemyDmgMult;
+  const spdMult = diff.enemySpeedMult * mapDef.enemySpeedMult;
+
+  const boss = new Enemy(ENEMY_TYPES.boss_eclipse, p.x, p.y - 240, hpMult, dmgMult, spdMult);
   boss.attackCooldown = 2.0;
   eng.enemies.push(boss);
 
@@ -45,19 +100,7 @@ export function updateEclipseArena(
   const p = eng.player;
   if (!arena || !p) return { bossDefeated: false, gameOver: false };
 
-  // Keep player (and P2) inside the Runic Arena
-  const clampToArena = (unit: { x: number; y: number; radius: number }) => {
-    const dx = unit.x - arena.cx;
-    const dy = unit.y - arena.cy;
-    const d = Math.hypot(dx, dy);
-    const maxD = arena.radius - unit.radius - 6;
-    if (d > maxD && d > 0) {
-      unit.x = arena.cx + (dx / d) * maxD;
-      unit.y = arena.cy + (dy / d) * maxD;
-    }
-  };
-  clampToArena(p);
-  if (eng.player2 && eng.player2.hp > 0) clampToArena(eng.player2);
+  clampPlayersToEclipseArena(eng);
 
   const boss = eng.enemies.find((e) => e.type.id === 'boss_eclipse' && e.hp > 0);
   if (!boss) {
@@ -73,14 +116,16 @@ export function updateEclipseArena(
   // Phase 2 transition: spawn 3 Obsidian Shield Pillars
   if (arena.phase === 1 && hpRatio <= 0.65) {
     arena.phase = 2;
+    const diff = getDifficultyDef(eng.difficulty);
+    const pillarHp = Math.round(420 * diff.enemyHpMult);
     arena.pillars = [0, 1, 2].map((i) => {
       const a = (Math.PI * 2 * i) / 3 - Math.PI / 2;
       return {
         x: arena.cx + Math.cos(a) * (arena.radius * 0.62),
         y: arena.cy + Math.sin(a) * (arena.radius * 0.62),
         radius: 26,
-        hp: Math.round(320 * p.damageMult),
-        maxHp: Math.round(320 * p.damageMult),
+        hp: pillarHp,
+        maxHp: pillarHp,
       };
     });
     eng.bannerText = 'FASE 2 · DESTRUA OS PILARES DE OBSIDIANA';
@@ -101,7 +146,7 @@ export function updateEclipseArena(
     gameAudio.playBossWarning();
   }
 
-  // Damage pillars with player projectiles
+  // Damage pillars with player projectiles (properly scaled by p.damageMult)
   for (let i = arena.pillars.length - 1; i >= 0; i--) {
     const pil = arena.pillars[i];
     for (let j = eng.projectiles.length - 1; j >= 0; j--) {
@@ -112,13 +157,14 @@ export function updateEclipseArena(
       const r = pil.radius + proj.radius;
       if (dx * dx + dy * dy <= r * r) {
         proj.hitPillars.add(pil);
-        pil.hp -= proj.damage;
+        pil.hp -= Math.max(1, Math.round(proj.damage * p.damageMult));
         proj.pierce--;
         spawnParticles(eng, pil.x, pil.y, '#c084fc', 3, 100);
         if (proj.pierce <= 0) {
           eng.projectiles[j] = eng.projectiles[eng.projectiles.length - 1];
           eng.projectiles.pop();
         }
+        if (pil.hp <= 0) break;
       }
     }
     if (pil.hp <= 0) {

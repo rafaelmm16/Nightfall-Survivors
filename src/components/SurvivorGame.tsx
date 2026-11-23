@@ -19,6 +19,7 @@ import {
   triggerUltimate,
   updateEngine,
 } from '@/game/engine';
+import { getDifficultyDef } from '@/game/spawner';
 import { renderGame } from '@/game/renderer';
 import { getTodayKey } from '@/game/storage';
 import {
@@ -98,7 +99,7 @@ export default function SurvivorGame() {
   timeScaleRef.current = timeScale;
 
   const [hud, setHud] = useState<HudSnapshot>({
-    charName: 'Kael, o Andarilho',
+    charName: 'Alaric',
     charIcon: '⚔️',
     hp: 100,
     maxHp: 100,
@@ -173,6 +174,7 @@ export default function SurvivorGame() {
       freezeTimer: eng.freezeTimer,
       revivalsLeft: Math.max(0, (p.passives.revival || 0) - p.revivalsUsed),
       combo: eng.comboCount ?? 0,
+      maxCombo: eng.maxCombo ?? 0,
       comboTimer: eng.comboTimer ?? 0,
       ultCharge: eng.ultCharge ?? 0,
       nightEvent: eng.nightEvent ? { ...eng.nightEvent } : null,
@@ -194,17 +196,19 @@ export default function SurvivorGame() {
 
   const startGame = useCallback(
     (charId: string, diffId: DifficultyId, modeId: GameMode, mapId: MapId = selectedMapId) => {
+      const dailyCfg = modeId === 'daily_seed' ? getDailySeedConfig(getTodayKey()) : null;
+      const effectiveMapId = dailyCfg ? dailyCfg.mapId : mapId;
+      const effectiveDiffId = dailyCfg ? dailyCfg.difficulty : diffId;
       gameAudio.init();
-      gameAudio.setBiomeMusic(mapId);
-      gameAudio.startMusic(mapId);
+      gameAudio.setBiomeMusic(effectiveMapId);
+      gameAudio.startMusic(effectiveMapId);
       const charDef = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
       const activeExpBuffs = consumeExpeditionBuffs();
       const talents = metaRef.current.unlockedTalents ?? [];
-      const dailyCfg = modeId === 'daily_seed' ? getDailySeedConfig(getTodayKey()) : null;
       const fresh = createInitialEngineState(
-        dailyCfg ? dailyCfg.difficulty : diffId,
+        effectiveDiffId,
         modeId,
-        dailyCfg ? dailyCfg.mapId : mapId,
+        effectiveMapId,
         selectedCurses,
         [selectedArcana]
       );
@@ -299,7 +303,15 @@ export default function SurvivorGame() {
 
   const backToMenu = useCallback(() => {
     gameAudio.stopMusic();
-    engRef.current.state = 'menu';
+    const eng = engRef.current;
+    eng.state = 'menu';
+    eng.player = null;
+    eng.player2 = null;
+    eng.eclipseArena = null;
+    eng.merchant = null;
+    eng.upgradeChoices = [];
+    setChestReward(null);
+    setUpgradeChoices([]);
     clearInputs();
     setGameState('menu');
   }, [clearInputs]);
@@ -308,8 +320,11 @@ export default function SurvivorGame() {
     (index: number) => {
       const eng = engRef.current;
       const p = eng.player;
+      if (eng.state !== 'levelup' || !p) return;
       const choice = eng.upgradeChoices[index];
-      if (!p || !choice) return;
+      if (!choice) return;
+      eng.upgradeChoices = [];
+      setUpgradeChoices([]);
 
       if (choice.kind === 'weapon') {
         const wId = choice.id as WeaponId;
@@ -345,7 +360,7 @@ export default function SurvivorGame() {
       }
 
       for (const e of eng.enemies) {
-        if (e.hp <= 0) continue;
+        if (e.hp <= 0 || e.isBoss) continue;
         const dx = e.x - p.x;
         const dy = e.y - p.y;
         const d = Math.hypot(dx, dy);
@@ -462,7 +477,9 @@ export default function SurvivorGame() {
   const collectChestModal = useCallback(() => {
     const eng = engRef.current;
     const p = eng.player;
-    if (p && chestReward) {
+    if (eng.state !== 'chest' || !chestReward) return;
+    eng.state = 'playing';
+    if (p) {
       if (!(eng.curses || []).includes('no_heal')) {
         p.hp = Math.min(p.maxHp, p.hp + chestReward.heal);
       }
@@ -492,34 +509,19 @@ export default function SurvivorGame() {
       gameAudio.playLevelUp();
     }
     setChestReward(null);
-    engRef.current.state = 'playing';
     clearInputs();
     setGameState('playing');
     syncHud(null);
   }, [chestReward, clearInputs, handleDailyProgress, incrementTotalEvos, syncHud]);
 
   const skipChestModal = useCallback(() => {
+    if (engRef.current.state !== 'chest') return;
     setChestReward(null);
     engRef.current.state = 'playing';
     clearInputs();
     setGameState('playing');
     syncHud(null);
   }, [clearInputs, syncHud]);
-
-  useGameInput({
-    engRef,
-    clearInputs,
-    toggleDevMode,
-    togglePause,
-    toggleMute: handleToggleMute,
-    applyUpgradeChoice,
-  });
-
-  useGamepad({
-    engRef,
-    togglePause,
-    applyUpgradeChoice,
-  });
 
   const handleBuyMerchantOffer = useCallback(
     (offerId: MerchantOfferId) => {
@@ -531,7 +533,8 @@ export default function SurvivorGame() {
       }
       syncHud(null);
       if (res.triggerChest) {
-        const reward = buildChestReward(eng, metaRef.current.unlockedWeapons, 1);
+        const diffGoldMult = getDifficultyDef(eng.difficulty).goldMult;
+        const reward = buildChestReward(eng, metaRef.current.unlockedWeapons, diffGoldMult);
         eng.merchant = null;
         eng.state = 'chest';
         setChestReward(reward);
@@ -543,12 +546,37 @@ export default function SurvivorGame() {
 
   const closeMerchantModal = useCallback(() => {
     const eng = engRef.current;
+    if (eng.state !== 'merchant') return;
     eng.merchant = null;
     eng.state = 'playing';
     clearInputs();
     setGameState('playing');
     syncHud(null);
   }, [clearInputs, syncHud]);
+
+  const handleStartCurrentRun = useCallback(() => {
+    startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId);
+  }, [selectedCharId, selectedDifficulty, selectedMapId, selectedMode, startGame]);
+
+  useGameInput({
+    engRef,
+    clearInputs,
+    toggleDevMode,
+    togglePause,
+    toggleMute: handleToggleMute,
+    closeMerchant: closeMerchantModal,
+    applyUpgradeChoice,
+  });
+
+  useGamepad({
+    engRef,
+    togglePause,
+    applyUpgradeChoice,
+    collectChest: collectChestModal,
+    closeMerchant: closeMerchantModal,
+    onRetry: handleStartCurrentRun,
+    onBackToMenu: backToMenu,
+  });
 
   useEffect(() => {
     const initialTouch =
@@ -662,6 +690,7 @@ export default function SurvivorGame() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      gameAudio.stopMusic();
       window.removeEventListener('touchstart', markTouch);
       window.removeEventListener('resize', handleResize);
       window.visualViewport?.removeEventListener('resize', handleResize);
@@ -671,7 +700,9 @@ export default function SurvivorGame() {
   return (
     <div
       className="game-shell"
-      onContextMenu={(e) => e.preventDefault()}
+      onContextMenu={(e) => {
+        if (gameState === 'playing') e.preventDefault();
+      }}
     >
       <canvas ref={canvasRef} className="game-canvas" />
       <Toaster
@@ -699,6 +730,7 @@ export default function SurvivorGame() {
           hud={hud}
           muted={muted}
           isTouch={isTouch}
+          isPlaying={gameState === 'playing'}
           onToggleMute={handleToggleMute}
           onTogglePause={togglePause}
           onTriggerDash={handleTriggerDash}
@@ -730,7 +762,7 @@ export default function SurvivorGame() {
           onToggleCurse={toggleCurse}
           selectedArcana={selectedArcana}
           onSelectArcana={setSelectedArcana}
-          onStartGame={() => startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId)}
+          onStartGame={handleStartCurrentRun}
           onBuyUpgrade={buyPermUpgrade}
           onRefundAll={refundAllPermUpgrades}
           onBuyCharacter={buyCharacter}

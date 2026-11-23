@@ -16,6 +16,7 @@ import {
   WeaponId,
 } from '@/game/data';
 import {
+  clearAuxiliarySaveData,
   exportSaveData,
   getDefaultMeta,
   getTodayKey,
@@ -48,19 +49,33 @@ import {
 export function useMetaProgress(onSelectChar: (id: string) => void) {
   const [highScore, setHighScore] = useState<HighScore | null>(null);
   const [runHistory, setRunHistory] = useState<RunHistoryEntry[]>([]);
+  const runHistoryRef = useRef<RunHistoryEntry[]>([]);
+  runHistoryRef.current = runHistory;
+  const historyVersionRef = useRef(0);
   const [meta, setMeta] = useState<MetaProgress>(getDefaultMeta);
   const metaRef = useRef<MetaProgress>(meta);
-  metaRef.current = meta;
 
   const [unlockToast, setUnlockToast] = useState<string | null>(null);
   const unlockToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingProgressRef = useRef<{
+    kills: number;
+    bosses: number;
+    gold: number;
+    elapsed?: number;
+    level?: number;
+  } | null>(null);
+  const progressFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    const loadVersion = historyVersionRef.current;
     const hs = loadHighScore();
     setHighScore(hs);
     setRunHistory(loadRunHistory());
     loadRunHistoryAsync().then((fullHist) => {
-      if (fullHist.length > 0) setRunHistory(fullHist);
+      if (!cancelled && historyVersionRef.current === loadVersion && fullHist.length > 0) {
+        setRunHistory(fullHist);
+      }
     });
     let loaded = loadMeta();
     const hsElapsed = Math.floor(hs?.time ?? 0);
@@ -83,7 +98,9 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     if (loaded.settings?.musicVol !== undefined) gameAudio.setMusicVolume(loaded.settings.musicVol);
     if (loaded.settings?.sfxVol !== undefined) gameAudio.setSfxVolume(loaded.settings.sfxVol);
     return () => {
+      cancelled = true;
       if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
+      if (progressFlushTimerRef.current) clearTimeout(progressFlushTimerRef.current);
     };
   }, []);
 
@@ -238,64 +255,94 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     [commitMeta]
   );
 
+  const flushPendingDailyProgress = useCallback(() => {
+    if (progressFlushTimerRef.current) {
+      clearTimeout(progressFlushTimerRef.current);
+      progressFlushTimerRef.current = null;
+    }
+    const patch = pendingProgressRef.current;
+    if (!patch) return;
+    pendingProgressRef.current = null;
+
+    const today = getTodayKey();
+    const challenges = getDailyChallengesForDate(today);
+    const current = metaRef.current;
+    const daily =
+      current.daily && current.daily.dateKey === today
+        ? current.daily
+        : { dateKey: today, progress: {}, claimed: [] };
+    const prevAch = current.achievements ?? {
+      claimed: [],
+      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+    };
+
+    let changed = current.daily?.dateKey !== today;
+    const nextProgress = { ...daily.progress };
+
+    for (const ch of challenges) {
+      if (daily.claimed.includes(ch.id)) continue;
+      const prev = nextProgress[ch.id] || 0;
+      if (prev >= ch.target) continue;
+      let next = prev;
+      if (ch.kind === 'kills' && patch.kills) next = Math.min(ch.target, prev + patch.kills);
+      else if (ch.kind === 'bosses' && patch.bosses) next = Math.min(ch.target, prev + patch.bosses);
+      else if (ch.kind === 'gold' && patch.gold) next = Math.min(ch.target, prev + patch.gold);
+      else if (ch.kind === 'survive_sec' && patch.elapsed !== undefined) {
+        next = Math.min(ch.target, Math.max(prev, patch.elapsed));
+      } else if (ch.kind === 'level' && patch.level !== undefined) {
+        next = Math.min(ch.target, Math.max(prev, patch.level));
+      }
+      if (next !== prev) {
+        nextProgress[ch.id] = next;
+        changed = true;
+      }
+    }
+
+    const nextStats = { ...prevAch.stats };
+    if (patch.kills) {
+      nextStats.totalKills += patch.kills;
+      changed = true;
+    }
+    if (patch.bosses) {
+      nextStats.totalBosses += patch.bosses;
+      changed = true;
+    }
+    if (patch.elapsed !== undefined && patch.elapsed > nextStats.maxElapsed) {
+      nextStats.maxElapsed = patch.elapsed;
+      changed = true;
+    }
+
+    if (!changed) return;
+    commitMeta({
+      ...current,
+      daily: { dateKey: today, progress: nextProgress, claimed: daily.claimed },
+      achievements: { claimed: prevAch.claimed, stats: nextStats },
+    });
+  }, [commitMeta]);
+
   const handleDailyProgress = useCallback(
     (patch: { kills?: number; bosses?: number; gold?: number; elapsed?: number; level?: number }) => {
-      const today = getTodayKey();
-      const challenges = getDailyChallengesForDate(today);
-      const current = metaRef.current;
-      const daily =
-        current.daily && current.daily.dateKey === today
-          ? current.daily
-          : { dateKey: today, progress: {}, claimed: [] };
-      const prevAch = current.achievements ?? {
-        claimed: [],
-        stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+      const prev = pendingProgressRef.current ?? { kills: 0, bosses: 0, gold: 0 };
+      pendingProgressRef.current = {
+        kills: prev.kills + (patch.kills ?? 0),
+        bosses: prev.bosses + (patch.bosses ?? 0),
+        gold: prev.gold + (patch.gold ?? 0),
+        elapsed:
+          patch.elapsed !== undefined
+            ? Math.max(prev.elapsed ?? 0, patch.elapsed)
+            : prev.elapsed,
+        level:
+          patch.level !== undefined
+            ? Math.max(prev.level ?? 0, patch.level)
+            : prev.level,
       };
-
-      let changed = current.daily?.dateKey !== today;
-      const nextProgress = { ...daily.progress };
-
-      for (const ch of challenges) {
-        if (daily.claimed.includes(ch.id)) continue;
-        const prev = nextProgress[ch.id] || 0;
-        if (prev >= ch.target) continue;
-        let next = prev;
-        if (ch.kind === 'kills' && patch.kills) next = Math.min(ch.target, prev + patch.kills);
-        else if (ch.kind === 'bosses' && patch.bosses) next = Math.min(ch.target, prev + patch.bosses);
-        else if (ch.kind === 'gold' && patch.gold) next = Math.min(ch.target, prev + patch.gold);
-        else if (ch.kind === 'survive_sec' && patch.elapsed !== undefined) {
-          next = Math.min(ch.target, Math.max(prev, patch.elapsed));
-        } else if (ch.kind === 'level' && patch.level !== undefined) {
-          next = Math.min(ch.target, Math.max(prev, patch.level));
-        }
-        if (next !== prev) {
-          nextProgress[ch.id] = next;
-          changed = true;
-        }
-      }
-
-      const nextStats = { ...prevAch.stats };
-      if (patch.kills) {
-        nextStats.totalKills += patch.kills;
-        changed = true;
-      }
       if (patch.bosses) {
-        nextStats.totalBosses += patch.bosses;
-        changed = true;
+        flushPendingDailyProgress();
+      } else if (!progressFlushTimerRef.current) {
+        progressFlushTimerRef.current = setTimeout(flushPendingDailyProgress, 1200);
       }
-      if (patch.elapsed !== undefined && patch.elapsed > nextStats.maxElapsed) {
-        nextStats.maxElapsed = patch.elapsed;
-        changed = true;
-      }
-
-      if (!changed) return;
-      commitMeta({
-        ...current,
-        daily: { dateKey: today, progress: nextProgress, claimed: daily.claimed },
-        achievements: { claimed: prevAch.claimed, stats: nextStats },
-      });
     },
-    [commitMeta]
+    [flushPendingDailyProgress]
   );
 
   const claimAchievement = useCallback(
@@ -407,6 +454,8 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
 
   const recordRunEnd = useCallback(
     (entry: RunHistoryEntry, extra?: { maxCombo?: number; hasCurse?: boolean }) => {
+      flushPendingDailyProgress();
+      historyVersionRef.current += 1;
       setHighScore(saveHighScoreIfBetter(entry.elapsed, entry.kills, entry.level));
       saveRunHistoryAsync(entry).then(setRunHistory);
       const cur = metaRef.current;
@@ -429,11 +478,12 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         achievements: { ...prevAch, stats: nextStats },
       });
     },
-    [commitMeta]
+    [commitMeta, flushPendingDailyProgress]
   );
 
   const handleExportSave = useCallback(() => {
-    const data = exportSaveData();
+    flushPendingDailyProgress();
+    const data = exportSaveData(runHistoryRef.current);
     if (navigator.clipboard?.writeText) {
       navigator.clipboard
         .writeText(data)
@@ -441,7 +491,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         .catch(() => {});
     }
     window.prompt('Copie o código do seu save:', data);
-  }, []);
+  }, [flushPendingDailyProgress]);
 
   const handleImportSave = useCallback(() => {
     const raw = window.prompt('Cole o código JSON do save exportado:');
@@ -451,13 +501,21 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       toast.error('Código de save inválido ou corrompido.');
       return;
     }
+    historyVersionRef.current += 1;
+    pendingProgressRef.current = null;
     metaRef.current = imported;
     setMeta(imported);
     setHighScore(loadHighScore());
     setRunHistory(loadRunHistory());
+    loadRunHistoryAsync().then((full) => {
+      setRunHistory(full);
+    });
+    if (imported.settings?.musicVol !== undefined) gameAudio.setMusicVolume(imported.settings.musicVol);
+    if (imported.settings?.sfxVol !== undefined) gameAudio.setSfxVolume(imported.settings.sfxVol);
+    onSelectChar(imported.unlockedChars[0] || 'alaric');
     gameAudio.playChest();
     toast.success('Progresso restaurado com sucesso!');
-  }, []);
+  }, [onSelectChar]);
 
   const devUnlockAll = useCallback(() => {
     commitMeta({
@@ -479,6 +537,11 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
   }, [commitMeta]);
 
   const devResetMeta = useCallback(() => {
+    historyVersionRef.current += 1;
+    pendingProgressRef.current = null;
+    clearAuxiliarySaveData();
+    setHighScore(null);
+    setRunHistory([]);
     commitMeta(getDefaultMeta());
     onSelectChar('alaric');
   }, [commitMeta, onSelectChar]);

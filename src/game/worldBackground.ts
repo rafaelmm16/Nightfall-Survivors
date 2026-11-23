@@ -502,17 +502,18 @@ export function drawBackground(
           ? '#a3e635'
           : '#c084fc';
   ctx.fillStyle = moteColor;
+  const posMod = (v: number, m: number) => ((v % m) + m) % m;
   for (let m = 0; m < 22; m++) {
     const seedX = tileHash(m, 11, 7) * width;
     const seedY = tileHash(m, 23, 9) * height;
     const driftX =
       mapId === 'glacier'
-        ? (seedX + time * (18 + (m % 5) * 4) + Math.sin(time * 2 + m) * 20) % width
-        : (seedX + Math.sin(time * 1.5 + m) * 28 + width) % width;
+        ? posMod(seedX + time * (18 + (m % 5) * 4) + Math.sin(time * 2 + m) * 20, width)
+        : posMod(seedX + Math.sin(time * 1.5 + m) * 28, width);
     const driftY =
       mapId === 'glacier'
-        ? (seedY + time * (32 + (m % 4) * 7)) % height
-        : (seedY - time * (22 + (m % 5) * 6) + height * 100) % height;
+        ? posMod(seedY + time * (32 + (m % 4) * 7), height)
+        : posMod(seedY - time * (22 + (m % 5) * 6), height);
     ctx.globalAlpha = 0.25 + Math.sin(time * 3 + m) * 0.15;
     const sz = m % 3 === 0 ? 3 : 2;
     ctx.fillRect(Math.round(driftX), Math.round(driftY), sz, sz);

@@ -44,16 +44,13 @@ export function GameIcon({ kind, id, size = 24, className, evolved = false }: Ga
                 : [WEAPON_ICON_BODIES, WEAPON_SPRITES];
 
   const body = bodyMap[id] || WEAPON_ICON_BODIES.whip;
-  const sprite = spriteMap[id] || WEAPON_SPRITES.whip;
   if (!body) return null;
 
-  const vw = sprite?.w ?? 16;
-  const vh = sprite?.h ?? 16;
-
+  // All SVG bodies from pixelSpriteToSvgBody are centered onto a 16x16 grid
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox={`0 0 ${vw} ${vh}`}
+      viewBox="0 0 16 16"
       width={size}
       height={size}
       shapeRendering="crispEdges"

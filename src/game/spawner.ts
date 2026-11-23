@@ -99,14 +99,15 @@ function pickEnemyType(elapsed: number): keyof typeof ENEMY_TYPES {
   }
   if (r < 0.08) return "cultist";
   if (r < 0.16) return "zombie";
-  if (r < 0.28) return "wraith";
-  if (r < 0.4) return "werewolf";
-  if (r < 0.5) return "lich_acolyte";
-  if (r < 0.6) return "banshee";
-  if (r < 0.72) return "leech";
-  if (r < 0.82) return "knight";
-  if (r < 0.9) return "bomber";
-  if (r < 0.96) return "summoner";
+  if (r < 0.27) return "wraith";
+  if (r < 0.38) return "werewolf";
+  if (r < 0.48) return "lich_acolyte";
+  if (r < 0.58) return "banshee";
+  if (r < 0.69) return "leech";
+  if (r < 0.78) return "knight";
+  if (r < 0.86) return "bomber";
+  if (r < 0.92) return "summoner";
+  if (r < 0.96) return "demon";
   return "gargoyle";
 }
 
@@ -138,13 +139,14 @@ export function spawnEnemy(
     eng.mode === "infinite"
       ? 1 + Math.min(0.65, Math.max(0, eng.elapsed - 300) / 900)
       : 1;
+  const dailyEnemySpd = (eng.dailyMutators ?? []).includes("turbo_speed") ? 1.15 : 1;
   const enemy = new Enemy(
     ENEMY_TYPES[typeKey],
     x,
     y,
     hpMult,
     dmgMult,
-    diff.enemySpeedMult * mapDef.enemySpeedMult * infSpeedScale,
+    diff.enemySpeedMult * mapDef.enemySpeedMult * infSpeedScale * dailyEnemySpd,
   );
   eng.enemies.push(enemy);
   return enemy;

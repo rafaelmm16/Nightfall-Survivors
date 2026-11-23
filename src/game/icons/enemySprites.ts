@@ -261,6 +261,7 @@ export const ENEMY_SPRITES: Record<string, PixelSpriteDef> = {
       r: '#9f1239',
       D: '#1e1b2e',
       Y: '#fde047',
+      y: '#eab308',
       P: '#e2e8f0',
     },
     rows: [
@@ -564,7 +565,7 @@ export const ENEMY_SPRITES: Record<string, PixelSpriteDef> = {
   knight: {
     w: 16,
     h: 16,
-    palette: { ...COMMON, S: '#94a3b8', s: '#475569', W: '#e2e8f0', R: '#ef4444' },
+    palette: { ...COMMON, S: '#94a3b8', s: '#475569', D: '#334155', W: '#e2e8f0', R: '#ef4444' },
     rows: [
       '.....######.....',
       '....#SSSSSS#....',

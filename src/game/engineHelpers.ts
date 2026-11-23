@@ -1,5 +1,5 @@
 import { gameAudio } from "./audio";
-import { EnemyId, WeaponId } from "./data";
+import { EnemyId, WEAPONS, WeaponId } from "./data";
 import { Enemy, FloatingText, Pickup, Player, Projectile } from "./entities";
 import { EngineState } from "./types";
 
@@ -36,9 +36,13 @@ export function applyPlayerHazardDamage(
   if (eng.godMode) return false;
   const isPerfectParry = p.parryWindowTimer > 0;
   if (!isPerfectParry && p.invulnTimer > 0) return false;
+  // Prevent multi-frame parry spam during Gideon's 3.5s Ultimate Perfect Parry
+  if (isPerfectParry && p.parryFlashTimer > 0.15) return false;
   if (isPerfectParry || (p.parryChance > 0 && Math.random() < p.parryChance)) {
     p.invulnTimer = Math.max(p.invulnTimer, 0.55);
-    p.parryWindowTimer = 0;
+    if (p.parryWindowTimer <= 0.5) {
+      p.parryWindowTimer = 0;
+    }
     p.parryFlashTimer = 0.45;
     p.dashCooldown *= 0.5;
     eng.screenFlash = { color: isPerfectParry ? "#fde047" : "#38bdf8", alpha: isPerfectParry ? 0.28 : 0.18 };
@@ -72,16 +76,18 @@ export function applyPlayerHazardDamage(
         e.hp -= riposteDmg;
         e.hitFlash = 0.14;
         e.slowTimer = Math.max(e.slowTimer, 1.8);
-        const len = d || 1;
-        e.knockX += (dx / len) * 320;
-        e.knockY += (dy / len) * 320;
+        if (!e.isBoss) {
+          const len = d || 1;
+          e.knockX += (dx / len) * 320;
+          e.knockY += (dy / len) * 320;
+        }
       }
     }
     if (eng.enemyProjectiles && eng.enemyProjectiles.length > 0) {
       const remaining = [];
       for (const ep of eng.enemyProjectiles) {
         if (Math.hypot(ep.x - p.x, ep.y - p.y) <= shockR + 20) {
-          // Reflect enemy projectile back as a homing counter-bolt!
+          // Reflect enemy projectile back as a homing counter-bolt (raw damage; damageEnemy scales by damageMult)
           eng.projectiles.push(
             new Projectile({
               x: ep.x,
@@ -89,7 +95,7 @@ export function applyPlayerHazardDamage(
               vx: -ep.vx * 1.9,
               vy: -ep.vy * 1.9,
               radius: 9,
-              damage: Math.round(95 * p.damageMult),
+              damage: 95,
               pierce: 2,
               life: 1.4,
               color: "#38bdf8",
@@ -157,9 +163,11 @@ export function applyPlayerHazardDamage(
       if (d <= 135) {
         e.hp -= thornDmg;
         e.hitFlash = 0.1;
-        const len = d || 1;
-        e.knockX += (dx / len) * 240;
-        e.knockY += (dy / len) * 240;
+        if (!e.isBoss) {
+          const len = d || 1;
+          e.knockX += (dx / len) * 240;
+          e.knockY += (dy / len) * 240;
+        }
       }
     }
   }
@@ -285,15 +293,25 @@ export function updateShrines(
           eng.bannerText = "ALTAR DE CARGA · +40% ESPECIAL & FÚRIA";
           eng.bannerTimer = 2.6;
         } else if (sh.kind === "chaos") {
-          const wIds = Object.keys(p.weapons) as WeaponId[];
+          const wIds = (Object.keys(p.weapons) as WeaponId[]).filter((wId) => {
+            const st = p.weapons[wId];
+            return st && (eng.mode === "infinite" || st.level < WEAPONS[wId].maxLevel);
+          });
           if (wIds.length > 0) {
             const pickW = wIds[Math.floor(Math.random() * wIds.length)];
             p.addWeapon(pickW, eng.mode === "infinite");
+            p.gold += 25;
+            cb.onDailyProgress?.({ gold: 25 });
+            eng.bannerText = "ALTAR DO CAOS · ARMA APRIMORADA + 25 OURO";
+          } else {
+            p.gold += 75;
+            cb.onDailyProgress?.({ gold: 75 });
+            if (!(eng.curses || []).includes("no_heal")) {
+              p.healWithShield(35);
+            }
+            eng.bannerText = "ALTAR DO CAOS · +75 OURO";
           }
-          p.gold += 25;
-          cb.onDailyProgress?.({ gold: 25 });
           spawnParticles(eng, sh.x, sh.y, "#c084fc", 24, 230);
-          eng.bannerText = "ALTAR DO CAOS · ARMA APRIMORADA + 25 OURO";
           eng.bannerTimer = 2.6;
         } else {
           p.gold += 50;
@@ -350,14 +368,26 @@ export function updateBossHazards(
     }
     const d = Math.hypot(p.x - ep.x, p.y - ep.y);
     if (d <= p.radius + ep.radius) {
-      enemyProjs.splice(i, 1);
+      // Keep ep in eng.enemyProjectiles so Parry can reflect the triggering projectile itself
+      const listBefore = eng.enemyProjectiles;
       if (applyPlayerHazardDamage(eng, p, ep.damage, 7, spawnParticles, cb)) {
+        const idx = (eng.enemyProjectiles || []).indexOf(ep);
+        if (idx !== -1) eng.enemyProjectiles!.splice(idx, 1);
         return true;
       }
+      if (eng.enemyProjectiles !== listBefore) {
+        // Parry replaced eng.enemyProjectiles (reflected nearby projectiles) — stop iterating stale array
+        break;
+      }
+      enemyProjs.splice(i, 1);
     } else if (d <= p.radius + ep.radius + 26 && p.grazeCooldown <= 0) {
       p.grazeCooldown = 0.45;
       p.dashCooldown = Math.max(0, p.dashCooldown - 0.3);
       p.gold += 3;
+      if (eng.activeChallenge?.kind === "gold") {
+        eng.activeChallenge.progress += 3;
+      }
+      cb.onDailyProgress?.({ gold: 3 });
       eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 4);
       spawnParticles(eng, p.x, p.y, "#38bdf8", 5, 110);
       if (eng.floatingTexts.length < 40) {
@@ -470,7 +500,11 @@ export function updateInGameChallenge(
     }
     if (ch.progress >= ch.target) {
       p.gold += ch.rewardGold;
-      if (p.gainXp(ch.rewardXp)) leveledUp = true;
+      const lvls = p.gainXpLevels(ch.rewardXp);
+      if (lvls > 0) {
+        eng.pendingLevelUps = (eng.pendingLevelUps ?? 0) + lvls;
+        leveledUp = true;
+      }
       cb.onDailyProgress?.({ gold: ch.rewardGold });
       spawnParticles(eng, p.x, p.y, "#fbbf24", 20, 210);
       eng.floatingTexts.push(
@@ -556,7 +590,7 @@ export function updateNightEvents(
   damageEnemyFn: (e: Enemy, dmg: number, wId: WeaponId) => void,
 ): void {
   if (!eng.nightEvent) {
-    if (eng.elapsed >= (eng.nextNightEventTime ?? 90)) {
+    if (!eng.eclipseArena && eng.elapsed >= (eng.nextNightEventTime ?? 90)) {
       eng.nextNightEventTime = eng.elapsed + 95;
       const kinds = [
         { kind: "blood_moon" as const, title: "Lua de Sangue (2x XP/Ouro)", icon: "🩸", duration: 25 },

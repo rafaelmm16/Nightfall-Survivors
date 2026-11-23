@@ -24,8 +24,11 @@ import {
 import { GameIcon } from '../GameIcon';
 import { ExpeditionBuffIcon, TrailGlyph } from '../UiGlyph';
 
+export type ShopSectionId = 'blessings' | 'unlocks' | 'expedition' | 'customization';
+
 interface ShopTabProps {
   meta: MetaProgress;
+  initialSection?: ShopSectionId;
   onBuyUpgrade: (id: PermUpgradeId) => void;
   onRefundAll: () => void;
   onBuyCharacter: (id: string) => void;
@@ -38,6 +41,7 @@ interface ShopTabProps {
 
 export function ShopTab({
   meta,
+  initialSection = 'blessings',
   onBuyUpgrade,
   onRefundAll,
   onBuyCharacter,
@@ -47,7 +51,7 @@ export function ShopTab({
   onBuyDamageStyle,
   onBuyExpeditionBuff,
 }: ShopTabProps) {
-  const [shopSection, setShopSection] = useState<'blessings' | 'unlocks' | 'expedition' | 'customization'>('blessings');
+  const [shopSection, setShopSection] = useState<ShopSectionId>(initialSection);
   const equippedSkinId = meta.settings?.auraSkin ?? 'default';
   const equippedSkin = AURA_SKINS.find((s) => s.id === equippedSkinId) || AURA_SKINS[0];
   const equippedTrailId = meta.settings?.trailSkin ?? 'none';

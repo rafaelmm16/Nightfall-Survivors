@@ -25,7 +25,7 @@ export function GameOverModal({
 
   const medals: Array<{ icon: React.ReactNode; label: string }> = [];
   if (hud.kills >= 250) medals.push({ icon: <Skull size={12} />, label: 'Exterminador' });
-  if ((hud.combo ?? 0) >= 100) medals.push({ icon: <Flame size={12} />, label: 'Mestre do Combo' });
+  if ((hud.maxCombo ?? hud.combo ?? 0) >= 100) medals.push({ icon: <Flame size={12} />, label: 'Mestre do Combo' });
   if (hud.weapons.some((w) => w.evolved)) medals.push({ icon: <Zap size={12} />, label: 'Arsenal Evoluído' });
   if ((hud.curses?.length ?? 0) > 0) medals.push({ icon: <Award size={12} />, label: 'Sob Maldição' });
   if (hud.elapsed >= 300) medals.push({ icon: <Hourglass size={12} />, label: 'Veterano da Noite' });

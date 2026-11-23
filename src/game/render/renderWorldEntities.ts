@@ -280,7 +280,9 @@ export function renderWorldEntities(
 
       // Capture fill rising from center as player channels
       if (pct > 0) {
-        const fillGrad = ctx.createRadialGradient(sx, sy, 6, sx, sy, sh.radius * pct);
+        const r1 = Math.max(2, sh.radius * pct);
+        const r0 = Math.min(6, r1 * 0.5);
+        const fillGrad = ctx.createRadialGradient(sx, sy, r0, sx, sy, r1);
         fillGrad.addColorStop(0, `${cfg.color}55`);
         fillGrad.addColorStop(1, `${cfg.color}1c`);
         ctx.fillStyle = fillGrad;
@@ -508,100 +510,113 @@ export function renderWorldEntities(
     }
     ctx.restore();
 
-    const boss = eng.enemies.find((e) => e.type.id === 'boss_eclipse' && e.hp > 0);
-    for (const pil of arena.pillars) {
-      const px = pil.x - camX;
-      const py = pil.y - camY;
-      const ratio = Math.max(0, pil.hp / pil.maxHp);
-
-      // Tether beam to boss with traveling energy bead
-      if (boss) {
-        const bx = boss.x - camX;
-        const by = boss.y - camY;
-        ctx.strokeStyle = 'rgba(156, 120, 184, 0.42)';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-        ctx.lineTo(bx, by);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#d8c2eb';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-        ctx.lineTo(bx, by);
-        ctx.stroke();
-
-        const travel = (t * 0.9) % 1;
-        const tx = px + (bx - px) * travel;
-        const ty = py + (by - py) * travel;
-        ctx.fillStyle = '#f5e2b3';
-        ctx.beginPath();
-        ctx.arc(tx, ty, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Carved octagonal obsidian monolith
-      ctx.fillStyle = '#1b1321';
-      ctx.strokeStyle = '#b48fd4';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      for (let s = 0; s < 8; s++) {
-        const a = (Math.PI * 2 * s) / 8 + Math.PI / 8;
-        const vx = px + Math.cos(a) * pil.radius;
-        const vy = py + Math.sin(a) * pil.radius;
-        if (s === 0) ctx.moveTo(vx, vy);
-        else ctx.lineTo(vx, vy);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Inner glowing crystal core
-      ctx.fillStyle = '#d8c2eb';
-      ctx.beginPath();
-      ctx.arc(px, py, 6 + Math.sin(t * 5) * 1.2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Iron-framed pillar HP bar
-      const bw = 48;
-      ctx.fillStyle = '#0d0b0a';
-      ctx.fillRect(px - bw / 2 - 1, py - pil.radius - 14, bw + 2, 7);
-      ctx.fillStyle = '#b48fd4';
-      ctx.fillRect(px - bw / 2, py - pil.radius - 13, bw * ratio, 5);
-    }
-
-    if (isPhase3 && boss) {
-      const bx = boss.x - camX;
-      const by = boss.y - camY;
-      const beamLen = arena.radius * 1.6;
-      for (let b = 0; b < 2; b++) {
-        const ang = arena.laserAngle + b * Math.PI;
-        const ex = bx + Math.cos(ang) * beamLen;
-        const ey = by + Math.sin(ang) * beamLen;
-        ctx.strokeStyle = 'rgba(158, 31, 43, 0.34)';
-        ctx.lineWidth = 24;
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.lineTo(ex, ey);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(214, 70, 84, 0.85)';
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.lineTo(ex, ey);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#f5e2b3';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.lineTo(ex, ey);
-        ctx.stroke();
-      }
-    }
-
     ctx.restore();
   }
+}
+
+export function renderEclipseArenaOverlay(
+  ctx: CanvasRenderingContext2D,
+  camX: number,
+  camY: number,
+  eng: EngineState
+): void {
+  const arena = eng.eclipseArena;
+  if (!arena) return;
+  const t = eng.elapsed;
+  const isPhase3 = arena.phase === 3;
+  const boss = eng.enemies.find((e) => e.type.id === 'boss_eclipse' && e.hp > 0);
+
+  ctx.save();
+  for (const pil of arena.pillars) {
+    const px = pil.x - camX;
+    const py = pil.y - camY;
+    const ratio = Math.max(0, pil.hp / pil.maxHp);
+
+    if (boss) {
+      const bx = boss.x - camX;
+      const by = boss.y - camY;
+      ctx.strokeStyle = 'rgba(156, 120, 184, 0.42)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#d8c2eb';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+
+      const travel = (t * 0.9) % 1;
+      const tx = px + (bx - px) * travel;
+      const ty = py + (by - py) * travel;
+      ctx.fillStyle = '#f5e2b3';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Carved octagonal obsidian monolith
+    ctx.fillStyle = '#1b1321';
+    ctx.strokeStyle = '#b48fd4';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let s = 0; s < 8; s++) {
+      const a = (Math.PI * 2 * s) / 8 + Math.PI / 8;
+      const vx = px + Math.cos(a) * pil.radius;
+      const vy = py + Math.sin(a) * pil.radius;
+      if (s === 0) ctx.moveTo(vx, vy);
+      else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner glowing crystal core
+    ctx.fillStyle = '#d8c2eb';
+    ctx.beginPath();
+    ctx.arc(px, py, 6 + Math.sin(t * 5) * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Iron-framed pillar HP bar
+    const bw = 48;
+    ctx.fillStyle = '#0d0b0a';
+    ctx.fillRect(px - bw / 2 - 1, py - pil.radius - 14, bw + 2, 7);
+    ctx.fillStyle = '#b48fd4';
+    ctx.fillRect(px - bw / 2, py - pil.radius - 13, bw * ratio, 5);
+  }
+
+  if (isPhase3 && boss) {
+    const bx = boss.x - camX;
+    const by = boss.y - camY;
+    const beamLen = arena.radius * 1.6;
+    for (let b = 0; b < 2; b++) {
+      const ang = arena.laserAngle + b * Math.PI;
+      const ex = bx + Math.cos(ang) * beamLen;
+      const ey = by + Math.sin(ang) * beamLen;
+      ctx.strokeStyle = 'rgba(158, 31, 43, 0.34)';
+      ctx.lineWidth = 24;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(214, 70, 84, 0.85)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f5e2b3';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }

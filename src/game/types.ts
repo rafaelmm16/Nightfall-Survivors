@@ -172,6 +172,7 @@ export interface HudSnapshot {
   freezeTimer?: number;
   revivalsLeft?: number;
   combo?: number;
+  maxCombo?: number;
   comboTimer?: number;
   ultCharge?: number;
   nightEvent?: NightEvent | null;
@@ -426,6 +427,7 @@ export interface EngineState {
   keys: Record<string, boolean>;
   joyVec: { x: number; y: number; active: boolean };
   upgradeChoices: UpgradeChoice[];
+  pendingLevelUps?: number;
   hudTick: number;
   activeChallenge?: InGameChallenge | null;
   challengeCooldown?: number;

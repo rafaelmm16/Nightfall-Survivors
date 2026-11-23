@@ -30,18 +30,18 @@ function hashString(str: string): number {
     h ^= str.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return Math.abs(h);
+  return h >>> 0;
 }
 
 export function getDailySeedConfig(dateKey: string): DailySeedConfig {
   const seed = hashString(`nightfall_daily_${dateKey}`);
   const char = CHARACTERS[seed % CHARACTERS.length];
-  const map = MAPS[(seed >> 4) % MAPS.length];
+  const map = MAPS[(seed >>> 4) % MAPS.length];
   const diffs: DifficultyId[] = ['normal', 'hard', 'nightmare'];
-  const difficulty = diffs[(seed >> 8) % diffs.length];
+  const difficulty = diffs[(seed >>> 8) % diffs.length];
 
-  const m1Idx = (seed >> 12) % DAILY_MUTATORS.length;
-  let m2Idx = (seed >> 16) % DAILY_MUTATORS.length;
+  const m1Idx = (seed >>> 12) % DAILY_MUTATORS.length;
+  let m2Idx = (seed >>> 16) % DAILY_MUTATORS.length;
   if (m2Idx === m1Idx) m2Idx = (m1Idx + 1) % DAILY_MUTATORS.length;
 
   return {

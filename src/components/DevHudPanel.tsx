@@ -163,10 +163,14 @@ export function DevHudPanel({
 
   const devKillAllEnemies = () => {
     const eng = engRef.current;
+    const hadBoss = eng.enemies.some((e) => e.isBoss && e.hp > 0);
     for (const e of eng.enemies) {
       e.hp = 0;
     }
     eng.enemies = [];
+    if (hadBoss && !eng.eclipseArena) {
+      eng.nextBossTime = eng.elapsed + (eng.mode === 'boss_rush' ? 25 : 45);
+    }
     onSyncHud(null);
   };
 

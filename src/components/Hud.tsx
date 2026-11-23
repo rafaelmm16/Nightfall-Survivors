@@ -22,6 +22,7 @@ interface HudProps {
   hud: HudSnapshot;
   muted: boolean;
   isTouch: boolean;
+  isPlaying?: boolean;
   onToggleMute: () => void;
   onTogglePause: () => void;
   onTriggerDash?: () => void;
@@ -33,6 +34,7 @@ export function Hud({
   hud,
   muted,
   isTouch,
+  isPlaying = true,
   onToggleMute,
   onTogglePause,
   onTriggerDash,
@@ -41,6 +43,15 @@ export function Hud({
 }: HudProps) {
   const joyBaseRef = useRef<HTMLDivElement | null>(null);
   const joyKnobRef = useRef<HTMLDivElement | null>(null);
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
+
+  useEffect(() => {
+    if (!isPlaying) {
+      if (joyBaseRef.current) joyBaseRef.current.style.opacity = '0';
+      onJoystickMove(0, 0, false);
+    }
+  }, [isPlaying, onJoystickMove]);
 
   useEffect(() => {
     let activeTouchId: number | null = null;
@@ -98,7 +109,7 @@ export function Hud({
     };
 
     const handleTouchStart = (e: TouchEvent) => {
-      if (isInteractiveTarget(e.target)) return;
+      if (!isPlayingRef.current || isInteractiveTarget(e.target)) return;
       if (activeTouchId !== null || e.changedTouches.length === 0) return;
 
       const touch = e.changedTouches[0];
@@ -112,6 +123,10 @@ export function Hud({
 
     const handleTouchMove = (e: TouchEvent) => {
       if (activeTouchId === null) return;
+      if (!isPlayingRef.current) {
+        resetDrag();
+        return;
+      }
       let touch: Touch | null = null;
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === activeTouchId) {
@@ -147,7 +162,7 @@ export function Hud({
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      if (e.pointerType === 'touch' || activeTouchId !== null) return;
+      if (!isPlayingRef.current || e.pointerType === 'touch' || activeTouchId !== null) return;
       if (e.button !== 0 || isInteractiveTarget(e.target)) return;
 
       activePointerId = e.pointerId;
@@ -158,6 +173,10 @@ export function Hud({
 
     const handlePointerMove = (e: PointerEvent) => {
       if (activePointerId === null || e.pointerId !== activePointerId) return;
+      if (!isPlayingRef.current) {
+        resetDrag();
+        return;
+      }
       updateFromPoint(e.clientX, e.clientY, false);
     };
 
@@ -165,6 +184,10 @@ export function Hud({
       if (activePointerId !== null && e.pointerId === activePointerId) {
         resetDrag();
       }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) resetDrag();
     };
 
     window.addEventListener('touchstart', handleTouchStart, { passive: false });
@@ -175,6 +198,9 @@ export function Hud({
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
+    window.addEventListener('blur', resetDrag);
+    window.addEventListener('contextmenu', resetDrag);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       window.removeEventListener('touchstart', handleTouchStart);
@@ -185,6 +211,9 @@ export function Hud({
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
+      window.removeEventListener('blur', resetDrag);
+      window.removeEventListener('contextmenu', resetDrag);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [onJoystickMove]);
 
@@ -198,8 +227,7 @@ export function Hud({
   const activeMap = MAPS.find((m) => m.id === hud.mapId) || MAPS[0];
   const activeDiff = DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1];
 
-  const triggerMobileDash = (e: React.TouchEvent | React.MouseEvent) => {
-    e.preventDefault();
+  const triggerMobileDash = (e: React.PointerEvent) => {
     e.stopPropagation();
     if (!dashReady) return;
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -208,8 +236,7 @@ export function Hud({
     onTriggerDash?.();
   };
 
-  const triggerMobileUlt = (e: React.TouchEvent | React.MouseEvent) => {
-    e.preventDefault();
+  const triggerMobileUlt = (e: React.PointerEvent) => {
     e.stopPropagation();
     if (!ultReady) return;
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -476,8 +503,7 @@ export function Hud({
         <button
           type="button"
           className={`mobile-pad pad-ult ${ultReady ? 'ready' : 'charging'}`}
-          onTouchStart={triggerMobileUlt}
-          onMouseDown={triggerMobileUlt}
+          onPointerDown={triggerMobileUlt}
           aria-label={ultReady ? `Usar ${currentChar.ultimate.name}` : `Especial ${Math.floor(ultCharge)}%`}
         >
           <svg className="mobile-pad-ring" viewBox="0 0 64 64" aria-hidden="true">
@@ -500,8 +526,7 @@ export function Hud({
         <button
           type="button"
           className={`mobile-pad pad-dash ${dashReady ? 'ready' : 'cooldown'}`}
-          onTouchStart={triggerMobileDash}
-          onMouseDown={triggerMobileDash}
+          onPointerDown={triggerMobileDash}
           aria-label={dashReady ? 'Executar Dash' : `Dash em recarga ${dashCd.toFixed(1)}s`}
         >
           <svg className="mobile-pad-ring" viewBox="0 0 64 64" aria-hidden="true">

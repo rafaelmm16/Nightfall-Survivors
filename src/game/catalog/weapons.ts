@@ -331,7 +331,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     ],
     getStats(lvl, evolved = false) {
       if (evolved) {
-        return { damage: 120, cooldown: 0.95, count: 6, pierce: 8, speed: 360 };
+        return { damage: 120, cooldown: 0.95, count: 6, pierce: 8, speed: 360, aoeRadius: 165 };
       }
       let count = 1;
       if (lvl >= 2) count++;
@@ -343,6 +343,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
         count,
         pierce: 3 + (lvl >= 6 ? 3 : 0),
         speed: 310 + lvl * 10,
+        aoeRadius: 92 + (lvl >= 3 ? 22 : 0) + (lvl >= 6 ? 22 : 0),
       };
     },
   },
@@ -669,7 +670,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '⚛️',
     maxLevel: 8,
     fusionOnly: true,
-    unlockHint: 'Fusão: Lança Infernal (★) + Zero Absoluto (★)',
+    unlockHint: 'Fusão: Fúria do Inferno (★) + Zero Absoluto (★)',
     description: 'Fusão secreta que dispara esferas de fogo e gelo com explosão congelante.',
     evolution: {
       name: 'Orbe Termo-Arcano',
@@ -783,7 +784,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '🌑',
     maxLevel: 8,
     fusionOnly: true,
-    unlockHint: 'Fusão: Solstício Eterno (★) + Tempestade Astral (★)',
+    unlockHint: 'Fusão: Solstício Eterno (★) + Trovão Celestial (★)',
     description: 'Fusão secreta que cria um eclipse gravitacional que vaporiza inimigos em área.',
     evolution: {
       name: 'Eclipse Astral',
@@ -958,8 +959,14 @@ export function getWeaponStats(id: WeaponId, level: number, evolved = false): We
   return {
     ...base,
     damage: Math.round(base.damage * (1 + extra * 0.18)),
-    cooldown: base.cooldown !== undefined ? Math.max(0.18, base.cooldown * Math.pow(0.96, extra)) : undefined,
-    interval: base.interval !== undefined ? Math.max(0.15, base.interval * Math.pow(0.96, extra)) : undefined,
+    cooldown:
+      base.cooldown !== undefined
+        ? Math.max(Math.min(0.18, base.cooldown), base.cooldown * Math.pow(0.96, extra))
+        : undefined,
+    interval:
+      base.interval !== undefined
+        ? Math.max(Math.min(0.15, base.interval), base.interval * Math.pow(0.96, extra))
+        : undefined,
     count: base.count !== undefined ? base.count + Math.floor(extra / 3) : undefined,
   };
 }

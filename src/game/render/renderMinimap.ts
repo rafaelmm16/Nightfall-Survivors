@@ -283,6 +283,8 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
 
   ctx.beginPath();
   ctx.arc(cx, cy, (size - 12) * 0.25, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
   ctx.arc(cx, cy, (size - 12) * 0.5, 0, Math.PI * 2);
   ctx.stroke();
 
@@ -403,6 +405,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
     } else if (pk.kind === 'gold') {
       ctx.fillStyle = 'rgba(207, 163, 78, 0.72)';
       ctx.fillRect(mx - 1, my - 1, 2, 2);
+    } else if (pk.kind === 'nuke' || pk.kind === 'freeze_all' || pk.kind === 'frenzy_orb') {
+      ctx.fillStyle = pk.kind === 'nuke' ? '#fde047' : pk.kind === 'freeze_all' ? '#38bdf8' : '#fb923c';
+      ctx.beginPath();
+      ctx.arc(mx, my, 2.4, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -478,6 +485,23 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
     } else {
       ctx.fillStyle = 'rgba(184, 58, 68, 0.82)';
       ctx.fillRect(mx - 1.1, my - 1.1, 2.2, 2.2);
+    }
+  }
+
+  // Co-op Player 2 marker
+  if (eng.coOpMode && eng.player2 && eng.player2.hp > 0) {
+    const p2dx = eng.player2.x - p.x;
+    const p2dy = eng.player2.y - p.y;
+    if (Math.abs(p2dx) <= range && Math.abs(p2dy) <= range) {
+      const p2mx = cx + p2dx * scale;
+      const p2my = cy + p2dy * scale;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(p2mx, p2my, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ebe2d0';
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
   }
 

@@ -206,16 +206,20 @@ export class Player {
     }
   }
 
-  gainXp(amount: number): boolean {
+  gainXpLevels(amount: number): number {
     this.xp += amount * this.xpMult;
-    let leveled = false;
+    let gained = 0;
     while (this.xp >= this.xpToNext) {
       this.xp -= this.xpToNext;
       this.level++;
       this.xpToNext = Math.floor(10 + this.level * 9 + Math.pow(this.level, 1.55) * 3.4);
-      leveled = true;
+      gained++;
     }
-    return leveled;
+    return gained;
+  }
+
+  gainXp(amount: number): boolean {
+    return this.gainXpLevels(amount) > 0;
   }
 
   healWithShield(amount: number): void {
@@ -226,7 +230,7 @@ export class Player {
     const overflow = amount - toHp;
     if (overflow > 0) {
       const maxShield = Math.round(this.maxHp * 0.4);
-      this.shield = Math.min(maxShield, this.shield + Math.round(overflow * 0.65));
+      this.shield = Math.max(this.shield, Math.min(maxShield, this.shield + Math.round(overflow * 0.65)));
     }
   }
 

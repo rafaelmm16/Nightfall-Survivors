@@ -38,44 +38,49 @@ const MetaProgressSchema = z.object({
   permUpgrades: z.record(z.string(), z.number().int().nonnegative()).catch({}),
   unlockedChars: z.array(z.string()).catch(DEFAULT_UNLOCKED_CHARS),
   unlockedWeapons: z.array(z.string()).catch(DEFAULT_UNLOCKED_WEAPONS),
-  unlockedAuras: z.array(z.string()).optional(),
-  unlockedTrails: z.array(z.string()).optional(),
-  unlockedDamageStyles: z.array(z.string()).optional(),
-  unlockedTalents: z.array(z.string()).optional(),
-  expeditionBuffs: z.array(z.string()).optional(),
+  unlockedAuras: z.array(z.string()).optional().catch(undefined),
+  unlockedTrails: z.array(z.string()).optional().catch(undefined),
+  unlockedDamageStyles: z.array(z.string()).optional().catch(undefined),
+  unlockedTalents: z.array(z.string()).optional().catch(undefined),
+  expeditionBuffs: z.array(z.string()).optional().catch(undefined),
   settings: z
     .object({
-      musicVol: z.number().min(0).max(1).optional(),
-      sfxVol: z.number().min(0).max(1).optional(),
-      showDamageNumbers: z.boolean().optional(),
-      screenShake: z.boolean().optional(),
-      reducedParticles: z.boolean().optional(),
-      auraSkin: z.string().optional(),
-      trailSkin: z.string().optional(),
-      damageStyle: z.string().optional(),
+      musicVol: z.number().min(0).max(1).optional().catch(undefined),
+      sfxVol: z.number().min(0).max(1).optional().catch(undefined),
+      showDamageNumbers: z.boolean().optional().catch(undefined),
+      screenShake: z.boolean().optional().catch(undefined),
+      reducedParticles: z.boolean().optional().catch(undefined),
+      auraSkin: z.string().optional().catch(undefined),
+      trailSkin: z.string().optional().catch(undefined),
+      damageStyle: z.string().optional().catch(undefined),
     })
-    .optional(),
+    .optional()
+    .catch(undefined),
   daily: z
     .object({
-      dateKey: z.string(),
+      dateKey: z.string().catch(''),
       progress: z.record(z.string(), z.number()).catch({}),
       claimed: z.array(z.string()).catch([]),
     })
-    .optional(),
+    .optional()
+    .catch(undefined),
   achievements: z
     .object({
       claimed: z.array(z.string()).catch([]),
-      stats: z.object({
-        totalKills: z.number().nonnegative().catch(0),
-        totalBosses: z.number().nonnegative().catch(0),
-        totalEvos: z.number().nonnegative().catch(0),
-        maxElapsed: z.number().nonnegative().catch(0),
-        maxCombo: z.number().nonnegative().optional(),
-        maxLevel: z.number().nonnegative().optional(),
-        curseSurvived: z.number().nonnegative().optional(),
-      }),
+      stats: z
+        .object({
+          totalKills: z.number().nonnegative().catch(0),
+          totalBosses: z.number().nonnegative().catch(0),
+          totalEvos: z.number().nonnegative().catch(0),
+          maxElapsed: z.number().nonnegative().catch(0),
+          maxCombo: z.number().nonnegative().optional().catch(undefined),
+          maxLevel: z.number().nonnegative().optional().catch(undefined),
+          curseSurvived: z.number().nonnegative().optional().catch(undefined),
+        })
+        .catch({ totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 }),
     })
-    .optional(),
+    .optional()
+    .catch(undefined),
 });
 
 const SaveBackupSchema = z.object({
@@ -227,11 +232,20 @@ export async function saveRunHistoryAsync(entry: RunHistoryEntry): Promise<RunHi
   return next;
 }
 
-export function exportSaveData(): string {
+export function clearAuxiliarySaveData(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(HIGHSCORE_KEY);
+    localStorage.removeItem(HISTORY_KEY);
+  } catch {}
+  idbSet(HISTORY_IDB_KEY, []).catch(() => {});
+}
+
+export function exportSaveData(historyOverride?: RunHistoryEntry[]): string {
   const payload = {
     meta: loadMeta(),
     highScore: loadHighScore(),
-    history: loadRunHistory(),
+    history: historyOverride ?? loadRunHistory(),
   };
   return JSON.stringify(payload);
 }
@@ -242,7 +256,12 @@ export function importSaveData(raw: string): MetaProgress | null {
     const result = SaveBackupSchema.safeParse(rawObj);
     if (!result.success) return null;
     const parsed = result.data;
+    const today = getTodayKey();
     const def = getDefaultMeta();
+    const daily =
+      parsed.meta.daily && parsed.meta.daily.dateKey === today
+        ? parsed.meta.daily
+        : { dateKey: today, progress: {}, claimed: [] };
     const merged: MetaProgress = {
       ...def,
       ...parsed.meta,
@@ -257,10 +276,15 @@ export function importSaveData(raw: string): MetaProgress | null {
       unlockedTalents: parsed.meta.unlockedTalents as TalentId[] | undefined,
       expeditionBuffs: parsed.meta.expeditionBuffs as ExpeditionBuffId[] | undefined,
       settings: parsed.meta.settings as MetaProgress['settings'],
+      daily,
     };
     saveMeta(merged);
     if (typeof window !== 'undefined') {
-      if (parsed.highScore) localStorage.setItem(HIGHSCORE_KEY, JSON.stringify(parsed.highScore));
+      if (parsed.highScore) {
+        localStorage.setItem(HIGHSCORE_KEY, JSON.stringify(parsed.highScore));
+      } else if (parsed.highScore === null) {
+        localStorage.removeItem(HIGHSCORE_KEY);
+      }
       if (Array.isArray(parsed.history)) {
         const trimmed = parsed.history.slice(0, 50);
         localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed.slice(0, 10)));

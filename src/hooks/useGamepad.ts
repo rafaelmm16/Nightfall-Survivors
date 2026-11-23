@@ -32,9 +32,21 @@ interface UseGamepadOptions {
   engRef: MutableRefObject<EngineState>;
   togglePause: () => void;
   applyUpgradeChoice: (index: number) => void;
+  collectChest?: () => void;
+  closeMerchant?: () => void;
+  onRetry?: () => void;
+  onBackToMenu?: () => void;
 }
 
-export function useGamepad({ engRef, togglePause, applyUpgradeChoice }: UseGamepadOptions): void {
+export function useGamepad({
+  engRef,
+  togglePause,
+  applyUpgradeChoice,
+  collectChest,
+  closeMerchant,
+  onRetry,
+  onBackToMenu,
+}: UseGamepadOptions): void {
   const prevButtonsRef = useRef<boolean[]>([]);
   const gamepadDrivingRef = useRef(false);
 
@@ -80,17 +92,39 @@ export function useGamepad({ engRef, togglePause, applyUpgradeChoice }: UseGamep
             if (justPressed(9)) {
               togglePause();
             }
-          } else if (eng.state === 'paused') {
-            if (justPressed(9) || justPressed(1)) {
-              togglePause();
+          } else {
+            if (gamepadDrivingRef.current) {
+              gamepadDrivingRef.current = false;
+              eng.joyVec = { x: 0, y: 0, active: false };
             }
-          } else if (eng.state === 'levelup') {
-            if (justPressed(2) || justPressed(4)) applyUpgradeChoice(0); // X / LB -> Card 1
-            else if (justPressed(0)) applyUpgradeChoice(1); // A -> Card 2
-            else if (justPressed(1) || justPressed(5)) applyUpgradeChoice(2); // B / RB -> Card 3
+            if (eng.state === 'paused') {
+              if (justPressed(9) || justPressed(1)) {
+                togglePause();
+              }
+            } else if (eng.state === 'levelup') {
+              if (justPressed(2) || justPressed(4)) applyUpgradeChoice(0); // X / LB -> Card 1
+              else if (justPressed(0)) applyUpgradeChoice(1); // A -> Card 2
+              else if (justPressed(1) || justPressed(5)) applyUpgradeChoice(2); // B / RB -> Card 3
+            } else if (eng.state === 'chest') {
+              if (justPressed(0) || justPressed(1) || justPressed(9)) collectChest?.();
+            } else if (eng.state === 'merchant') {
+              if (justPressed(1) || justPressed(9)) closeMerchant?.();
+            } else if (eng.state === 'gameover') {
+              if (justPressed(0)) onRetry?.();
+              else if (justPressed(1)) onBackToMenu?.();
+            }
           }
 
           prevButtonsRef.current = pad.buttons.map((b) => b.pressed);
+        } else {
+          // Reset joystick & button states cleanly if controller disconnects
+          if (gamepadDrivingRef.current) {
+            gamepadDrivingRef.current = false;
+            engRef.current.joyVec = { x: 0, y: 0, active: false };
+          }
+          if (prevButtonsRef.current.length > 0) {
+            prevButtonsRef.current = [];
+          }
         }
       }
       rafId = requestAnimationFrame(poll);
@@ -98,5 +132,5 @@ export function useGamepad({ engRef, togglePause, applyUpgradeChoice }: UseGamep
 
     rafId = requestAnimationFrame(poll);
     return () => cancelAnimationFrame(rafId);
-  }, [applyUpgradeChoice, engRef, togglePause]);
+  }, [applyUpgradeChoice, closeMerchant, collectChest, engRef, onBackToMenu, onRetry, togglePause]);
 }

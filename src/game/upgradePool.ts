@@ -9,7 +9,7 @@ export const SECRET_FUSION_RECIPES: Array<{
   {
     id: "thermo_orb",
     ingredients: ["fireball", "frost"],
-    desc: "Fusão Secreta: consome Lança Infernal e Zero Absoluto (libera 1 slot!).",
+    desc: "Fusão Secreta: consome Fúria do Inferno e Zero Absoluto (libera 1 slot!).",
   },
   {
     id: "crimson_reap",
@@ -19,7 +19,7 @@ export const SECRET_FUSION_RECIPES: Array<{
   {
     id: "eclipse_nova",
     ingredients: ["totem", "lightning"],
-    desc: "Fusão Secreta: consome Solstício Eterno e Tempestade Astral (libera 1 slot!).",
+    desc: "Fusão Secreta: consome Solstício Eterno e Trovão Celestial (libera 1 slot!).",
   },
   {
     id: "soul_vortex",
@@ -47,8 +47,8 @@ export function buildUpgradePool(
   for (const [id, def] of Object.entries(WEAPONS) as Array<
     [WeaponId, (typeof WEAPONS)[WeaponId]]
   >) {
-    if (banished.includes(`weapon:${id}`) || def.fusionOnly) continue;
     const owned = p.weapons[id];
+    if (banished.includes(`weapon:${id}`) || (def.fusionOnly && !owned)) continue;
     if (owned) {
       if (owned.level < def.maxLevel) {
         pool.push({
@@ -132,6 +132,7 @@ export function buildUpgradePool(
   }
 
   for (const recipe of SECRET_FUSION_RECIPES) {
+    if (banished.includes(`weapon:${recipe.id}`)) continue;
     const [wA, wB] = recipe.ingredients;
     if (p.weapons[wA]?.evolved && p.weapons[wB]?.evolved && !p.weapons[recipe.id]) {
       const fDef = WEAPONS[recipe.id];
@@ -166,7 +167,33 @@ export function buildChestReward(
   const pool = buildUpgradePool(eng, unlockedWeapons);
   const evolutions = pool.filter((c) => c.isEvolution);
   const normals = pool.filter((c) => !c.isEvolution).sort(() => Math.random() - 0.5);
-  const ordered = [...evolutions, ...normals].slice(0, tier);
+  const candidates = [...evolutions, ...normals];
+
+  // Respect 6-slot caps and avoid upgrading weapons consumed by a fusion in the same chest
+  const p = eng.player;
+  let weaponSlots = p ? Object.keys(p.weapons).length : 0;
+  let passiveSlots = p ? Object.keys(p.passives).length : 0;
+  const consumedIngredients = new Set<WeaponId>();
+  const ordered: UpgradeChoice[] = [];
+
+  for (const c of candidates) {
+    if (ordered.length >= tier) break;
+    if (c.kind === "weapon" && consumedIngredients.has(c.id as WeaponId)) continue;
+    if (c.fusionConsume) {
+      if (c.fusionConsume.some((ing) => consumedIngredients.has(ing))) continue;
+      for (const ing of c.fusionConsume) consumedIngredients.add(ing);
+      weaponSlots = Math.max(1, weaponSlots - (c.fusionConsume.length - 1));
+    } else if (c.isNew) {
+      if (c.kind === "weapon") {
+        if (weaponSlots >= 6) continue;
+        weaponSlots++;
+      } else {
+        if (passiveSlots >= 6) continue;
+        passiveSlots++;
+      }
+    }
+    ordered.push(c);
+  }
 
   const items: ChestRewardItem[] = ordered.map((c) => ({
     title: c.isEvolution ? c.name : `${c.name} (Nv ${c.nextLevel})`,
