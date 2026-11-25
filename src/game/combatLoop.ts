@@ -229,18 +229,49 @@ export function updateEnemies(
     const isFrozen = (eng.freezeTimer ?? 0) > 0;
     const bloodMult = eng.nightEvent?.kind === "blood_moon" ? 1.2 : 1;
     const hyperEnemySpd = eng.mode === "hyper" ? 1.35 : 1;
-    const spd = isFrozen
+    let spd = isFrozen
       ? 0
       : e.speed * bloodMult * hyperEnemySpd * (e.slowTimer > 0 ? 0.55 : 1);
+    let forwardScale = 1;
     let zigX = 0;
     let zigY = 0;
-    if (!isFrozen && e.type.id === "leech") {
-      const perp = Math.sin(eng.elapsed * 7 + e.seed) * 0.65;
-      zigX = (-dy / dist) * perp * spd;
-      zigY = (dx / dist) * perp * spd;
+
+    if (!isFrozen) {
+      const eid = e.type.id;
+      if (eid === "leech") {
+        const perp = Math.sin(eng.elapsed * 7 + e.seed) * 0.65;
+        zigX = (-dy / dist) * perp * spd;
+        zigY = (dx / dist) * perp * spd;
+      } else if (eid === "bat") {
+        const perp = Math.sin(eng.elapsed * 5.2 + e.seed) * 0.48;
+        zigX = (-dy / dist) * perp * spd;
+        zigY = (dx / dist) * perp * spd;
+      } else if (eid === "wraith" || eid === "banshee") {
+        const perp = Math.sin(eng.elapsed * 2.4 + e.seed) * 0.42;
+        zigX = (-dy / dist) * perp * spd;
+        zigY = (dx / dist) * perp * spd;
+        if (eid === "banshee" && dist < 240) {
+          forwardScale = 0.45;
+        }
+      } else if (eid === "spider" || eid === "werewolf" || eid === "hellhound") {
+        const cycle = (eng.elapsed + e.seed) % 2.6;
+        if (cycle < 0.35) {
+          forwardScale = 0.45;
+        } else if (cycle < 0.8) {
+          forwardScale = 1.85;
+        }
+      } else if (eid === "zombie") {
+        forwardScale = 0.72 + 0.45 * Math.abs(Math.sin(eng.elapsed * 3.8 + e.seed));
+      } else if (eid === "bomber" && dist < 220) {
+        spd *= 1.25;
+      } else if (eid === "cultist" || eid === "lich_acolyte" || eid === "summoner") {
+        const perp = Math.sin(eng.elapsed * 2.1 + e.seed) * 0.32;
+        zigX = (-dy / dist) * perp * spd;
+        zigY = (dx / dist) * perp * spd;
+      }
     }
-    e.x += ((dx / dist) * spd + zigX + e.knockX) * dt;
-    e.y += ((dy / dist) * spd + zigY + e.knockY) * dt;
+    e.x += ((dx / dist) * spd * forwardScale + zigX + e.knockX) * dt;
+    e.y += ((dy / dist) * spd * forwardScale + zigY + e.knockY) * dt;
     e.knockX *= 0.82;
     e.knockY *= 0.82;
 

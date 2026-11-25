@@ -482,6 +482,22 @@ export class Enemy {
       scaleY = 1 - squash;
     }
 
+    if (id === 'spider' || id === 'werewolf' || id === 'hellhound') {
+      const cycle = (time + this.seed) % 2.6;
+      if (cycle < 0.35) {
+        // Crouch wind-up before pounce
+        scaleX *= 1.12;
+        scaleY *= 0.86;
+        bounceY += 2.5;
+      } else if (cycle < 0.8) {
+        // Lunge stretch
+        scaleX *= 1.08;
+        scaleY *= 0.94;
+        tilt += this.facingX * 0.1;
+        bounceY -= 3.5;
+      }
+    }
+
     if (this.hitFlash > 0) {
       const hitPulse = Math.min(1, this.hitFlash * 8);
       scaleX *= 1 + 0.1 * hitPulse;
@@ -570,7 +586,16 @@ export class Enemy {
       ctx.stroke();
     }
 
-    const sprite = getEnemySprite(this.type);
+    if (id === 'bomber') {
+      const fusePulse = 0.5 + 0.5 * Math.sin(time * 12 + this.seed);
+      ctx.fillStyle = `rgba(239, 68, 68, ${0.14 + fusePulse * 0.22})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy + bounceY, this.radius + 4 + fusePulse * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const animFrame: 0 | 1 = Math.sin(phase) >= 0 ? 0 : 1;
+    const sprite = getEnemySprite(this.type, animFrame);
     if (sprite) {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
@@ -897,7 +922,7 @@ export class Projectile {
       ctx.rotate(flightAngle + Math.PI / 4);
     }
 
-    const size = Math.max(24, Math.round(this.radius * (this.evolved ? 2.75 : 2.55)));
+    const size = Math.min(48, Math.max(24, Math.round(this.radius * (this.evolved ? 2.75 : 2.55))));
     const projSpriteMap: Partial<Record<WeaponId, [string, string]>> = {
       crossbow: ['crossbow_bolt', 'crossbow_bolt_evo'],
       wand: ['wand_bolt', 'wand_bolt_evo'],

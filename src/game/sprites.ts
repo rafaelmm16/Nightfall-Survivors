@@ -49,9 +49,10 @@ export function getPlayerSprite(
   return c;
 }
 
-export function getEnemySprite(typeDef: EnemyTypeDef): HTMLCanvasElement | null {
+export function getEnemySprite(typeDef: EnemyTypeDef, frame: 0 | 1 = 0): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
-  const cached = enemySpriteCache.get(typeDef.id);
+  const cacheKey = `${typeDef.id}_${frame}`;
+  const cached = enemySpriteCache.get(cacheKey);
   if (cached) return cached;
 
   const size = typeDef.isBoss ? 88 : Math.max(38, Math.round(typeDef.radius * 2.4 + 8));
@@ -59,9 +60,39 @@ export function getEnemySprite(typeDef: EnemyTypeDef): HTMLCanvasElement | null 
   if (!ctx) return null;
 
   const sprite = ENEMY_SPRITES[typeDef.id] || ENEMY_SPRITES.bat;
-  drawPixelSpriteToCanvas(ctx, sprite, size, 2);
+  if (frame === 0) {
+    drawPixelSpriteToCanvas(ctx, sprite, size, 2);
+  } else {
+    const [baseCanvas] = makeCanvas(size, size);
+    const baseCtx = baseCanvas.getContext('2d');
+    if (baseCtx) {
+      baseCtx.imageSmoothingEnabled = false;
+      drawPixelSpriteToCanvas(baseCtx, sprite, size, 2);
+      const isFlyer =
+        typeDef.id === 'bat' ||
+        typeDef.id === 'wraith' ||
+        typeDef.id === 'banshee' ||
+        typeDef.id === 'boss_dragon';
+      const stepPx = Math.max(2, Math.round(size / 14));
+      if (isFlyer) {
+        // Wing-down frame: shift outer wing thirds down slightly
+        const wingW = Math.floor(size * 0.28);
+        const bodyW = size - wingW * 2;
+        ctx.drawImage(baseCanvas, 0, 0, wingW, size, 0, stepPx, wingW, size - stepPx);
+        ctx.drawImage(baseCanvas, wingW, 0, bodyW, size, wingW, 0, bodyW, size);
+        ctx.drawImage(baseCanvas, wingW + bodyW, 0, wingW, size, wingW + bodyW, stepPx, wingW, size - stepPx);
+      } else {
+        // Alternating stride frame: keep upper body, lift right/left foot half
+        const splitY = Math.floor(size * 0.72);
+        const halfX = Math.floor(size * 0.5);
+        ctx.drawImage(baseCanvas, 0, 0, size, splitY, 0, 0, size, splitY);
+        ctx.drawImage(baseCanvas, 0, splitY, halfX, size - splitY, 0, splitY - stepPx, halfX, size - splitY);
+        ctx.drawImage(baseCanvas, halfX, splitY, size - halfX, size - splitY, halfX, splitY, size - halfX, size - splitY);
+      }
+    }
+  }
 
-  enemySpriteCache.set(typeDef.id, c);
+  enemySpriteCache.set(cacheKey, c);
   return c;
 }
 
