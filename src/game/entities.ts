@@ -422,7 +422,6 @@ export class Enemy {
   public knockY = 0;
   public orbHitCooldown = 0;
   public facingX = 1;
-  public visualFacing = 1;
   public seed: number;
 
   constructor(typeDef: EnemyTypeDef, x: number, y: number, hpMult = 1, dmgMult = 1, speedMult = 1) {
@@ -442,58 +441,52 @@ export class Enemy {
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, time: number): void {
     const sx = this.x - camX;
     const sy = this.y - camY;
-    this.visualFacing += (this.facingX - this.visualFacing) * 0.25;
-    const safeFacing = Math.abs(this.visualFacing) < 0.15 ? (this.facingX >= 0 ? 0.15 : -0.15) : this.visualFacing;
 
     const id = this.type.id;
     const isFlyer = id === 'bat' || id === 'wraith' || id === 'banshee' || id === 'boss_dragon';
     const isCrawler = id === 'spider' || id === 'leech' || id === 'hellhound';
 
     const stateRate = this.slowTimer > 0 ? 0.55 : this.enraged || this.affix === 'swift' ? 1.35 : 1;
-    const baseSpeed = isFlyer ? 7.2 : isCrawler ? 11.5 : this.isBoss ? 5.2 : 7.8;
+    const baseSpeed = isFlyer ? 7.2 : isCrawler ? 10.5 : this.isBoss ? 5.2 : 7.5;
     const phase = time * baseSpeed * stateRate + this.seed;
 
     let bounceY = 0;
     let driftX = 0;
     let tilt = 0;
-    let skewX = 0;
     let scaleX = 1;
     let scaleY = 1;
 
     if (isFlyer) {
       const hover = Math.sin(phase);
       const wing = Math.sin(phase * 1.8);
-      bounceY = hover * 5.2 - 3;
-      driftX = Math.cos(phase * 0.65) * 2.2;
-      tilt = Math.sin(phase * 0.75) * 0.08;
-      scaleX = 1 + wing * 0.09;
-      scaleY = 1 - wing * 0.07;
+      bounceY = hover * 5.0 - 3;
+      driftX = Math.cos(phase * 0.65) * 2.0;
+      tilt = Math.sin(phase * 0.75) * 0.06;
+      scaleX = 1 + wing * 0.07;
+      scaleY = 1 - wing * 0.06;
     } else if (isCrawler) {
-      const scurry = Math.sin(phase);
       const step = Math.sin(phase * 2);
-      bounceY = -(step * 0.5 + 0.5) * 2.4;
-      tilt = scurry * 0.06;
-      skewX = scurry * 0.14;
-      scaleX = 1 + step * 0.06;
-      scaleY = 1 - step * 0.06;
+      bounceY = -(step * 0.5 + 0.5) * 2.2;
+      tilt = Math.sin(phase) * 0.045;
+      scaleX = 1 + step * 0.04;
+      scaleY = 1 - step * 0.04;
     } else {
       const stride = Math.sin(phase);
       const stepWave = Math.sin(phase * 2 - Math.PI / 2) * 0.5 + 0.5;
       const easedLift = stepWave * stepWave * (3 - 2 * stepWave);
-      const liftAmp = this.isBoss ? 4.2 : 3.6;
+      const liftAmp = this.isBoss ? 4.0 : 3.4;
       bounceY = -easedLift * liftAmp;
-      tilt = stride * (this.isBoss ? 0.05 : 0.09);
-      skewX = stride * 0.04;
-      const squash = (1 - easedLift) * (this.isBoss ? 0.04 : 0.055);
+      tilt = stride * (this.isBoss ? 0.035 : 0.055);
+      const squash = (1 - easedLift) * (this.isBoss ? 0.03 : 0.04);
       scaleX = 1 + squash;
       scaleY = 1 - squash;
     }
 
     if (this.hitFlash > 0) {
       const hitPulse = Math.min(1, this.hitFlash * 8);
-      scaleX *= 1 + 0.14 * hitPulse;
-      scaleY *= 1 - 0.12 * hitPulse;
-      tilt += (this.facingX >= 0 ? -0.08 : 0.08) * hitPulse;
+      scaleX *= 1 + 0.1 * hitPulse;
+      scaleY *= 1 - 0.08 * hitPulse;
+      tilt += (this.facingX >= 0 ? -0.06 : 0.06) * hitPulse;
     }
 
     const shadowScale = 1 - Math.min(0.24, Math.abs(bounceY) * 0.032);
@@ -584,15 +577,14 @@ export class Enemy {
       if (isFlyer) {
         ctx.translate(sx + driftX, sy + bounceY);
         ctx.rotate(tilt);
-        ctx.scale(safeFacing * scaleX, scaleY);
+        ctx.scale(this.facingX * scaleX, scaleY);
         ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
       } else {
         // Pivot from the feet so walking lean and squash look grounded
         const footY = sprite.height * 0.42;
         ctx.translate(sx + driftX, sy + bounceY + footY);
         ctx.rotate(tilt);
-        if (skewX !== 0) ctx.transform(1, 0, skewX, 1, 0, 0);
-        ctx.scale(safeFacing * scaleX, scaleY);
+        ctx.scale(this.facingX * scaleX, scaleY);
         ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2 - footY);
       }
       ctx.restore();
