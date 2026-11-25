@@ -220,6 +220,26 @@ export function Hud({
   const currentChar = CHARACTERS.find((c) => c.name === hud.charName) || CHARACTERS[0];
   const ultCharge = Math.max(0, Math.min(100, hud.ultCharge ?? 0));
   const ultReady = ultCharge >= 100;
+  const [ultNoticeState, setUltNoticeState] = React.useState<'hidden' | 'visible' | 'fading'>('hidden');
+  const prevUltReadyRef = React.useRef(false);
+
+  useEffect(() => {
+    if (!ultReady || !isPlaying) {
+      prevUltReadyRef.current = ultReady;
+      setUltNoticeState('hidden');
+      return;
+    }
+    if (!prevUltReadyRef.current && ultReady) {
+      prevUltReadyRef.current = true;
+      setUltNoticeState('visible');
+      const fadeTimer = setTimeout(() => setUltNoticeState('fading'), 2200);
+      const hideTimer = setTimeout(() => setUltNoticeState('hidden'), 3600);
+      return () => {
+        clearTimeout(fadeTimer);
+        clearTimeout(hideTimer);
+      };
+    }
+  }, [ultReady, isPlaying]);
   const dashCd = Math.max(0, hud.dashCooldown ?? 0);
   const dashMaxCd = Math.max(0.5, hud.dashMaxCooldown ?? 4);
   const dashReady = dashCd <= 0;
@@ -493,7 +513,7 @@ export function Hud({
         </div>
       )}
 
-      {ultReady && isPlaying && (
+      {ultNoticeState !== 'hidden' && isPlaying && (
         <button
           type="button"
           onClick={onTriggerUlt}
@@ -501,7 +521,12 @@ export function Hud({
             position: 'fixed',
             top: 96,
             left: '50%',
-            transform: 'translateX(-50%)',
+            transform:
+              ultNoticeState === 'fading'
+                ? 'translateX(-50%) translateY(-8px)'
+                : 'translateX(-50%) translateY(0)',
+            opacity: ultNoticeState === 'fading' ? 0 : 1,
+            transition: 'opacity 1.4s ease-out, transform 1.4s ease-out',
             zIndex: 25,
             display: 'inline-flex',
             alignItems: 'center',
@@ -516,7 +541,7 @@ export function Hud({
             letterSpacing: '0.06em',
             boxShadow: '0 0 18px rgba(253, 224, 71, 0.45)',
             cursor: 'pointer',
-            pointerEvents: 'auto',
+            pointerEvents: ultNoticeState === 'fading' ? 'none' : 'auto',
           }}
         >
           <UltimateIcon charId={currentChar.id} size={15} />
