@@ -86,6 +86,45 @@ export function renderVisualEffects(
       ctx.beginPath();
       ctx.arc(tipX, tipY, (fx.evolved ? 8 : 5) * alpha, 0, Math.PI * 2);
       ctx.fill();
+    } else if (fx.kind === 'claw') {
+      const sx = fx.x - camX;
+      const sy = fx.y - camY;
+      const dir = fx.dir ?? 1;
+      const range = fx.range ?? 95;
+      const progress = 1 - alpha;
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = 'round';
+
+      const glowColor = fx.evolved ? 'rgba(244, 63, 94, 0.45)' : 'rgba(94, 234, 212, 0.4)';
+      const mainColor = fx.evolved ? '#fb7185' : '#2dd4bf';
+      const coreColor = fx.evolved ? '#ffe4e6' : '#f0fdfa';
+
+      // 3 parallel curved claw rake marks
+      for (let k = -1; k <= 1; k++) {
+        const yOff = k * 14;
+        const arcR = range * (0.62 + (k === 0 ? 0.12 : 0));
+        const startA = dir > 0 ? -0.78 : Math.PI - 0.78;
+        const endA = dir > 0 ? 0.78 : Math.PI + 0.78;
+        const reachX = sx + dir * progress * 14;
+
+        ctx.strokeStyle = glowColor;
+        ctx.lineWidth = (fx.evolved ? 10 : 7) * alpha;
+        ctx.beginPath();
+        ctx.arc(reachX, sy + yOff, arcR, startA, endA);
+        ctx.stroke();
+
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = (fx.evolved ? 4.2 : 3.2) * alpha;
+        ctx.beginPath();
+        ctx.arc(reachX, sy + yOff, arcR, startA, endA);
+        ctx.stroke();
+
+        ctx.strokeStyle = coreColor;
+        ctx.lineWidth = 1.5 * alpha;
+        ctx.beginPath();
+        ctx.arc(reachX, sy + yOff, arcR, startA, endA);
+        ctx.stroke();
+      }
     } else if (fx.kind === 'lightning') {
       const sx = fx.x - camX;
       const sy = fx.y - camY;

@@ -1132,14 +1132,14 @@ export function updateWeapons(
       for (let c = 0; c < count; c++) {
         for (const d of dirs) {
           eng.visualEffects.push({
-            kind: 'whip',
+            kind: 'claw',
             x: p.x,
             y: p.y + (c - (count - 1) / 2) * 14,
             dir: d,
             range,
             evolved: wState.evolved,
-            life: 0.16,
-            maxLife: 0.16,
+            life: 0.2,
+            maxLife: 0.2,
           });
         }
       }
