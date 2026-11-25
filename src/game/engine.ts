@@ -567,7 +567,8 @@ export function updateEngine(
       );
     }
     const vampLvl = p.passives.vampirism || 0;
-    if (!noHeal && vampLvl > 0 && p.hp < p.maxHp && Math.random() < vampLvl * 0.06) {
+    const vampChance = vampLvl * 0.06 + p.baseLifestealChance;
+    if (!noHeal && vampChance > 0 && p.hp < p.maxHp && Math.random() < vampChance) {
       p.hp = Math.min(p.maxHp, p.hp + 1);
     }
     if (
@@ -724,7 +725,7 @@ export function updateEngine(
     if (enemy.dead) return;
     const isCrit = Math.random() < p.critChance;
     const hasSuperCrit = (eng.unlockedTalents ?? []).includes("carnage_key");
-    const critMult = isCrit ? (hasSuperCrit ? 2.35 : 1.85) : 1;
+    const critMult = isCrit ? p.critDmgMult + (hasSuperCrit ? 0.5 : 0) : 1;
     const hasExecutioner = (eng.unlockedTalents ?? []).includes("carnage_2b");
     const execMult =
       hasExecutioner && (enemy.isBoss || enemy.isMiniBoss || enemy.hp <= enemy.maxHp * 0.4)

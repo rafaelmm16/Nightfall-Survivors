@@ -31,6 +31,16 @@ export const SECRET_FUSION_RECIPES: Array<{
     ingredients: ["nova_pulse", "blood_lance"],
     desc: "Fusão Secreta: consome Supernova Cósmica e Empalador Eterno (libera 1 slot!).",
   },
+  {
+    id: "solar_eclipse",
+    ingredients: ["holy_sword", "ember_fan"],
+    desc: "Fusão Secreta: consome Excalibur Radiante e Tempestade Solar (libera 1 slot!).",
+  },
+  {
+    id: "abyssal_storm",
+    ingredients: ["void_orb", "storm_javelin"],
+    desc: "Fusão Secreta: consome Singularidade Abissal e Lança do Trovão (libera 1 slot!).",
+  },
 ];
 
 export function buildUpgradePool(

@@ -144,8 +144,8 @@ export function applyPlayerHazardDamage(
     );
   }
   const thornsLvl = p.passives.thorns || 0;
-  if (thornsLvl > 0) {
-    const thornDmg = Math.round(38 * thornsLvl * p.damageMult);
+  if (thornsLvl > 0 || p.baseThornsDmg > 0) {
+    const thornDmg = Math.round((38 * thornsLvl + p.baseThornsDmg) * p.damageMult);
     eng.visualEffects.push({
       kind: "explosion",
       x: p.x,

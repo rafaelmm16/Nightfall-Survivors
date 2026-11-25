@@ -11,6 +11,8 @@ export const DEFAULT_UNLOCKED_WEAPONS: WeaponId[] = [
   'boomerang',
   'poison',
   'chakram',
+  'holy_sword',
+  'ember_fan',
 ];
 
 export const CHARACTERS: CharacterDef[] = [
@@ -291,6 +293,34 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
     maxLevel: 5,
     description: '+7% de chance por nível de aparar ataques (Parry), anulando o dano e contra-atacando em área.',
   },
+  crit_dmg: {
+    id: 'crit_dmg',
+    name: 'Lâmina do Carrasco',
+    icon: '🗡️',
+    maxLevel: 5,
+    description: '+18% de multiplicador de dano crítico por nível.',
+  },
+  projectile_speed: {
+    id: 'projectile_speed',
+    name: 'Pena de Mercúrio',
+    icon: '🪶',
+    maxLevel: 5,
+    description: '+15% de velocidade dos projéteis por nível.',
+  },
+  greed_coin: {
+    id: 'greed_coin',
+    name: 'Cálice da Avareza',
+    icon: '🏆',
+    maxLevel: 5,
+    description: '+18% de ganho de Ouro por nível em moedas e baús.',
+  },
+  duration: {
+    id: 'duration',
+    name: 'Ampulheta Eterna',
+    icon: '⌛',
+    maxLevel: 5,
+    description: '+15% de duração dos projéteis e zonas de efeito por nível.',
+  },
 };
 
 export const PERM_UPGRADES: PermUpgradeDef[] = [
@@ -428,6 +458,51 @@ export const PERM_UPGRADES: PermUpgradeDef[] = [
     baseCost: 35,
     costStep: 35,
     description: '-8% no tempo de recarga da Esquiva (Dash) por nível.',
+  },
+  {
+    id: 'critDmgPerm',
+    name: 'Fúria do Carrasco',
+    icon: '🗡️',
+    maxLevel: 5,
+    baseCost: 35,
+    costStep: 35,
+    description: '+10% de dano crítico adicional por nível.',
+  },
+  {
+    id: 'projSpeedPerm',
+    name: 'Vento Cortante',
+    icon: '🪶',
+    maxLevel: 5,
+    baseCost: 25,
+    costStep: 25,
+    description: '+8% de velocidade dos projéteis por nível.',
+  },
+  {
+    id: 'lifestealPerm',
+    name: 'Sede Ancestral',
+    icon: '🩸',
+    maxLevel: 5,
+    baseCost: 45,
+    costStep: 45,
+    description: '+2% de chance por nível de drenar +1 HP ao abater inimigos.',
+  },
+  {
+    id: 'thornsPerm',
+    name: 'Armadura Espinhosa',
+    icon: '🌵',
+    maxLevel: 5,
+    baseCost: 30,
+    costStep: 30,
+    description: 'Contra-ataca com espinhos (+15 de dano base por nível) ao sofrer dano.',
+  },
+  {
+    id: 'curseGreedPerm',
+    name: 'Pacto de Abundância',
+    icon: '💰',
+    maxLevel: 5,
+    baseCost: 40,
+    costStep: 40,
+    description: '+8% de Ouro e +4% de XP permanente por nível.',
   },
 ];
 

@@ -25,7 +25,17 @@ export type WeaponId =
   | 'soul_vortex'
   | 'nova_pulse'
   | 'blood_lance'
-  | 'celestial_lance';
+  | 'celestial_lance'
+  | 'holy_sword'
+  | 'void_orb'
+  | 'ember_fan'
+  | 'rune_turret'
+  | 'phantom_claw'
+  | 'storm_javelin'
+  | 'lunar_disc'
+  | 'plague_flask'
+  | 'solar_eclipse'
+  | 'abyssal_storm';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
 export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';
@@ -46,7 +56,11 @@ export type PassiveId =
   | 'rage_charm'
   | 'thorns'
   | 'familiar'
-  | 'parry_shield';
+  | 'parry_shield'
+  | 'crit_dmg'
+  | 'projectile_speed'
+  | 'greed_coin'
+  | 'duration';
 
 export type EnemyId =
   | 'bat'
@@ -91,7 +105,12 @@ export type PermUpgradeId =
   | 'ultPerm'
   | 'rerollPerm'
   | 'banishPerm'
-  | 'dashPerm';
+  | 'dashPerm'
+  | 'critDmgPerm'
+  | 'projSpeedPerm'
+  | 'lifestealPerm'
+  | 'thornsPerm'
+  | 'curseGreedPerm';
 
 export interface DifficultyDef {
   id: DifficultyId;

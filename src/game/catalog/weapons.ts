@@ -948,6 +948,338 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       return { damage: 175, cooldown: 0.62, count: 4, speed: 660, pierce: 10, aoeRadius: 115 };
     },
   },
+  holy_sword: {
+    id: 'holy_sword',
+    name: 'Espada Sagrada',
+    icon: '⚔️',
+    maxLevel: 8,
+    description: 'Desfere ondas cortantes douradas na direção do olhar que atravessam hordas.',
+    evolution: {
+      name: 'Excalibur Radiante',
+      icon: '✨',
+      passive: 'gauntlet',
+      description: 'Ondas sagradas gigantes em ambas as direções com perfuração massiva.',
+    },
+    levelDesc: [
+      'Dispara 1 onda cortante perfurante.',
+      '+35% dano e +1 perfuração.',
+      '+1 onda cortante adicional.',
+      '-15% tempo de recarga.',
+      'Ataca também para trás!',
+      '+40% dano e projéteis maiores.',
+      '+1 onda extra e +2 perfuração.',
+      'Dano massivo e recarga mínima.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 108, cooldown: 0.68, count: 4, speed: 520, pierce: 10, bothSides: true };
+      }
+      return {
+        damage: 24 + lvl * 8,
+        cooldown: Math.max(0.78, 1.35 - (lvl >= 4 ? 0.2 : 0) - (lvl >= 8 ? 0.15 : 0)),
+        count: 1 + (lvl >= 3 ? 1 : 0) + (lvl >= 7 ? 1 : 0),
+        speed: 440 + (lvl >= 6 ? 60 : 0),
+        pierce: 3 + (lvl >= 2 ? 1 : 0) + (lvl >= 7 ? 2 : 0),
+        bothSides: lvl >= 5,
+      };
+    },
+  },
+  void_orb: {
+    id: 'void_orb',
+    name: 'Orbe do Vazio',
+    icon: '🟣',
+    maxLevel: 8,
+    unlockCost: 180,
+    unlockHint: 'Disponível na Loja por 180 Ouro',
+    description: 'Lança esferas gravitacionais lentas que detonam em explosões sombrias de área.',
+    evolution: {
+      name: 'Singularidade Abissal',
+      icon: '🕳️',
+      passive: 'area',
+      description: 'Esferas colossais do vazio que atravessam inimigos e detonam em área massiva.',
+    },
+    levelDesc: [
+      'Lança 1 orbe explosivo do vazio.',
+      '+30% área de explosão.',
+      '+1 orbe adicional.',
+      '+35% dano.',
+      '-15% recarga.',
+      '+1 orbe extra.',
+      '+40% dano e +25% área.',
+      'Explosões devastadoras e recarga rápida.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 132, cooldown: 0.95, count: 4, speed: 260, pierce: 4, aoeRadius: 120 };
+      }
+      return {
+        damage: 28 + lvl * 9,
+        cooldown: Math.max(1.05, 1.85 - (lvl >= 5 ? 0.25 : 0) - (lvl >= 8 ? 0.2 : 0)),
+        count: 1 + (lvl >= 3 ? 1 : 0) + (lvl >= 6 ? 1 : 0),
+        speed: 220,
+        pierce: 1,
+        aoeRadius: 68 + (lvl >= 2 ? 18 : 0) + (lvl >= 7 ? 20 : 0),
+      };
+    },
+  },
+  ember_fan: {
+    id: 'ember_fan',
+    name: 'Leque de Brasas',
+    icon: '🔥',
+    maxLevel: 8,
+    description: 'Dispara um leque de centelhas flamejantes na direção do movimento.',
+    evolution: {
+      name: 'Tempestade Solar',
+      icon: '☀️',
+      passive: 'tome',
+      description: 'Dispara 10 lanças solares em leque amplo com recarga ultrarrápida.',
+    },
+    levelDesc: [
+      'Dispara 3 centelhas em leque.',
+      '+1 centelha adicional.',
+      '+30% dano.',
+      '+1 perfuração.',
+      '-15% recarga.',
+      '+2 centelhas adicionais.',
+      '+35% dano e velocidade.',
+      'Rajada flamejante contínua.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 52, cooldown: 0.45, count: 10, speed: 560, pierce: 4 };
+      }
+      return {
+        damage: 13 + lvl * 4,
+        cooldown: Math.max(0.6, 1.05 - (lvl >= 5 ? 0.16 : 0) - (lvl >= 8 ? 0.14 : 0)),
+        count: 3 + (lvl >= 2 ? 1 : 0) + (lvl >= 6 ? 2 : 0),
+        speed: 440 + (lvl >= 7 ? 70 : 0),
+        pierce: 1 + (lvl >= 4 ? 1 : 0),
+      };
+    },
+  },
+  rune_turret: {
+    id: 'rune_turret',
+    name: 'Runa Sentinela',
+    icon: '💠',
+    maxLevel: 8,
+    unlockCost: 200,
+    unlockHint: 'Disponível na Loja por 200 Ouro',
+    description: 'Dispara rajadas rápidas de dardos rúnicos teleguiados nos inimigos mais próximos.',
+    evolution: {
+      name: 'Obelisco Astral',
+      icon: '🔷',
+      passive: 'crown',
+      description: 'Dispara rajadas contínuas de raios astrais perfurantes de alta velocidade.',
+    },
+    levelDesc: [
+      'Dispara 2 dardos rúnicos.',
+      '-15% recarga.',
+      '+1 dardo adicional.',
+      '+35% dano.',
+      '+1 perfuração.',
+      '+1 dardo adicional.',
+      '+40% dano e velocidade.',
+      'Saraivada rúnica implacável.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 64, cooldown: 0.38, count: 6, speed: 620, pierce: 4 };
+      }
+      return {
+        damage: 15 + lvl * 5,
+        cooldown: Math.max(0.48, 0.95 - (lvl >= 2 ? 0.14 : 0) - (lvl >= 8 ? 0.15 : 0)),
+        count: 2 + (lvl >= 3 ? 1 : 0) + (lvl >= 6 ? 1 : 0),
+        speed: 490 + (lvl >= 7 ? 80 : 0),
+        pierce: 1 + (lvl >= 5 ? 1 : 0),
+      };
+    },
+  },
+  phantom_claw: {
+    id: 'phantom_claw',
+    name: 'Garras Fantasmas',
+    icon: '🐾',
+    maxLevel: 8,
+    unlockCost: 170,
+    unlockHint: 'Disponível na Loja por 170 Ouro',
+    description: 'Rasga inimigos próximos com garras espectrais rápidas ao redor do caçador.',
+    evolution: {
+      name: 'Dilaceração Espectral',
+      icon: '🩸',
+      passive: 'vampirism',
+      description: 'Garras espectrais em 360° com alto dano e drenagem de vida.',
+    },
+    levelDesc: [
+      'Golpeia em arco próximo.',
+      '+35% dano.',
+      '-15% recarga.',
+      '+25% alcance das garras.',
+      '+1 golpe extra.',
+      '+40% dano.',
+      '-15% recarga.',
+      'Fúria espectral devastadora.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 92, cooldown: 0.48, count: 4, range: 145 };
+      }
+      return {
+        damage: 22 + lvl * 7,
+        cooldown: Math.max(0.55, 1.0 - (lvl >= 3 ? 0.14 : 0) - (lvl >= 7 ? 0.14 : 0)),
+        count: 1 + (lvl >= 5 ? 1 : 0) + (lvl >= 8 ? 1 : 0),
+        range: 95 + (lvl >= 4 ? 25 : 0),
+      };
+    },
+  },
+  storm_javelin: {
+    id: 'storm_javelin',
+    name: 'Dardo Tempestuoso',
+    icon: '⚡',
+    maxLevel: 8,
+    unlockCost: 220,
+    unlockHint: 'Disponível na Loja por 220 Ouro',
+    description: 'Arremessa dardos elétricos supersônicos que perfuram linhas inteiras de inimigos.',
+    evolution: {
+      name: 'Lança do Trovão',
+      icon: '🌩️',
+      passive: 'projectile_speed',
+      description: 'Lanças de trovão ultravelozes que atravessam 12 inimigos e causam ondas de choque.',
+    },
+    levelDesc: [
+      'Arremessa 1 dardo elétrico.',
+      '+2 perfuração.',
+      '+30% dano e velocidade.',
+      '+1 dardo adicional.',
+      '-15% recarga.',
+      '+2 perfuração.',
+      '+35% dano.',
+      '+1 dardo e velocidade máxima.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 118, cooldown: 0.62, count: 4, speed: 820, pierce: 12, aoeRadius: 56 };
+      }
+      return {
+        damage: 26 + lvl * 8,
+        cooldown: Math.max(0.7, 1.25 - (lvl >= 5 ? 0.18 : 0)),
+        count: 1 + (lvl >= 4 ? 1 : 0) + (lvl >= 8 ? 1 : 0),
+        speed: 620 + (lvl >= 3 ? 80 : 0) + (lvl >= 8 ? 80 : 0),
+        pierce: 4 + (lvl >= 2 ? 2 : 0) + (lvl >= 6 ? 2 : 0),
+      };
+    },
+  },
+  lunar_disc: {
+    id: 'lunar_disc',
+    name: 'Disco Lunar',
+    icon: '🌙',
+    maxLevel: 8,
+    unlockCost: 210,
+    unlockHint: 'Disponível na Loja por 210 Ouro',
+    description: 'Lança discos lunares giratórios que fazem curvas amplas atravessando inimigos.',
+    evolution: {
+      name: 'Eclipse Perpétuo',
+      icon: '🌑',
+      passive: 'duration',
+      description: 'Discos lunares gigantes em espiral contínua com perfuração quase infinita.',
+    },
+    levelDesc: [
+      'Lança 1 disco lunar.',
+      '+2 perfuração.',
+      '+1 disco adicional.',
+      '+35% dano.',
+      '-15% recarga.',
+      '+1 disco adicional.',
+      '+35% dano e área.',
+      'Tempestade lunar implacável.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 96, cooldown: 0.72, count: 5, speed: 420, pierce: 99 };
+      }
+      return {
+        damage: 22 + lvl * 7,
+        cooldown: Math.max(0.85, 1.45 - (lvl >= 5 ? 0.22 : 0)),
+        count: 1 + (lvl >= 3 ? 1 : 0) + (lvl >= 6 ? 1 : 0),
+        speed: 340 + (lvl >= 7 ? 50 : 0),
+        pierce: 5 + (lvl >= 2 ? 2 : 0),
+      };
+    },
+  },
+  plague_flask: {
+    id: 'plague_flask',
+    name: 'Frasco da Praga',
+    icon: '🧪',
+    maxLevel: 8,
+    unlockCost: 190,
+    unlockHint: 'Disponível na Loja por 190 Ouro',
+    description: 'Arremessa frascos alquímicos que estilhaçam em explosões corrosivas.',
+    evolution: {
+      name: 'Peste Carmesim',
+      icon: '☣️',
+      passive: 'crit_dmg',
+      description: 'Frascos alquímicos letais com explosões amplas e alto potencial crítico.',
+    },
+    levelDesc: [
+      'Arremessa 1 frasco corrosivo.',
+      '+25% área de explosão.',
+      '+1 frasco adicional.',
+      '+35% dano.',
+      '-15% recarga.',
+      '+1 frasco adicional.',
+      '+40% dano e +25% área.',
+      'Bombardeio alquímico contínuo.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 112, cooldown: 0.72, count: 5, speed: 380, pierce: 1, aoeRadius: 108 };
+      }
+      return {
+        damage: 25 + lvl * 8,
+        cooldown: Math.max(0.82, 1.45 - (lvl >= 5 ? 0.22 : 0)),
+        count: 1 + (lvl >= 3 ? 1 : 0) + (lvl >= 6 ? 1 : 0),
+        speed: 320,
+        pierce: 1,
+        aoeRadius: 62 + (lvl >= 2 ? 16 : 0) + (lvl >= 7 ? 18 : 0),
+      };
+    },
+  },
+  solar_eclipse: {
+    id: 'solar_eclipse',
+    name: 'Eclipse Solar',
+    icon: '☀️',
+    maxLevel: 8,
+    fusionOnly: true,
+    unlockHint: 'Fusão: Excalibur Radiante (★) + Tempestade Solar (★)',
+    description: 'Fusão secreta que dispara ondas solares douradas em todas as direções.',
+    evolution: {
+      name: 'Eclipse Solar',
+      icon: '☀️',
+      passive: 'gauntlet',
+      description: 'Rajadas solares colossais em 360° que incineram tudo no caminho.',
+    },
+    levelDesc: ['Fusão Suprema de Espada Sagrada e Leque de Brasas.'],
+    getStats() {
+      return { damage: 138, cooldown: 0.52, count: 8, speed: 560, pierce: 10 };
+    },
+  },
+  abyssal_storm: {
+    id: 'abyssal_storm',
+    name: 'Tempestade Abissal',
+    icon: '🌀',
+    maxLevel: 8,
+    fusionOnly: true,
+    unlockHint: 'Fusão: Singularidade Abissal (★) + Lança do Trovão (★)',
+    description: 'Fusão secreta que dispara lanças do vazio carregadas com raios explosivos.',
+    evolution: {
+      name: 'Tempestade Abissal',
+      icon: '🌀',
+      passive: 'area',
+      description: 'Lanças abissais velozes que perfuram inimigos e detonam em tempestades gravitacionais.',
+    },
+    levelDesc: ['Fusão Suprema de Orbe do Vazio e Dardo Tempestuoso.'],
+    getStats() {
+      return { damage: 155, cooldown: 0.58, count: 5, speed: 680, pierce: 8, aoeRadius: 105 };
+    },
+  },
 };
 
 export function getWeaponStats(id: WeaponId, level: number, evolved = false): WeaponStats {

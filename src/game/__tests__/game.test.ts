@@ -628,4 +628,55 @@ describe('Survivor Game Core Logic', () => {
     expect(imported?.totalGold).toBe(999);
     expect(imported?.permUpgrades.might).toBe(3);
   });
+
+  it('applies new passives, permanent upgrades, new weapons, and new secret fusions', () => {
+    const p = new Player(CHARACTERS[0], {
+      critDmgPerm: 2,
+      projSpeedPerm: 2,
+      lifestealPerm: 2,
+      thornsPerm: 2,
+      curseGreedPerm: 2,
+    });
+    expect(p.critDmgMult).toBeCloseTo(2.05, 2);
+    expect(p.projSpeedMult).toBeCloseTo(1.16, 2);
+    expect(p.baseLifestealChance).toBeCloseTo(0.04, 2);
+    expect(p.baseThornsDmg).toBe(30);
+
+    p.passives.crit_dmg = 2;
+    p.passives.projectile_speed = 2;
+    p.passives.greed_coin = 2;
+    p.passives.duration = 2;
+    expect(p.critDmgMult).toBeCloseTo(2.41, 2);
+    expect(p.projSpeedMult).toBeCloseTo(1.16 * 1.3, 2);
+    expect(p.durationMult).toBeCloseTo(1.3, 2);
+    expect(p.goldBonusMult).toBeGreaterThan(1.4);
+
+    // Fire new weapons
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    p.weapons = {
+      holy_sword: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      void_orb: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      ember_fan: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      rune_turret: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      storm_javelin: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      lunar_disc: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      plague_flask: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      solar_eclipse: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      abyssal_storm: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+    };
+    eng.player = p;
+    eng.enemies.push(new Enemy(ENEMY_TYPES.bat, 120, 0, 1, 1, 1));
+    updateWeapons(eng, 0.016, () => {}, () => {}, 1280, 720);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'holy_sword')).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'solar_eclipse')).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'abyssal_storm')).toBe(true);
+
+    // Secret fusion appears when both evolved ingredients are owned
+    p.weapons = {
+      holy_sword: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      ember_fan: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+    };
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    expect(pool.some((c) => c.kind === 'weapon' && c.id === 'solar_eclipse')).toBe(true);
+  });
 });

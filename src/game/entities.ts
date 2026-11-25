@@ -56,6 +56,10 @@ export class Player {
   public shield = 0;
   public furyBuffTimer = 0;
   public revivalsUsed = 0;
+  public baseCritDmgBonus = 0;
+  public baseProjSpeedMult = 1;
+  public baseLifestealChance = 0;
+  public baseThornsDmg = 0;
 
   public weapons: Partial<Record<WeaponId, WeaponState>> = {};
   public passives: Partial<Record<PassiveId, number>> = {};
@@ -77,6 +81,11 @@ export class Player {
     const blastPermLvl = permUpgrades.blastPerm || 0;
     const ultPermLvl = permUpgrades.ultPerm || 0;
     const dashPermLvl = permUpgrades.dashPerm || 0;
+    const critDmgPermLvl = permUpgrades.critDmgPerm || 0;
+    const projSpeedPermLvl = permUpgrades.projSpeedPerm || 0;
+    const lifestealPermLvl = permUpgrades.lifestealPerm || 0;
+    const thornsPermLvl = permUpgrades.thornsPerm || 0;
+    const curseGreedLvl = permUpgrades.curseGreedPerm || 0;
 
     this.baseMaxHp = charDef.stats.maxHp + vitalityLvl * 15;
     this.maxHp = this.baseMaxHp;
@@ -87,13 +96,17 @@ export class Player {
     this.basePickupRadius = charDef.stats.pickupRadius * (1 + magnetLvl * 0.15);
     this.baseRegen = (charDef.stats.regen || 0) + recoveryLvl * 0.4;
     this.baseArmor = armorPermLvl * 1;
-    this.baseXpMult = 1 + wisdomLvl * 0.06;
+    this.baseXpMult = 1 + wisdomLvl * 0.06 + curseGreedLvl * 0.04;
     this.baseCritChance = 0.04 + fortuneLvl * 0.04;
-    this.baseGoldMult = 1 + fortuneLvl * 0.06;
+    this.baseGoldMult = 1 + fortuneLvl * 0.06 + curseGreedLvl * 0.08;
     this.baseParryChance = parryPermLvl * 0.04;
     this.baseAreaMult = 1 + blastPermLvl * 0.06;
     this.initialUltCharge = Math.min(100, ultPermLvl * 15);
     this.baseDashCdMult = Math.pow(0.92, dashPermLvl);
+    this.baseCritDmgBonus = critDmgPermLvl * 0.1;
+    this.baseProjSpeedMult = 1 + projSpeedPermLvl * 0.08;
+    this.baseLifestealChance = lifestealPermLvl * 0.02;
+    this.baseThornsDmg = thornsPermLvl * 15;
 
     this.addWeapon(charDef.startWeapon);
   }
@@ -148,8 +161,21 @@ export class Player {
 
   get goldBonusMult(): number {
     const cloverLvl = this.passives.clover || 0;
+    const greedLvl = this.passives.greed_coin || 0;
     const expFortune = this.expeditionBuffs.includes('fortune_charm') ? 1.35 : 1;
-    return this.baseGoldMult * (1 + cloverLvl * 0.1) * expFortune;
+    return this.baseGoldMult * (1 + cloverLvl * 0.1 + greedLvl * 0.18) * expFortune;
+  }
+
+  get critDmgMult(): number {
+    return 1.85 + this.baseCritDmgBonus + (this.passives.crit_dmg || 0) * 0.18;
+  }
+
+  get projSpeedMult(): number {
+    return this.baseProjSpeedMult * (1 + (this.passives.projectile_speed || 0) * 0.15);
+  }
+
+  get durationMult(): number {
+    return 1 + (this.passives.duration || 0) * 0.15;
   }
 
   get areaMult(): number {
