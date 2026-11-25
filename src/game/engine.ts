@@ -541,7 +541,7 @@ export function updateEngine(
     const ultGainMult = (eng.unlockedTalents ?? []).includes("arcane_2") ? 1.25 : 1;
     eng.ultCharge = Math.min(
       100,
-      (eng.ultCharge ?? 0) + (enemy.isBoss ? 25 : enemy.isMiniBoss ? 10 : 2) * ultGainMult,
+      (eng.ultCharge ?? 0) + (enemy.isBoss ? 12 : enemy.isMiniBoss ? 4 : 0.65) * ultGainMult,
     );
     eng.comboCount = (eng.comboCount ?? 0) + 1;
     eng.maxCombo = Math.max(eng.maxCombo ?? 0, eng.comboCount);
@@ -577,9 +577,9 @@ export function updateEngine(
       eng.comboCount === 200 ||
       eng.comboCount === 400
     ) {
-      eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 10);
+      eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 5);
       eng.floatingTexts.push(
-        new FloatingText(p.x, p.y - 42, `COMBO ${eng.comboCount}x! (+10% ULT)`, "#fde047", 19),
+        new FloatingText(p.x, p.y - 42, `COMBO ${eng.comboCount}x! (+5% ULT)`, "#fde047", 19),
       );
     }
     if (eng.activeChallenge?.kind === "kills") {

@@ -224,10 +224,12 @@ export async function loadMetaAsync(): Promise<MetaProgress | null> {
   return null;
 }
 
-export function saveMeta(meta: MetaProgress): void {
-  if (typeof window === "undefined") return;
+export function saveMeta(meta: MetaProgress): boolean {
+  if (typeof window === "undefined") return false;
+  let localOk = false;
   try {
     localStorage.setItem(META_KEY, JSON.stringify(meta));
+    localOk = true;
   } catch (err) {
     console.warn(
       "[storage] localStorage.setItem failed for nightfall_meta:",
@@ -237,6 +239,36 @@ export function saveMeta(meta: MetaProgress): void {
   if (typeof indexedDB !== "undefined") {
     idbSet(META_IDB_KEY, meta).catch(() => {});
   }
+  return localOk;
+}
+
+export function getStorageDiagnostics(): {
+  localStorageOk: boolean;
+  indexedDbAvailable: boolean;
+  hasMetaKey: boolean;
+  metaBytes: number;
+} {
+  if (typeof window === "undefined") {
+    return { localStorageOk: false, indexedDbAvailable: false, hasMetaKey: false, metaBytes: 0 };
+  }
+  let localStorageOk = false;
+  let hasMetaKey = false;
+  let metaBytes = 0;
+  try {
+    const probeKey = "__nightfall_probe__";
+    localStorage.setItem(probeKey, "1");
+    localStorage.removeItem(probeKey);
+    localStorageOk = true;
+    const raw = localStorage.getItem(META_KEY);
+    hasMetaKey = Boolean(raw);
+    metaBytes = raw ? raw.length : 0;
+  } catch {}
+  return {
+    localStorageOk,
+    indexedDbAvailable: typeof indexedDB !== "undefined",
+    hasMetaKey,
+    metaBytes,
+  };
 }
 
 export function loadRunHistory(): RunHistoryEntry[] {

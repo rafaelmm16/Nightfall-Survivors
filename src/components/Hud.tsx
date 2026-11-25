@@ -493,6 +493,37 @@ export function Hud({
         </div>
       )}
 
+      {ultReady && isPlaying && (
+        <button
+          type="button"
+          onClick={onTriggerUlt}
+          style={{
+            position: 'fixed',
+            top: 96,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 25,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '7px 16px',
+            borderRadius: 999,
+            border: '1px solid rgba(253, 224, 71, 0.75)',
+            background: 'linear-gradient(135deg, rgba(120, 53, 15, 0.9), rgba(88, 28, 135, 0.9))',
+            color: '#fef08a',
+            fontWeight: 700,
+            fontSize: 12,
+            letterSpacing: '0.06em',
+            boxShadow: '0 0 18px rgba(253, 224, 71, 0.45)',
+            cursor: 'pointer',
+            pointerEvents: 'auto',
+          }}
+        >
+          <UltimateIcon charId={currentChar.id} size={15} />
+          <span>ESPECIAL PRONTO! ({currentChar.ultimate.name.toUpperCase()}) · Q / E</span>
+        </button>
+      )}
+
       {/* Floating touch joystick indicator */}
       <div ref={joyBaseRef} className="mobile-joy-base" aria-hidden="true">
         <div ref={joyKnobRef} className="mobile-joy-knob" />

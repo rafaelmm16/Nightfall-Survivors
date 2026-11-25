@@ -8,7 +8,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react&logoColor=61dafb)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-32_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-34_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 [Modos de Jogo](#-modos-de-jogo--co-op) •
 [Arsenal & Fusões](#%EF%B8%8F-caçadores-arsenal--fusões-secretas) •
@@ -47,8 +47,8 @@
 
 ## ⚔️ Caçadores, Arsenal & Fusões Secretas
 
-- **10 Caçadores Únicos com Sprites Animados & Especiais Exclusivos (`Q` / `E`):** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões recrutáveis (**Aurelia**, **Selene**, **Moros**, **Kaelen** e **Seraphina**). Cada herói possui animação multi-frame (`idle`/`walk`), arma inicial, atributos, passiva própria e um **Especial (Ultimate)** dedicado:
-  - *Tempestade Carmesim*, *Chuva de Cometas*, *Bastião da Aurora*, *Mil Adagas*, *Cataclismo Vulcânico*, *Julgamento Solar*, *Zero Temporal*, *Ceifa do Eclipse*, *Prisão do Abismo* e *Espelho Infinito*.
+- **12 Caçadores Únicos com Sprites Animados & Especiais Exclusivos (`Q` / `E`):** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões recrutáveis (**Aurelia**, **Selene**, **Moros**, **Kaelen**, **Seraphina**, **Valerius** e **Pyra**). Cada herói possui animação multi-frame (`idle`/`walk`), arma inicial, atributos, passiva própria e um **Especial (Ultimate)** dedicado:
+  - *Tempestade Carmesim*, *Chuva de Cometas*, *Bastião da Aurora*, *Mil Adagas*, *Cataclismo Vulcânico*, *Julgamento Solar*, *Zero Temporal*, *Ceifa do Eclipse*, *Prisão do Abismo*, *Espelho Infinito*, *Aurora Purificadora* e *Erupção Solar*.
 - **37 Armas (30 Base + 7 Fusões Secretas) & 20 Passivos:** armas com até 8 níveis, evoluções supremas e **dicas de Evolução/Fusão direto nas cartas de Level-Up**, além de **Reroll gratuito**, **Reroll com Ouro**, **Poção de Cura (`+35 HP`)**, **Banimento** e fila segura de múltiplos Level-Ups simultâneos. Inclui o *Corvo Arcano* autônomo com forma ascendida no Nv. 5.
 
 ### 🔮 As 7 Fusões Secretas
@@ -102,8 +102,8 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 ### Menu Inteligente, Meta-Progressão & Engenharia
 - **🧭 Menu Principal Guiado (3 Passos):** fluxo organizado em **1. Escolha o Caçador** (com filtros e prévia interativa de heróis bloqueados) → **2. Ficha do Caçador** (mostrando delta de bônus permanentes da Loja + Talentos) → **3. Preparar Expedição** (dividido em `Básico` e `Extras`), com **barra de orientação contextual** e **termômetro ao vivo de Ouro, XP e Ameaça**.
 - **🌌 Constelação de Talentos (4 Ramos · 16 Nós):** árvore permanente ramificada em diamante nos caminhos de **Carnificina**, **Bastião**, **Arcano** e **Sombra**, com reembolso individual seguro ou total e **4 Pedras Angulares (Keystones)**: *Super-Crítico*, *Reflexo Sombrio*, *Eco Supremo* e *Colheita Sombria*.
-- **🏪 Mercador (4 Abas):** **20 Bênçãos Permanentes** com reembolso total, **Caçadores & Armas**, **🔥 Forja de Expedição (8 consumíveis de uso único)** e **✨ Personalização** (**7 Auras** incluindo Auras Míticas com sigilos orbitais, **6 Rastros de Passos** e **4 Estilos de Números de Dano** com prévia ao vivo).
-- **📜 Grimório, Bestiário, Diárias & 10 Conquistas:** acompanhe descobertas, receitas de fusão, histórico expandido de **50 caçadas** via **IndexedDB (`idb-keyval`)**, gravação em lote de progresso e backup/restauração de save com schema **`zod`** tolerante a falhas.
+- **🏪 Mercador (4 Abas):** **20 Bênçãos Permanentes** com reembolso total, **Caçadores & Armas**, **🔥 Forja de Expedição (8 consumíveis de uso único com reembolso antes da partida)** e **✨ Personalização** (**7 Auras** incluindo Auras Míticas com sigilos orbitais, **6 Rastros de Passos** e **4 Estilos de Números de Dano** com prévia ao vivo).
+- **📜 Grimório (com busca e filtros), Bestiário, Diárias & 12 Conquistas:** acompanhe descobertas, receitas de fusão, histórico expandido de **50 caçadas** via **IndexedDB (`idb-keyval`)**, gravação redundante (`localStorage` + `IndexedDB`) com diagnóstico de save e backup/restauração com schema **`zod`** tolerante a falhas.
 - **🔊 Áudio & Feedback:** efeitos sonoros sintetizados via **`zzfx`**, trilhas procedurais por bioma na **Web Audio API** (com proteção contra `AudioContext` suspenso/fechado), celebrações com **`canvas-confetti`**, notificações **`sonner`** e ícones vetoriais **`lucide-react`**.
 - **⚡ Otimização:** grade espacial (`EnemySpatialGrid`) para colisões $O(1)$, despawn de inimigos distantes, consolidação automática de gemas de XP, remoção *swap-and-pop* e cache offscreen de gradientes e sprites.
 
@@ -141,7 +141,7 @@ Acesse `http://localhost:3000` no navegador.
 
 ### Scripts disponíveis
 ```bash
-npm test            # Executa a suíte de 32 testes unitários (Vitest)
+npm test            # Executa a suíte de 34 testes unitários (Vitest)
 npm run typecheck   # Verificação de tipos TypeScript (tsc --noEmit)
 npm run build       # Gera o build estático de produção (pasta out/)
 ```

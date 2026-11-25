@@ -69,6 +69,7 @@ export default function SurvivorGame() {
     buyTrailSkin,
     buyDamageStyle,
     buyExpeditionBuff,
+    refundExpeditionBuff,
     consumeExpeditionBuffs,
     buyTalent,
     refundTalent,
@@ -771,6 +772,7 @@ export default function SurvivorGame() {
           onBuyTrailSkin={buyTrailSkin}
           onBuyDamageStyle={buyDamageStyle}
           onBuyExpeditionBuff={buyExpeditionBuff}
+          onRefundExpeditionBuff={refundExpeditionBuff}
           onBuyTalent={buyTalent}
           onRefundTalent={refundTalent}
           onRefundAllTalents={refundAllTalents}

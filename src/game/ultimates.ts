@@ -243,6 +243,54 @@ export function triggerUltimate(eng: EngineState): boolean {
         }),
       );
     }
+  } else if (charId === "valerius") {
+    p.invulnTimer = Math.max(p.invulnTimer, 1.5);
+    if (!noHeal) p.healWithShield(Math.round(p.maxHp * 0.25));
+    eng.visualEffects.push({ kind: "explosion", x: p.x, y: p.y, radius: 300, evolved: true, style: "holy", life: 0.4, maxLife: 0.4 });
+    spawnParticles(eng, p.x, p.y, "#fde047", 28, 250);
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12;
+      eng.projectiles.push(
+        new Projectile({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(a) * 520,
+          vy: Math.sin(a) * 520,
+          radius: 16,
+          damage: 125,
+          pierce: 10,
+          life: 1.4,
+          color: "#fde047",
+          weaponId: "holy_sword",
+          angle: a,
+          evolved: true,
+        }),
+      );
+    }
+  } else if (charId === "pyra") {
+    p.furyBuffTimer = Math.max(p.furyBuffTimer, 5.0);
+    p.invulnTimer = Math.max(p.invulnTimer, 1.2);
+    spawnParticles(eng, p.x, p.y, "#f97316", 30, 260);
+    for (let i = 0; i < 16; i++) {
+      const a = (Math.PI * 2 * i) / 16;
+      eng.projectiles.push(
+        new Projectile({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(a) * 560,
+          vy: Math.sin(a) * 560,
+          radius: 11,
+          damage: 110,
+          pierce: 5,
+          life: 1.3,
+          color: i % 2 === 0 ? "#fde047" : "#f97316",
+          weaponId: "ember_fan",
+          angle: a,
+          evolved: true,
+        }),
+      );
+    }
+    damageRadius(p.x, p.y, 280, Math.round(baseDmg * 0.9), 260, 0, 4.0);
   } else {
     p.furyBuffTimer = Math.max(p.furyBuffTimer, 3.0);
     p.invulnTimer = Math.max(p.invulnTimer, 0.8);

@@ -122,7 +122,10 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
   const commitMeta = useCallback((updated: MetaProgress) => {
     metaRef.current = updated;
     setMeta(updated);
-    saveMeta(updated);
+    const savedLocal = saveMeta(updated);
+    if (!savedLocal && typeof window !== 'undefined') {
+      toast.warning('Armazenamento local bloqueado — usando backup em IndexedDB.');
+    }
   }, []);
 
   const grantUnlock = useCallback(
@@ -589,6 +592,25 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     return active;
   }, [commitMeta]);
 
+  const refundExpeditionBuff = useCallback(
+    (id: ExpeditionBuffId) => {
+      gameAudio.init();
+      const def = EXPEDITION_BUFFS.find((b) => b.id === id);
+      if (!def) return;
+      const cur = metaRef.current;
+      const active = cur.expeditionBuffs ?? [];
+      if (!active.includes(id)) return;
+      commitMeta({
+        ...cur,
+        totalGold: cur.totalGold + def.cost,
+        expeditionBuffs: active.filter((b) => b !== id),
+      });
+      gameAudio.playGem();
+      toast.success(`${def.name} reembolsado (+${def.cost} ouro).`);
+    },
+    [commitMeta]
+  );
+
   const buyTalent = useCallback(
     (id: TalentId) => {
       gameAudio.init();
@@ -663,6 +685,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     buyTrailSkin,
     buyDamageStyle,
     buyExpeditionBuff,
+    refundExpeditionBuff,
     consumeExpeditionBuffs,
     buyTalent,
     refundTalent,

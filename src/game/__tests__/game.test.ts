@@ -18,7 +18,7 @@ import { updateEnemies } from '../combatLoop';
 import { updateWeapons } from '../weapons';
 import { updateEngine } from '../engine';
 import { EnemySpatialGrid } from '../spatialGrid';
-import { getDefaultMeta, importSaveData, loadMeta, saveMeta } from '../storage';
+import { getDefaultMeta, getStorageDiagnostics, importSaveData, loadMeta, saveMeta } from '../storage';
 import { ENEMY_TYPES } from '../data';
 import { CHARACTER_ANIM_SPRITES, CHARACTER_SPRITES } from '../icons/characterSprites';
 import { ENEMY_SPRITES } from '../icons/enemySprites';
@@ -706,7 +706,10 @@ describe('Survivor Game Core Logic', () => {
       meta.totalGold = 500;
       meta.unlockedTalents = ['carnage_1', 'carnage_2'];
       meta.expeditionBuffs = ['fury_elixir', 'arcane_seed'];
-      saveMeta(meta);
+      expect(saveMeta(meta)).toBe(true);
+      const diag = getStorageDiagnostics();
+      expect(diag.localStorageOk).toBe(true);
+      expect(diag.hasMetaKey).toBe(true);
       const restored = loadMeta();
       expect(restored.totalGold).toBe(500);
       expect(restored.unlockedTalents).toEqual(['carnage_1', 'carnage_2']);
@@ -715,5 +718,23 @@ describe('Survivor Game Core Logic', () => {
       (globalThis as { window?: unknown }).window = prevWindow;
       (globalThis as { localStorage?: unknown }).localStorage = prevStorage;
     }
+  });
+
+  it('triggers Valerius and Pyra ultimates with dedicated projectiles', () => {
+    const valerius = CHARACTERS.find((c) => c.id === 'valerius')!;
+    const pyra = CHARACTERS.find((c) => c.id === 'pyra')!;
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+
+    eng.player = new Player(valerius, {});
+    eng.state = 'playing';
+    eng.ultCharge = 100;
+    expect(triggerUltimate(eng)).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'holy_sword' && pr.evolved)).toBe(true);
+
+    eng.projectiles = [];
+    eng.player = new Player(pyra, {});
+    eng.ultCharge = 100;
+    expect(triggerUltimate(eng)).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'ember_fan' && pr.evolved)).toBe(true);
   });
 });

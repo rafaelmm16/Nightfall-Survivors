@@ -37,6 +37,7 @@ interface ShopTabProps {
   onBuyTrailSkin?: (id: TrailSkinId) => void;
   onBuyDamageStyle?: (id: DamageStyleId) => void;
   onBuyExpeditionBuff?: (id: ExpeditionBuffId) => void;
+  onRefundExpeditionBuff?: (id: ExpeditionBuffId) => void;
 }
 
 export function ShopTab({
@@ -50,6 +51,7 @@ export function ShopTab({
   onBuyTrailSkin,
   onBuyDamageStyle,
   onBuyExpeditionBuff,
+  onRefundExpeditionBuff,
 }: ShopTabProps) {
   const [shopSection, setShopSection] = useState<ShopSectionId>(initialSection);
   const equippedSkinId = meta.settings?.auraSkin ?? 'default';
@@ -254,13 +256,14 @@ export function ShopTab({
                   <div className="shop-desc">{buff.description}</div>
                   <button
                     type="button"
-                    className={`shop-buy-btn ${canBuy ? 'can-buy' : ''}`}
-                    disabled={owned || !canBuy}
-                    onClick={() => onBuyExpeditionBuff?.(buff.id)}
+                    className={`shop-buy-btn ${owned && onRefundExpeditionBuff ? 'toggle-off' : canBuy ? 'can-buy' : ''}`}
+                    disabled={owned ? !onRefundExpeditionBuff : !canBuy}
+                    onClick={() => (owned ? onRefundExpeditionBuff?.(buff.id) : onBuyExpeditionBuff?.(buff.id))}
+                    title={owned && onRefundExpeditionBuff ? `Clique para reembolsar (+${buff.cost} ouro)` : undefined}
                   >
                     {owned ? (
                       <>
-                        <Check size={12} /> ATIVO NA PRÓXIMA CAÇADA
+                        <Check size={12} /> {onRefundExpeditionBuff ? `ATIVO · REEMBOLSAR (+${buff.cost})` : 'ATIVO NA PRÓXIMA CAÇADA'}
                       </>
                     ) : (
                       <>

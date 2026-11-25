@@ -178,6 +178,40 @@ export const CHARACTERS: CharacterDef[] = [
     unlockHint: 'Disponível na Loja por 320 Ouro',
     stats: { maxHp: 100, speed: 208, damageMult: 1.08, cooldownMult: 0.82, pickupRadius: 85 },
   },
+  {
+    id: 'valerius',
+    name: 'Valerius',
+    title: 'Paladino Solar',
+    icon: '🛡️',
+    color: '#fbbf24',
+    startWeapon: 'holy_sword',
+    bonusText: '+25 HP Máx • +10% Dano Sagrado',
+    ultimate: {
+      name: 'Aurora Purificadora',
+      icon: '☀️',
+      description: 'Desfere 12 ondas sagradas em 360° e restaura +25% HP com escudo.',
+    },
+    unlockCost: 260,
+    unlockHint: 'Disponível na Loja por 260 Ouro',
+    stats: { maxHp: 135, speed: 184, damageMult: 1.1, cooldownMult: 0.96, pickupRadius: 78, regen: 0.4 },
+  },
+  {
+    id: 'pyra',
+    name: 'Pyra',
+    title: 'Piromante Cinzenta',
+    icon: '🔥',
+    color: '#f97316',
+    startWeapon: 'ember_fan',
+    bonusText: '+14% Velocidade • -12% Recarga',
+    ultimate: {
+      name: 'Erupção Solar',
+      icon: '🌋',
+      description: 'Incendeia a tela com explosões solares em cadeia e ativa Fúria por 5s.',
+    },
+    unlockCost: 280,
+    unlockHint: 'Disponível na Loja por 280 Ouro',
+    stats: { maxHp: 96, speed: 210, damageMult: 1.12, cooldownMult: 0.88, pickupRadius: 84 },
+  },
 ];
 
 export const PASSIVES: Record<PassiveId, PassiveDef> = {
@@ -650,6 +684,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_combo_200', title: 'Combo Lendário: Atingir 200x de combo', icon: '🔥', kind: 'maxCombo', target: 200, rewardGold: 280 },
   { id: 'ach_curse_300', title: 'Sem Medo da Morte: Sobreviva 5:00 com Maldição', icon: '☠️', kind: 'curseSurvived', target: 300, rewardGold: 320 },
   { id: 'ach_weapons_10', title: 'Colecionador: Desbloqueie 10 armas', icon: '🗡️', kind: 'unlockedWeapons', target: 10, rewardGold: 300 },
+  { id: 'ach_weapons_20', title: 'Arsenal Lendário: Desbloqueie 20 armas', icon: '⚔️', kind: 'unlockedWeapons', target: 20, rewardGold: 450 },
+  { id: 'ach_evo_8', title: 'Arquimago da Forja: Evolua 8 armas', icon: '✨', kind: 'totalEvos', target: 8, rewardGold: 400 },
   { id: 'ach_level_25', title: 'Ascensão Arcana: Alcance o Nível 25', icon: '🌟', kind: 'maxLevel', target: 25, rewardGold: 260 },
 ];
 

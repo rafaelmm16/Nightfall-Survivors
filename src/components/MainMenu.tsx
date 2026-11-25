@@ -109,6 +109,7 @@ interface MainMenuProps {
   onBuyTrailSkin?: (id: TrailSkinId) => void;
   onBuyDamageStyle?: (id: DamageStyleId) => void;
   onBuyExpeditionBuff?: (id: ExpeditionBuffId) => void;
+  onRefundExpeditionBuff?: (id: ExpeditionBuffId) => void;
   onBuyTalent?: (id: TalentId) => void;
   onRefundTalent?: (id: TalentId) => void;
   onRefundAllTalents?: () => void;
@@ -137,6 +138,8 @@ const CHAR_ARCHETYPE: Record<string, { style: string; badge: string; beginnerFri
   moros: { style: 'Ceifa Crítica', badge: 'Execução' },
   kaelen: { style: 'Dreno & Correntes', badge: 'Controle' },
   seraphina: { style: 'Lâminas Múltiplas', badge: 'Ricochete' },
+  valerius: { style: 'Vanguarda Sagrada', badge: 'Escudo · Ondas' },
+  pyra: { style: 'Rajada Ígnea', badge: 'Velocidade · Fogo' },
 };
 
 const MAP_SHORT_LABELS: Record<MapId, { label: string; tag: string }> = {
@@ -182,6 +185,7 @@ export function MainMenu({
   onBuyTrailSkin,
   onBuyDamageStyle,
   onBuyExpeditionBuff,
+  onRefundExpeditionBuff,
   onBuyTalent,
   onRefundTalent,
   onRefundAllTalents,
@@ -1376,6 +1380,7 @@ export function MainMenu({
             onBuyTrailSkin={onBuyTrailSkin}
             onBuyDamageStyle={onBuyDamageStyle}
             onBuyExpeditionBuff={onBuyExpeditionBuff}
+            onRefundExpeditionBuff={onRefundExpeditionBuff}
           />
         )}
 

@@ -68,7 +68,7 @@ export function updateProjectiles(
         if (dx * dx + dy * dy <= r * r) {
           eng.enemyProjectiles[epIdx] = eng.enemyProjectiles[eng.enemyProjectiles.length - 1];
           eng.enemyProjectiles.pop();
-          eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 3);
+          eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 1);
           spawnParticles(eng, ep.x, ep.y, "#38bdf8", 8, 150);
           if (eng.floatingTexts.length < 40) {
             eng.floatingTexts.push(

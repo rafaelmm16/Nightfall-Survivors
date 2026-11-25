@@ -840,19 +840,33 @@ export class Projectile {
       ctx.fill();
     }
 
-    if (isSpinningBlade || this.weaponId === 'hammer' || this.weaponId === 'poison' || this.weaponId === 'nova_pulse') {
+    if (
+      isSpinningBlade ||
+      this.weaponId === 'hammer' ||
+      this.weaponId === 'poison' ||
+      this.weaponId === 'nova_pulse' ||
+      this.weaponId === 'lunar_disc' ||
+      this.weaponId === 'plague_flask'
+    ) {
       ctx.rotate(this.angle);
     } else {
       ctx.rotate(flightAngle + Math.PI / 4);
     }
 
     const size = Math.max(24, Math.round(this.radius * (this.evolved ? 2.75 : 2.55)));
-    const sp =
-      this.weaponId === 'crossbow'
-        ? getProjectileSprite(this.evolved ? 'crossbow_bolt_evo' : 'crossbow_bolt', size)
-        : this.weaponId === 'wand'
-          ? getProjectileSprite(this.evolved ? 'wand_bolt_evo' : 'wand_bolt', size)
-          : getWeaponSprite(this.weaponId, size, this.evolved);
+    const projSpriteMap: Partial<Record<WeaponId, [string, string]>> = {
+      crossbow: ['crossbow_bolt', 'crossbow_bolt_evo'],
+      wand: ['wand_bolt', 'wand_bolt_evo'],
+      holy_sword: ['holy_sword_wave', 'holy_sword_wave'],
+      storm_javelin: ['storm_javelin_bolt', 'storm_javelin_bolt'],
+      lunar_disc: ['lunar_disc_proj', 'lunar_disc_proj'],
+      plague_flask: ['plague_flask_proj', 'plague_flask_proj'],
+      solar_eclipse: ['solar_eclipse_wave', 'solar_eclipse_wave'],
+    };
+    const mapped = projSpriteMap[this.weaponId];
+    const sp = mapped
+      ? getProjectileSprite(this.evolved ? mapped[1] : mapped[0], size)
+      : getWeaponSprite(this.weaponId, size, this.evolved);
     if (sp) {
       ctx.drawImage(sp, -sp.width / 2, -sp.height / 2);
     } else {

@@ -53,7 +53,7 @@ export function applyPlayerHazardDamage(
     if ((eng.unlockedTalents ?? []).includes("bastion_key")) {
       eng.parryHasteTimer = Math.max(eng.parryHasteTimer ?? 0, 4.0);
     }
-    eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + (isPerfectParry ? 14 : 9));
+    eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + (isPerfectParry ? 6 : 4));
     gameAudio.playParry();
     spawnParticles(eng, p.x, p.y, isPerfectParry ? "#fde047" : "#38bdf8", 20, 230);
     const shockR = isPerfectParry ? 175 : 145;
@@ -286,11 +286,11 @@ export function updateShrines(
           eng.bannerText = "ALTAR MAGNÉTICO · GEMAS E OURO ATRAÍDOS";
           eng.bannerTimer = 2.4;
         } else if (sh.kind === "overdrive") {
-          eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 40);
+          eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 25);
           p.dashCooldown = 0;
           p.furyBuffTimer = Math.max(p.furyBuffTimer, 8);
           spawnParticles(eng, sh.x, sh.y, "#fde047", 24, 240);
-          eng.bannerText = "ALTAR DE CARGA · +40% ESPECIAL & FÚRIA";
+          eng.bannerText = "ALTAR DE CARGA · +25% ESPECIAL & FÚRIA";
           eng.bannerTimer = 2.6;
         } else if (sh.kind === "chaos") {
           const wIds = (Object.keys(p.weapons) as WeaponId[]).filter((wId) => {
@@ -388,7 +388,7 @@ export function updateBossHazards(
         eng.activeChallenge.progress += 3;
       }
       cb.onDailyProgress?.({ gold: 3 });
-      eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 4);
+      eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 1.5);
       spawnParticles(eng, p.x, p.y, "#38bdf8", 5, 110);
       if (eng.floatingTexts.length < 40) {
         eng.floatingTexts.push(new FloatingText(p.x, p.y - 26, "⚡ ESQUIVA! +3🪙", "#7dd3fc", 13));

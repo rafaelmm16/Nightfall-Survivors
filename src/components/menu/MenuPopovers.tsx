@@ -22,6 +22,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
+import { getStorageDiagnostics } from '@/game/storage';
 import { formatTime, GameSettings, HighScore, MetaProgress, RunHistoryEntry } from '@/game/types';
 import { GameIcon } from '../GameIcon';
 
@@ -160,6 +161,34 @@ export function SettingsTab({
             </div>
           </div>
         )}
+
+        <div className="shop-card">
+          <div className="shop-name">
+            <Shield size={15} />
+            <span>Diagnóstico de Save</span>
+          </div>
+          {(() => {
+            const diag = getStorageDiagnostics();
+            return (
+              <div className="shop-desc" style={{ lineHeight: 1.55 }}>
+                <div>
+                  localStorage:{' '}
+                  <strong style={{ color: diag.localStorageOk ? '#4ade80' : '#f87171' }}>
+                    {diag.localStorageOk ? 'Ativo' : 'Bloqueado'}
+                  </strong>{' '}
+                  · IndexedDB:{' '}
+                  <strong style={{ color: diag.indexedDbAvailable ? '#4ade80' : '#fbbf24' }}>
+                    {diag.indexedDbAvailable ? 'Disponível' : 'Indisponível'}
+                  </strong>
+                </div>
+                <div>
+                  Save gravado:{' '}
+                  <strong>{diag.hasMetaKey ? `${diag.metaBytes} bytes` : 'Ainda não gravado'}</strong>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
       </div>
     </div>
   );
