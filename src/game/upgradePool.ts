@@ -174,7 +174,7 @@ export function buildChestReward(
   const goldBonus = Math.max(50, Math.round(50 * goldMultTier * diffGoldMult));
   const healBonus = (eng.curses || []).includes("no_heal") ? 0 : 40;
 
-  const pool = buildUpgradePool(eng, unlockedWeapons);
+  const pool = buildUpgradePool(eng, unlockedWeapons).filter((c) => !c.isNew);
   const evolutions = pool.filter((c) => c.isEvolution);
   const normals = pool.filter((c) => !c.isEvolution).sort(() => Math.random() - 0.5);
   const candidates = [...evolutions, ...normals];

@@ -18,7 +18,7 @@ import { updateEnemies } from '../combatLoop';
 import { updateWeapons } from '../weapons';
 import { updateEngine } from '../engine';
 import { EnemySpatialGrid } from '../spatialGrid';
-import { getDefaultMeta, importSaveData } from '../storage';
+import { getDefaultMeta, importSaveData, loadMeta, saveMeta } from '../storage';
 import { ENEMY_TYPES } from '../data';
 import { CHARACTER_ANIM_SPRITES, CHARACTER_SPRITES } from '../icons/characterSprites';
 import { ENEMY_SPRITES } from '../icons/enemySprites';
@@ -150,6 +150,13 @@ describe('Survivor Game Core Logic', () => {
     expect(reward.gold).toBeGreaterThanOrEqual(50);
     expect(reward.heal).toBe(40);
     expect(reward.items.length).toBeGreaterThanOrEqual(1);
+    for (const item of reward.items) {
+      if (item.kind === 'weapon' && !item.fusionConsume) {
+        expect(eng.player.weapons[item.itemId as keyof typeof eng.player.weapons]).toBeDefined();
+      } else if (item.kind === 'passive') {
+        expect(eng.player.passives[item.itemId as keyof typeof eng.player.passives]).toBeDefined();
+      }
+    }
   });
 
   it('computes achievement progress via getAchievementValue', () => {
@@ -678,5 +685,35 @@ describe('Survivor Game Core Logic', () => {
     };
     const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
     expect(pool.some((c) => c.kind === 'weapon' && c.id === 'solar_eclipse')).toBe(true);
+  });
+
+  it('persists and restores unlockedTalents and expeditionBuffs through saveMeta and loadMeta', () => {
+    const store: Record<string, string> = {};
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    const prevStorage = (globalThis as { localStorage?: unknown }).localStorage;
+    (globalThis as { window?: unknown }).window = {};
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (k: string) => (k in store ? store[k] : null),
+      setItem: (k: string, v: string) => {
+        store[k] = v;
+      },
+      removeItem: (k: string) => {
+        delete store[k];
+      },
+    };
+    try {
+      const meta = getDefaultMeta();
+      meta.totalGold = 500;
+      meta.unlockedTalents = ['carnage_1', 'carnage_2'];
+      meta.expeditionBuffs = ['fury_elixir', 'arcane_seed'];
+      saveMeta(meta);
+      const restored = loadMeta();
+      expect(restored.totalGold).toBe(500);
+      expect(restored.unlockedTalents).toEqual(['carnage_1', 'carnage_2']);
+      expect(restored.expeditionBuffs).toEqual(['fury_elixir', 'arcane_seed']);
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWindow;
+      (globalThis as { localStorage?: unknown }).localStorage = prevStorage;
+    }
   });
 });

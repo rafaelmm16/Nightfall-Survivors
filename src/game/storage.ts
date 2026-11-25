@@ -1,6 +1,10 @@
-import { get as idbGet, set as idbSet } from 'idb-keyval';
-import { z } from 'zod';
-import { DEFAULT_UNLOCKED_CHARS, DEFAULT_UNLOCKED_WEAPONS, WeaponId } from './data';
+import { get as idbGet, set as idbSet } from "idb-keyval";
+import { z } from "zod";
+import {
+  DEFAULT_UNLOCKED_CHARS,
+  DEFAULT_UNLOCKED_WEAPONS,
+  WeaponId,
+} from "./data";
 import {
   AuraSkinId,
   DamageStyleId,
@@ -10,12 +14,13 @@ import {
   RunHistoryEntry,
   TalentId,
   TrailSkinId,
-} from './types';
+} from "./types";
 
-const HIGHSCORE_KEY = 'nightfall_highscore';
-const META_KEY = 'nightfall_meta';
-const HISTORY_KEY = 'nightfall_history';
-const HISTORY_IDB_KEY = 'nightfall_history_idb';
+const HIGHSCORE_KEY = "nightfall_highscore";
+const META_KEY = "nightfall_meta";
+const META_IDB_KEY = "nightfall_meta_idb";
+const HISTORY_KEY = "nightfall_history";
+const HISTORY_IDB_KEY = "nightfall_history_idb";
 
 const HighScoreSchema = z.object({
   time: z.number().nonnegative().catch(0),
@@ -24,9 +29,9 @@ const HighScoreSchema = z.object({
 });
 
 const RunHistoryEntrySchema = z.object({
-  date: z.string().catch(''),
-  charName: z.string().catch('Caçador'),
-  mapName: z.string().catch('Cemitério'),
+  date: z.string().catch(""),
+  charName: z.string().catch("Caçador"),
+  mapName: z.string().catch("Cemitério"),
   elapsed: z.number().nonnegative().catch(0),
   kills: z.number().int().nonnegative().catch(0),
   level: z.number().int().positive().catch(1),
@@ -58,7 +63,7 @@ const MetaProgressSchema = z.object({
     .catch(undefined),
   daily: z
     .object({
-      dateKey: z.string().catch(''),
+      dateKey: z.string().catch(""),
       progress: z.record(z.string(), z.number()).catch({}),
       claimed: z.array(z.string()).catch([]),
     })
@@ -90,7 +95,7 @@ const SaveBackupSchema = z.object({
 });
 
 export function loadHighScore(): HighScore | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(HIGHSCORE_KEY);
     if (!raw) return null;
@@ -101,8 +106,12 @@ export function loadHighScore(): HighScore | null {
   }
 }
 
-export function saveHighScoreIfBetter(time: number, kills: number, level: number): HighScore | null {
-  if (typeof window === 'undefined') return null;
+export function saveHighScoreIfBetter(
+  time: number,
+  kills: number,
+  level: number,
+): HighScore | null {
+  if (typeof window === "undefined") return null;
   const prev = loadHighScore();
   if (!prev || time > prev.time || (time === prev.time && kills > prev.kills)) {
     const next: HighScore = { time, kills, level };
@@ -117,8 +126,8 @@ export function saveHighScoreIfBetter(time: number, kills: number, level: number
 export function getTodayKey(): string {
   const now = new Date();
   const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
 
@@ -140,53 +149,98 @@ export function getDefaultMeta(): MetaProgress {
   };
 }
 
-export function loadMeta(): MetaProgress {
+function parseMetaObject(rawObj: unknown): MetaProgress | null {
   const today = getTodayKey();
-  if (typeof window === 'undefined') return getDefaultMeta();
+  const validated = MetaProgressSchema.safeParse(rawObj);
+  if (!validated.success) return null;
+  const parsed = validated.data;
+  const daily =
+    parsed.daily && parsed.daily.dateKey === today
+      ? parsed.daily
+      : { dateKey: today, progress: {}, claimed: [] };
+  const achievements = parsed.achievements ?? {
+    claimed: [],
+    stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+  };
+  return {
+    totalGold: parsed.totalGold ?? 0,
+    permUpgrades: parsed.permUpgrades ?? {},
+    unlockedChars: Array.from(
+      new Set([...DEFAULT_UNLOCKED_CHARS, ...(parsed.unlockedChars ?? [])]),
+    ),
+    unlockedWeapons: Array.from(
+      new Set([
+        ...DEFAULT_UNLOCKED_WEAPONS,
+        ...((parsed.unlockedWeapons as WeaponId[]) ?? []),
+      ]),
+    ),
+    unlockedAuras: parsed.unlockedAuras as AuraSkinId[] | undefined,
+    unlockedTrails: parsed.unlockedTrails as TrailSkinId[] | undefined,
+    unlockedDamageStyles: parsed.unlockedDamageStyles as
+      | DamageStyleId[]
+      | undefined,
+    unlockedTalents: parsed.unlockedTalents as TalentId[] | undefined,
+    expeditionBuffs: parsed.expeditionBuffs as ExpeditionBuffId[] | undefined,
+    settings: parsed.settings as MetaProgress["settings"],
+    daily,
+    achievements,
+  };
+}
+
+export function loadMeta(): MetaProgress {
+  if (typeof window === "undefined") return getDefaultMeta();
   try {
     const raw = localStorage.getItem(META_KEY);
     if (!raw) return getDefaultMeta();
-    const validated = MetaProgressSchema.safeParse(JSON.parse(raw));
-    if (!validated.success) return getDefaultMeta();
-    const parsed = validated.data;
-    const daily =
-      parsed.daily && parsed.daily.dateKey === today
-        ? parsed.daily
-        : { dateKey: today, progress: {}, claimed: [] };
-    const achievements = parsed.achievements ?? {
-      claimed: [],
-      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
-    };
-    return {
-      totalGold: parsed.totalGold ?? 0,
-      permUpgrades: parsed.permUpgrades ?? {},
-      unlockedChars: Array.from(new Set([...DEFAULT_UNLOCKED_CHARS, ...(parsed.unlockedChars ?? [])])),
-      unlockedWeapons: Array.from(
-        new Set([...DEFAULT_UNLOCKED_WEAPONS, ...((parsed.unlockedWeapons as WeaponId[]) ?? [])])
-      ),
-      unlockedAuras: parsed.unlockedAuras as AuraSkinId[] | undefined,
-      unlockedTrails: parsed.unlockedTrails as TrailSkinId[] | undefined,
-      unlockedDamageStyles: parsed.unlockedDamageStyles as DamageStyleId[] | undefined,
-      unlockedTalents: parsed.unlockedTalents as TalentId[] | undefined,
-      expeditionBuffs: parsed.expeditionBuffs as ExpeditionBuffId[] | undefined,
-      settings: parsed.settings as MetaProgress['settings'],
-      daily,
-      achievements,
-    };
+    return parseMetaObject(JSON.parse(raw)) ?? getDefaultMeta();
   } catch {
     return getDefaultMeta();
   }
 }
 
+export async function loadMetaAsync(): Promise<MetaProgress | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(META_KEY);
+    if (raw) {
+      const fromLs = parseMetaObject(JSON.parse(raw));
+      if (fromLs) return fromLs;
+    }
+  } catch {}
+  if (typeof indexedDB !== "undefined") {
+    try {
+      const idbData = await idbGet(META_IDB_KEY);
+      if (idbData) {
+        const fromIdb = parseMetaObject(idbData);
+        if (fromIdb) {
+          try {
+            localStorage.setItem(META_KEY, JSON.stringify(fromIdb));
+          } catch {}
+          return fromIdb;
+        }
+      }
+    } catch {}
+  }
+  return null;
+}
+
 export function saveMeta(meta: MetaProgress): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
   try {
     localStorage.setItem(META_KEY, JSON.stringify(meta));
-  } catch {}
+  } catch (err) {
+    console.warn(
+      "[storage] localStorage.setItem failed for nightfall_meta:",
+      err,
+    );
+  }
+  if (typeof indexedDB !== "undefined") {
+    idbSet(META_IDB_KEY, meta).catch(() => {});
+  }
 }
 
 export function loadRunHistory(): RunHistoryEntry[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
     if (!raw) return [];
@@ -199,7 +253,7 @@ export function loadRunHistory(): RunHistoryEntry[] {
 
 export function saveRunHistory(entry: RunHistoryEntry): RunHistoryEntry[] {
   const next = [entry, ...loadRunHistory()].slice(0, 50);
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(next.slice(0, 10)));
     } catch {}
@@ -209,7 +263,7 @@ export function saveRunHistory(entry: RunHistoryEntry): RunHistoryEntry[] {
 }
 
 export async function loadRunHistoryAsync(): Promise<RunHistoryEntry[]> {
-  if (typeof window === 'undefined') return [];
+  if (typeof window === "undefined") return [];
   try {
     const idbData = await idbGet(HISTORY_IDB_KEY);
     const parsed = z.array(RunHistoryEntrySchema).safeParse(idbData);
@@ -220,10 +274,12 @@ export async function loadRunHistoryAsync(): Promise<RunHistoryEntry[]> {
   return loadRunHistory();
 }
 
-export async function saveRunHistoryAsync(entry: RunHistoryEntry): Promise<RunHistoryEntry[]> {
+export async function saveRunHistoryAsync(
+  entry: RunHistoryEntry,
+): Promise<RunHistoryEntry[]> {
   const existing = await loadRunHistoryAsync();
   const next = [entry, ...existing].slice(0, 50);
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(next.slice(0, 10)));
     } catch {}
@@ -233,12 +289,15 @@ export async function saveRunHistoryAsync(entry: RunHistoryEntry): Promise<RunHi
 }
 
 export function clearAuxiliarySaveData(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(HIGHSCORE_KEY);
     localStorage.removeItem(HISTORY_KEY);
   } catch {}
-  idbSet(HISTORY_IDB_KEY, []).catch(() => {});
+  if (typeof indexedDB !== "undefined") {
+    idbSet(HISTORY_IDB_KEY, []).catch(() => {});
+    idbSet(META_IDB_KEY, null).catch(() => {});
+  }
 }
 
 export function exportSaveData(historyOverride?: RunHistoryEntry[]): string {
@@ -266,20 +325,32 @@ export function importSaveData(raw: string): MetaProgress | null {
       ...def,
       ...parsed.meta,
       totalGold: Number(parsed.meta.totalGold) || 0,
-      unlockedChars: Array.from(new Set([...DEFAULT_UNLOCKED_CHARS, ...(parsed.meta.unlockedChars ?? [])])),
+      unlockedChars: Array.from(
+        new Set([
+          ...DEFAULT_UNLOCKED_CHARS,
+          ...(parsed.meta.unlockedChars ?? []),
+        ]),
+      ),
       unlockedWeapons: Array.from(
-        new Set([...DEFAULT_UNLOCKED_WEAPONS, ...((parsed.meta.unlockedWeapons as WeaponId[]) ?? [])])
+        new Set([
+          ...DEFAULT_UNLOCKED_WEAPONS,
+          ...((parsed.meta.unlockedWeapons as WeaponId[]) ?? []),
+        ]),
       ),
       unlockedAuras: parsed.meta.unlockedAuras as AuraSkinId[] | undefined,
       unlockedTrails: parsed.meta.unlockedTrails as TrailSkinId[] | undefined,
-      unlockedDamageStyles: parsed.meta.unlockedDamageStyles as DamageStyleId[] | undefined,
+      unlockedDamageStyles: parsed.meta.unlockedDamageStyles as
+        | DamageStyleId[]
+        | undefined,
       unlockedTalents: parsed.meta.unlockedTalents as TalentId[] | undefined,
-      expeditionBuffs: parsed.meta.expeditionBuffs as ExpeditionBuffId[] | undefined,
-      settings: parsed.meta.settings as MetaProgress['settings'],
+      expeditionBuffs: parsed.meta.expeditionBuffs as
+        | ExpeditionBuffId[]
+        | undefined,
+      settings: parsed.meta.settings as MetaProgress["settings"],
       daily,
     };
     saveMeta(merged);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       if (parsed.highScore) {
         localStorage.setItem(HIGHSCORE_KEY, JSON.stringify(parsed.highScore));
       } else if (parsed.highScore === null) {

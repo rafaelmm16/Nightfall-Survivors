@@ -23,6 +23,7 @@ import {
   importSaveData,
   loadHighScore,
   loadMeta,
+  loadMetaAsync,
   loadRunHistory,
   loadRunHistoryAsync,
   saveHighScoreIfBetter,
@@ -97,6 +98,20 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     setMeta(loaded);
     if (loaded.settings?.musicVol !== undefined) gameAudio.setMusicVolume(loaded.settings.musicVol);
     if (loaded.settings?.sfxVol !== undefined) gameAudio.setSfxVolume(loaded.settings.sfxVol);
+
+    let hasLocalMeta = false;
+    try {
+      hasLocalMeta = Boolean(localStorage.getItem('nightfall_meta'));
+    } catch {}
+    if (!hasLocalMeta) {
+      loadMetaAsync().then((idbMeta) => {
+        if (cancelled || !idbMeta) return;
+        metaRef.current = idbMeta;
+        setMeta(idbMeta);
+        if (idbMeta.settings?.musicVol !== undefined) gameAudio.setMusicVolume(idbMeta.settings.musicVol);
+        if (idbMeta.settings?.sfxVol !== undefined) gameAudio.setSfxVolume(idbMeta.settings.sfxVol);
+      });
+    }
     return () => {
       cancelled = true;
       if (unlockToastTimerRef.current) clearTimeout(unlockToastTimerRef.current);
