@@ -55,6 +55,7 @@ const MetaProgressSchema = z.object({
       showDamageNumbers: z.boolean().optional().catch(undefined),
       screenShake: z.boolean().optional().catch(undefined),
       reducedParticles: z.boolean().optional().catch(undefined),
+      autoPickFullSlots: z.boolean().optional().catch(undefined),
       auraSkin: z.string().optional().catch(undefined),
       trailSkin: z.string().optional().catch(undefined),
       damageStyle: z.string().optional().catch(undefined),

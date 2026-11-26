@@ -140,6 +140,29 @@ export function SettingsTab({
           </button>
         </div>
 
+        <div className="shop-card">
+          <div className="shop-name">
+            <Sparkles size={15} />
+            <span>Auto-Escolher Dádivas (6/6)</span>
+          </div>
+          <div className="shop-desc">
+            Após preencher todos os 6 slots de armas e 6 de passivos, escolhe automaticamente fusões, evoluções e melhorias ao subir de nível.
+          </div>
+          <button
+            type="button"
+            className={`shop-buy-btn ${settings.autoPickFullSlots ? 'can-buy' : 'toggle-off'}`}
+            onClick={() => onUpdateSettings?.({ autoPickFullSlots: !settings.autoPickFullSlots })}
+          >
+            {settings.autoPickFullSlots ? (
+              <>
+                <Check size={12} /> ATIVADO
+              </>
+            ) : (
+              'DESATIVADO'
+            )}
+          </button>
+        </div>
+
         {(onExportSave || onImportSave) && (
           <div className="shop-card">
             <div className="shop-name">

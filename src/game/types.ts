@@ -89,6 +89,7 @@ export interface GameSettings {
   showDamageNumbers: boolean;
   screenShake: boolean;
   reducedParticles: boolean;
+  autoPickFullSlots?: boolean;
   auraSkin: AuraSkinId;
   trailSkin?: TrailSkinId;
   damageStyle?: DamageStyleId;
@@ -100,6 +101,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   showDamageNumbers: true,
   screenShake: true,
   reducedParticles: false,
+  autoPickFullSlots: false,
   auraSkin: 'default',
   trailSkin: 'none',
   damageStyle: 'classic',

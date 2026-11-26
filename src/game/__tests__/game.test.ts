@@ -12,7 +12,7 @@ import {
 } from '../data';
 import { getDailySeedConfig } from '../dailySeed';
 import { applyConstellationTalents, canRefundTalent, canUnlockTalent, TALENT_NODES } from '../constellation';
-import { buildChestReward, buildUpgradePool, createInitialEngineState, purchaseMerchantOffer, triggerUltimate } from '../engine';
+import { buildChestReward, buildUpgradePool, createInitialEngineState, pickBestAutoUpgradeIndex, purchaseMerchantOffer, triggerUltimate } from '../engine';
 import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
 import { applyPlayerHazardDamage, updateBossHazards } from '../engineHelpers';
 import { Enemy, Pickup, Player, Projectile } from '../entities';
@@ -762,5 +762,26 @@ describe('Survivor Game Core Logic', () => {
 
     p.addWeapon('whip', Boolean(p.weapons.whip?.evolved));
     expect(p.weapons.whip?.level).toBe(9);
+  });
+
+  it('prioritizes fusions, evolutions, and standard upgrades in pickBestAutoUpgradeIndex', () => {
+    const idxFusion = pickBestAutoUpgradeIndex([
+      { kind: 'weapon', id: 'whip', nextLevel: 9, isNew: false, name: 'Lâmina', icon: '⚔️', desc: '' },
+      { kind: 'weapon', id: 'thermo_orb', nextLevel: 8, isNew: false, isEvolution: true, fusionConsume: ['fireball', 'frost'], name: 'Orbe', icon: '🔥', desc: '' },
+      { kind: 'passive', id: 'boots', nextLevel: 2, isNew: false, name: 'Botas', icon: '🥾', desc: '' },
+    ]);
+    expect(idxFusion).toBe(1);
+
+    const idxEvo = pickBestAutoUpgradeIndex([
+      { kind: 'passive', id: 'boots', nextLevel: 2, isNew: false, name: 'Botas', icon: '🥾', desc: '' },
+      { kind: 'weapon', id: 'wand', nextLevel: 8, isNew: false, isEvolution: true, name: 'Varinha', icon: '✨', desc: '' },
+    ]);
+    expect(idxEvo).toBe(1);
+
+    const idxNormal = pickBestAutoUpgradeIndex([
+      { kind: 'weapon', id: 'whip', nextLevel: 9, isNew: false, name: 'Maestria', icon: '⚔️', desc: '' },
+      { kind: 'passive', id: 'boots', nextLevel: 3, isNew: false, name: 'Botas', icon: '🥾', desc: '' },
+    ]);
+    expect(idxNormal).toBe(1);
   });
 });

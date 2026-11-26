@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Ban, Dices, FlaskConical } from 'lucide-react';
+import { Ban, Dices, FlaskConical, Sparkles } from 'lucide-react';
 import { PASSIVES, PassiveId, WEAPONS, WeaponId } from '@/game/data';
 import { HudSnapshot, UpgradeChoice } from '@/game/types';
 import { SECRET_FUSION_RECIPES } from '@/game/upgradePool';
@@ -13,23 +13,28 @@ export function LevelUpModal({
   rerollsLeft = 0,
   paidRerollCost = 30,
   banishesLeft = 0,
+  autoPickFullSlots = false,
   onSelect,
   onReroll,
   onBanish,
   onBuyPotion,
+  onEnableAutoPick,
 }: {
   choices: UpgradeChoice[];
   hud?: HudSnapshot;
   rerollsLeft?: number;
   paidRerollCost?: number;
   banishesLeft?: number;
+  autoPickFullSlots?: boolean;
   onSelect: (index: number) => void;
   onReroll?: () => void;
   onBanish?: (index: number) => void;
   onBuyPotion?: () => void;
+  onEnableAutoPick?: () => void;
 }) {
   const ownedWeapons = hud?.weapons ?? [];
   const ownedPassives = hud?.passives ?? [];
+  const allSlotsFilled = ownedWeapons.length >= 6 && ownedPassives.length >= 6;
   const inRunGold = hud?.gold ?? 0;
   const canPaidReroll = rerollsLeft <= 0 && inRunGold >= paidRerollCost;
   const potionCost = 25;
@@ -302,6 +307,17 @@ export function LevelUpModal({
               <span>+35 HP ·</span>
               <GameIcon kind="pickup" id="gold" size={12} />
               <span>{potionCost}</span>
+            </button>
+          )}
+          {allSlotsFilled && onEnableAutoPick && !autoPickFullSlots && (
+            <button
+              type="button"
+              className="btn-secondary levelup-action-btn gold-ready"
+              onClick={onEnableAutoPick}
+              title="Ativar seleção automática nos próximos Level-Ups enquanto os 6/6 slots estiverem cheios (desative na Pausa ou Configurações)"
+            >
+              <Sparkles size={14} />
+              <span>Auto-Escolher (6/6)</span>
             </button>
           )}
           <p className="hint-text">

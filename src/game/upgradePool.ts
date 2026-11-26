@@ -165,6 +165,32 @@ export function buildUpgradePool(
   return pool;
 }
 
+export function pickBestAutoUpgradeIndex(choices: UpgradeChoice[]): number {
+  if (choices.length === 0) return 0;
+  let bestIdx = 0;
+  let bestScore = -1;
+  for (let i = 0; i < choices.length; i++) {
+    const c = choices[i];
+    let score = 1;
+    if (c.fusionConsume) {
+      score = 100;
+    } else if (c.isEvolution) {
+      score = 80;
+    } else if (!c.isNew) {
+      const maxLvl =
+        c.kind === "weapon"
+          ? WEAPONS[c.id as WeaponId].maxLevel
+          : PASSIVES[c.id as PassiveId].maxLevel;
+      score = c.nextLevel <= maxLvl ? 50 : 25;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
 export function buildChestReward(
   eng: EngineState,
   unlockedWeapons: WeaponId[],

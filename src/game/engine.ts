@@ -37,7 +37,7 @@ import {
 } from "./spawner";
 import { clampPlayersToEclipseArena, spawnFinalEclipseBoss, updateEclipseArena } from "./finalBoss";
 import { purchaseMerchantOffer, updateWanderingMerchant } from "./merchant";
-import { buildChestReward, buildUpgradePool } from "./upgradePool";
+import { buildChestReward, buildUpgradePool, pickBestAutoUpgradeIndex } from "./upgradePool";
 import { triggerUltimate } from "./ultimates";
 import { updateWeapons } from "./weapons";
 
@@ -46,6 +46,7 @@ export {
   buildUpgradePool,
   getDifficultyDef,
   getMapDef,
+  pickBestAutoUpgradeIndex,
   purchaseMerchantOffer,
   triggerUltimate,
   spawnEnemy,

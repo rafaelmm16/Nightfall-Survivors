@@ -6,12 +6,13 @@ import { Toaster } from 'sonner';
 import { gameAudio } from '@/game/audio';
 import { applyConstellationTalents } from '@/game/constellation';
 import { ArcanaId, CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
-import { Enemy, Player } from '@/game/entities';
+import { Enemy, FloatingText, Player } from '@/game/entities';
 import { getDailySeedConfig } from '@/game/dailySeed';
 import {
   buildChestReward,
   buildUpgradePool,
   createInitialEngineState,
+  pickBestAutoUpgradeIndex,
   purchaseMerchantOffer,
   spawnEnemy,
   spawnScatteredItems,
@@ -386,6 +387,8 @@ export default function SurvivorGame() {
     },
     [clearInputs, incrementTotalEvos, syncHud]
   );
+  const applyUpgradeChoiceRef = useRef(applyUpgradeChoice);
+  applyUpgradeChoiceRef.current = applyUpgradeChoice;
 
   const handleToggleMute = useCallback(() => {
     setMuted(gameAudio.toggleMute());
@@ -629,6 +632,23 @@ export default function SurvivorGame() {
           onSyncHud: syncHud,
           onDailyProgress: handleDailyProgress,
           onLevelUp: (choices) => {
+            const engNow = engRef.current;
+            const pl = engNow.player;
+            const fullSlots =
+              Boolean(pl) &&
+              Object.keys(pl!.weapons).length >= 6 &&
+              Object.keys(pl!.passives).length >= 6;
+            if (engNow.settings?.autoPickFullSlots && fullSlots && choices.length > 0) {
+              const bestIdx = pickBestAutoUpgradeIndex(choices);
+              const picked = choices[bestIdx];
+              applyUpgradeChoiceRef.current(bestIdx);
+              if (pl && engNow.floatingTexts.length < 40) {
+                engNow.floatingTexts.push(
+                  new FloatingText(pl.x, pl.y - 34, `⚡ AUTO: ${picked.name}`, '#fde047', 14)
+                );
+              }
+              return;
+            }
             setUpgradeChoices(choices);
             setGameState('levelup');
           },
@@ -819,10 +839,20 @@ export default function SurvivorGame() {
           rerollsLeft={rerollsLeft}
           paidRerollCost={30 + (engRef.current.paidRerollsUsed ?? 0) * 15}
           banishesLeft={banishesLeft}
+          autoPickFullSlots={Boolean(meta.settings?.autoPickFullSlots)}
           onSelect={applyUpgradeChoice}
           onReroll={rerollUpgradeChoices}
           onBanish={banishUpgradeChoice}
           onBuyPotion={buyLevelUpPotion}
+          onEnableAutoPick={() => {
+            const patch = { autoPickFullSlots: true };
+            updateSettings(patch);
+            engRef.current.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings, ...patch };
+            if (upgradeChoices.length > 0) {
+              const bestIdx = pickBestAutoUpgradeIndex(upgradeChoices);
+              applyUpgradeChoice(bestIdx);
+            }
+          }}
         />
       )}
 

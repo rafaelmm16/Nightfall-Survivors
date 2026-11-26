@@ -194,6 +194,14 @@ export function PauseModal({
               />
               <span>Partículas Reduzidas</span>
             </label>
+            <label className="pause-toggle-label" title="Seleciona automaticamente a melhor dádiva ao preencher os 6 slots de armas e 6 de passivos">
+              <input
+                type="checkbox"
+                checked={Boolean(settings.autoPickFullSlots)}
+                onChange={(e) => onUpdateSettings({ autoPickFullSlots: e.target.checked })}
+              />
+              <span>Auto-Escolher (6/6)</span>
+            </label>
           </div>
         )}
 
