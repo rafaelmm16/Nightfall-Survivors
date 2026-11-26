@@ -82,7 +82,10 @@ export function LevelUpModal({
             const passiveDef = !isWeapon ? PASSIVES[choice.id as PassiveId] : null;
             const maxLevel = weaponDef ? weaponDef.maxLevel : passiveDef ? passiveDef.maxLevel : 8;
 
-            const badgeClass = choice.isEvolution
+            const ownedWeapon = isWeapon ? ownedWeapons.find((ow) => ow.id === choice.id) : null;
+            const isEvolvedMastery = Boolean(!choice.isEvolution && ownedWeapon?.evolved);
+
+            const badgeClass = choice.isEvolution || isEvolvedMastery
               ? 'badge-evo'
               : choice.isNew
                 ? 'badge-new'
@@ -94,20 +97,24 @@ export function LevelUpModal({
               ? choice.fusionConsume
                 ? 'FUSÃO SECRETA'
                 : 'EVOLUÇÃO'
-              : choice.isNew
-                ? 'NOVO'
-                : `NV ${choice.nextLevel - 1} → ${choice.nextLevel}`;
+              : isEvolvedMastery
+                ? `★ +${choice.nextLevel - maxLevel}`
+                : choice.isNew
+                  ? 'NOVO'
+                  : `NV ${choice.nextLevel - 1} → ${choice.nextLevel}`;
 
             let synergyNode: React.ReactNode = null;
             let fusionNode: React.ReactNode = null;
 
-            if (choice.isEvolution && weaponDef) {
+            if ((choice.isEvolution || isEvolvedMastery) && weaponDef) {
               synergyNode = (
                 <div className="upgrade-synergy ready">
                   <span>
                     {choice.fusionConsume
                       ? 'Fusão Mítica (libera 1 slot de arma)'
-                      : `Evolução de ${weaponDef.name}`}
+                      : isEvolvedMastery
+                        ? `Maestria Evoluída (${weaponDef.evolution.name})`
+                        : `Evolução de ${weaponDef.name}`}
                   </span>
                 </div>
               );
@@ -158,13 +165,14 @@ export function LevelUpModal({
               }
             }
 
-            const cardVariant = choice.isEvolution
-              ? 'evolution'
-              : choice.isNew
-                ? 'is-new'
-                : isWeapon
-                  ? 'kind-weapon'
-                  : 'kind-passive';
+            const cardVariant =
+              choice.isEvolution || isEvolvedMastery
+                ? 'evolution'
+                : choice.isNew
+                  ? 'is-new'
+                  : isWeapon
+                    ? 'kind-weapon'
+                    : 'kind-passive';
 
             const displayPips = Math.min(maxLevel, 8);
 
@@ -180,7 +188,7 @@ export function LevelUpModal({
                     <GameIcon
                       kind={choice.kind === 'passive' ? 'passive' : 'weapon'}
                       id={choice.id}
-                      evolved={Boolean(choice.isEvolution)}
+                      evolved={Boolean(choice.isEvolution || isEvolvedMastery)}
                       size={32}
                     />
                   </div>
@@ -188,9 +196,11 @@ export function LevelUpModal({
                     <span className="upgrade-kind-label">
                       {choice.isEvolution
                         ? 'Evolução'
-                        : choice.kind === 'weapon'
-                          ? 'Arma'
-                          : 'Relíquia'}
+                        : isEvolvedMastery
+                          ? 'Maestria ★'
+                          : choice.kind === 'weapon'
+                            ? 'Arma'
+                            : 'Relíquia'}
                     </span>
                     <span className={`upgrade-badge ${badgeClass}`}>{badgeText}</span>
                   </div>

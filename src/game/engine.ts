@@ -79,7 +79,7 @@ export function createInitialEngineState(
     visualEffects: [],
     elapsed: 0,
     spawnTimer: 0,
-    nextBossTime: mode === "boss_rush" ? 10 : 60,
+    nextBossTime: mode === "boss_rush" ? 8 : 50,
     bossCount: 0,
     freezeTimer: 0,
     maxCombo: 0,
@@ -93,7 +93,7 @@ export function createInitialEngineState(
     hudTick: 0,
     activeChallenge: null,
     challengeCooldown: 30,
-    nextMiniBossTime: 35,
+    nextMiniBossTime: 28,
     rerollsLeft: 3,
     banishesLeft: 2,
     banishedIds: [],
@@ -415,16 +415,26 @@ export function updateEngine(
   }
 
   const diff = getDifficultyDef(eng.difficulty);
-  const curseSpawnMult = curses.includes("frenzy") ? 1.4 : 1;
+  const curseSpawnMult = curses.includes("frenzy") ? 1.45 : 1;
+  const modeSpawnMult = eng.mode === "hyper" ? 1.2 : eng.mode === "boss_rush" ? 1.15 : 1;
   eng.spawnTimer -= dt;
-  const maxEnemies = Math.min(210, 30 + Math.floor(eng.elapsed * 1.05));
+  const maxEnemies = Math.min(250, 40 + Math.floor(eng.elapsed * 1.35));
   const spawnInterval = Math.max(
-    0.1,
-    (0.9 - eng.elapsed * 0.0048) / (diff.spawnRateMult * curseSpawnMult),
+    0.08,
+    (0.78 - eng.elapsed * 0.0055) / (diff.spawnRateMult * curseSpawnMult * modeSpawnMult),
   );
   if (!eng.eclipseArena && eng.spawnTimer <= 0 && eng.enemies.length < maxEnemies) {
     eng.spawnTimer = spawnInterval;
-    const batch = eng.elapsed > 150 ? 4 : eng.elapsed > 80 ? 3 : eng.elapsed > 30 ? 2 : 1;
+    const batch =
+      eng.elapsed > 180
+        ? 5
+        : eng.elapsed > 110
+          ? 4
+          : eng.elapsed > 55
+            ? 3
+            : eng.elapsed > 20
+              ? 2
+              : 1;
     for (let i = 0; i < batch; i++) spawnEnemy(eng, viewW, viewH);
   }
 
@@ -451,10 +461,10 @@ export function updateEngine(
       eng.screenShake = 10;
       eng.bannerText = `${boss.type.name} CHEGOU!`;
       eng.bannerTimer = 3.2;
-    } else if (eng.elapsed >= (eng.nextMiniBossTime ?? 65)) {
-      eng.nextMiniBossTime = eng.elapsed + 60;
+    } else if (eng.elapsed >= (eng.nextMiniBossTime ?? 48)) {
+      eng.nextMiniBossTime = eng.elapsed + 48;
       const pool =
-        eng.elapsed < 120
+        eng.elapsed < 90
           ? ["skeleton", "cultist", "hellhound"]
           : ["cultist", "wraith", "werewolf", "lich_acolyte", "gargoyle", "demon"];
       const mbType = pool[
@@ -464,9 +474,10 @@ export function updateEngine(
       mb.isMiniBoss = true;
       const affixes: Array<"swift" | "vampiric" | "explosive"> = ["swift", "vampiric", "explosive"];
       mb.affix = affixes[Math.floor(Math.random() * affixes.length)];
-      mb.maxHp = Math.round(mb.maxHp * 4.5);
+      mb.maxHp = Math.round(mb.maxHp * 5.5);
       mb.hp = mb.maxHp;
-      mb.damage = Math.round(mb.damage * 1.35);
+      mb.damage = Math.round(mb.damage * 1.5);
+      mb.speed *= 1.08;
       if (mb.affix === "swift") mb.speed *= 1.35;
       mb.radius = Math.round(mb.radius * 1.32);
       mb.xp *= 4;
@@ -601,7 +612,7 @@ export function updateEngine(
     }
     if (enemy.isBoss) {
       cb.onUnlock({ charId: "ignis", label: "Ignis, o Piromante" });
-      eng.nextBossTime = eng.elapsed + (eng.mode === "boss_rush" ? 25 : 45);
+      eng.nextBossTime = eng.elapsed + (eng.mode === "boss_rush" ? 18 : 38);
       eng.pickups.push(new Pickup(enemy.x, enemy.y, "chest", 1));
       if (eng.settings?.screenShake !== false) eng.screenShake = 12;
       eng.bannerText = "CHEFE DERROTADO! PEGUE O BAÚ!";

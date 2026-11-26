@@ -746,4 +746,21 @@ describe('Survivor Game Core Logic', () => {
     expect(triggerUltimate(eng)).toBe(true);
     expect(eng.projectiles.some((pr) => pr.weaponId === 'ember_fan' && pr.evolved)).toBe(true);
   });
+
+  it('allows evolved weapons to level up beyond maxLevel in standard modes', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const p = new Player(CHARACTERS[0], {});
+    p.weapons = {
+      whip: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+    };
+    eng.player = p;
+
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    const overEvo = pool.find((c) => c.kind === 'weapon' && c.id === 'whip');
+    expect(overEvo).toBeDefined();
+    expect(overEvo?.nextLevel).toBe(9);
+
+    p.addWeapon('whip', Boolean(p.weapons.whip?.evolved));
+    expect(p.weapons.whip?.level).toBe(9);
+  });
 });

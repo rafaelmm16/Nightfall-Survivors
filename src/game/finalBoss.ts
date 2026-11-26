@@ -74,10 +74,10 @@ export function spawnFinalEclipseBoss(eng: EngineState): void {
 
   const diff = getDifficultyDef(eng.difficulty);
   const mapDef = getMapDef(eng.mapId);
-  const timeScale = 1 + Math.min(2.5, eng.elapsed / 300);
-  const hpMult = 1.45 * diff.enemyHpMult * timeScale;
-  const dmgMult = 1.15 * diff.enemyDmgMult * mapDef.enemyDmgMult;
-  const spdMult = diff.enemySpeedMult * mapDef.enemySpeedMult;
+  const timeScale = 1 + Math.min(3.0, eng.elapsed / 240);
+  const hpMult = 1.9 * diff.enemyHpMult * timeScale;
+  const dmgMult = 1.35 * diff.enemyDmgMult * mapDef.enemyDmgMult;
+  const spdMult = 1.08 * diff.enemySpeedMult * mapDef.enemySpeedMult;
 
   const boss = new Enemy(ENEMY_TYPES.boss_eclipse, p.x, p.y - 240, hpMult, dmgMult, spdMult);
   boss.attackCooldown = 2.0;

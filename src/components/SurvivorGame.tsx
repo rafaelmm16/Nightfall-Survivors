@@ -354,7 +354,7 @@ export default function SurvivorGame() {
             colors: ['#fde047', '#f59e0b', '#fef3c7'],
           });
         } else {
-          p.addWeapon(wId, eng.mode === 'infinite');
+          p.addWeapon(wId, eng.mode === 'infinite' || Boolean(p.weapons[wId]?.evolved));
         }
       } else {
         p.addPassive(choice.id as HudSnapshot['passives'][number]['id'], eng.mode === 'infinite');
@@ -501,7 +501,7 @@ export default function SurvivorGame() {
             p.evolveWeapon(wId);
             incrementTotalEvos();
           } else {
-            p.addWeapon(wId, allowInf);
+            p.addWeapon(wId, allowInf || Boolean(p.weapons[wId]?.evolved));
           }
         } else if (item.kind === 'passive' && item.itemId) {
           p.addPassive(item.itemId as HudSnapshot['passives'][number]['id'], allowInf);

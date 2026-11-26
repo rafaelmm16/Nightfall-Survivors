@@ -84,7 +84,7 @@ export function buildUpgradePool(
           icon: def.evolution.icon,
           desc: def.evolution.description,
         });
-      } else if (eng.mode === "infinite") {
+      } else if (owned.evolved || eng.mode === "infinite") {
         pool.push({
           kind: "weapon",
           id,
@@ -92,7 +92,9 @@ export function buildUpgradePool(
           isNew: false,
           name: owned.evolved ? def.evolution.name : def.name,
           icon: owned.evolved ? def.evolution.icon : def.icon,
-          desc: "+18% de dano e -4% recarga (Escala Infinita).",
+          desc: owned.evolved
+            ? "+18% de dano e -4% recarga (+1 projétil a cada 3 níveis além do máximo)."
+            : "+18% de dano e -4% recarga (Escala Infinita).",
         });
       }
     } else if (weaponCount < 6 && unlockedWeapons.includes(id)) {

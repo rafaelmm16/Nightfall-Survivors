@@ -69,13 +69,13 @@ export function spawnScatteredItems(
 
 function pickEnemyType(elapsed: number): keyof typeof ENEMY_TYPES {
   const r = Math.random();
-  if (elapsed < 25) {
-    return r < 0.62 ? "bat" : r < 0.85 ? "spider" : "skeleton";
+  if (elapsed < 18) {
+    return r < 0.56 ? "bat" : r < 0.82 ? "spider" : "skeleton";
   }
-  if (elapsed < 60) {
-    return r < 0.3 ? "bat" : r < 0.55 ? "spider" : r < 0.8 ? "skeleton" : "cultist";
+  if (elapsed < 45) {
+    return r < 0.25 ? "bat" : r < 0.5 ? "spider" : r < 0.76 ? "skeleton" : "cultist";
   }
-  if (elapsed < 105) {
+  if (elapsed < 85) {
     if (r < 0.14) return "spider";
     if (r < 0.28) return "skeleton";
     if (r < 0.42) return "cultist";
@@ -85,7 +85,7 @@ function pickEnemyType(elapsed: number): keyof typeof ENEMY_TYPES {
     if (r < 0.9) return "banshee";
     return "bomber";
   }
-  if (elapsed < 155) {
+  if (elapsed < 130) {
     if (r < 0.08) return "skeleton";
     if (r < 0.2) return "cultist";
     if (r < 0.32) return "zombie";
@@ -127,26 +127,34 @@ export function spawnEnemy(
   const diff = getDifficultyDef(eng.difficulty);
   const mapDef = getMapDef(eng.mapId);
   const infOvertime =
-    eng.mode === "infinite" ? Math.max(0, eng.elapsed - 600) : 0;
-  const lateRamp = Math.max(0, eng.elapsed - 120) / 55;
+    eng.mode === "infinite" ? Math.max(0, eng.elapsed - 480) : 0;
+  const lateRamp = Math.max(0, eng.elapsed - 80) / 42;
+  const modeHpMult =
+    eng.mode === "boss_rush" ? 1.2 : eng.mode === "hyper" ? 1.15 : 1;
+  const modeDmgMult =
+    eng.mode === "boss_rush" || eng.mode === "hyper" ? 1.15 : 1;
   const hpMult =
-    (1 + eng.elapsed / 70 + lateRamp * 0.9 + infOvertime / 50) * diff.enemyHpMult;
+    (1 + eng.elapsed / 48 + lateRamp * 1.25 + infOvertime / 34) *
+    diff.enemyHpMult *
+    modeHpMult;
   const dmgMult =
-    (1 + eng.elapsed / 135 + infOvertime / 100) *
+    (1 + eng.elapsed / 95 + infOvertime / 65) *
     diff.enemyDmgMult *
-    mapDef.enemyDmgMult;
+    mapDef.enemyDmgMult *
+    modeDmgMult;
+  const globalTimeSpd = 1 + Math.min(0.42, eng.elapsed / 650);
   const infSpeedScale =
     eng.mode === "infinite"
-      ? 1 + Math.min(0.65, Math.max(0, eng.elapsed - 300) / 900)
+      ? 1 + Math.min(0.55, Math.max(0, eng.elapsed - 240) / 720)
       : 1;
-  const dailyEnemySpd = (eng.dailyMutators ?? []).includes("turbo_speed") ? 1.15 : 1;
+  const dailyEnemySpd = (eng.dailyMutators ?? []).includes("turbo_speed") ? 1.18 : 1;
   const enemy = new Enemy(
     ENEMY_TYPES[typeKey],
     x,
     y,
     hpMult,
     dmgMult,
-    diff.enemySpeedMult * mapDef.enemySpeedMult * infSpeedScale * dailyEnemySpd,
+    diff.enemySpeedMult * mapDef.enemySpeedMult * globalTimeSpd * infSpeedScale * dailyEnemySpd,
   );
   eng.enemies.push(enemy);
   return enemy;

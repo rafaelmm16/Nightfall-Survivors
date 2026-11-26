@@ -109,7 +109,9 @@ export function GameOverModal({
                 <div className="dmg-row">
                   <span className="dmg-weapon-label">
                     <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={16} />
-                    {w.evolved ? `${def.evolution.name} ★` : `${def.name} (Nv ${w.level})`}
+                    {w.evolved
+                      ? `${def.evolution.name} ★${w.level > def.maxLevel ? ` +${w.level - def.maxLevel}` : ''}`
+                      : `${def.name} (Nv ${w.level})`}
                     {isMvp && <span className="dmg-mvp-tag">MVP</span>}
                   </span>
                   <strong className="dmg-value">

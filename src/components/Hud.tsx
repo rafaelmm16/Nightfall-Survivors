@@ -330,7 +330,7 @@ export function Hud({
                     className={`inv-slot ${w ? 'filled' : ''} ${w?.evolved ? 'evolved' : ''} ${canEvolve ? 'evo-ready' : ''}`}
                     title={
                       w && wDef
-                        ? `${w.evolved ? `${wDef.evolution.name} (Evoluída)` : `${wDef.name} (Nv.${w.level}/${wDef.maxLevel})`}${
+                        ? `${w.evolved ? `${wDef.evolution.name} (Evoluída${w.level > wDef.maxLevel ? ` +${w.level - wDef.maxLevel}` : ''})` : `${wDef.name} (Nv.${w.level}/${wDef.maxLevel})`}${
                             canEvolve ? ' — Pronta para evoluir' : ''
                           }\nDano: ${w.damageDealt.toLocaleString('pt-BR')} (${Math.round(
                             w.damageDealt / Math.max(1, hud.elapsed)
@@ -341,7 +341,15 @@ export function Hud({
                     {w && wDef && (
                       <>
                         <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={22} />
-                        <span className="inv-slot-lvl">{w.evolved ? '★' : canEvolve ? '!' : w.level}</span>
+                        <span className="inv-slot-lvl">
+                          {w.evolved
+                            ? w.level > wDef.maxLevel
+                              ? `★+${w.level - wDef.maxLevel}`
+                              : '★'
+                            : canEvolve
+                              ? '!'
+                              : w.level}
+                        </span>
                       </>
                     )}
                   </div>
