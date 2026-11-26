@@ -8,7 +8,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react&logoColor=61dafb)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-34_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-35_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 [Modos de Jogo](#-modos-de-jogo--co-op) •
 [Arsenal & Fusões](#%EF%B8%8F-caçadores-arsenal--fusões-secretas) •
@@ -34,7 +34,7 @@
 | :--- | :--- |
 | **⏳ Caçada (10 min)** | Sobreviva até o clímax da noite e enfrente o **Chefe Final em 3 Fases: O Senhor do Eclipse**. |
 | **♾️ Modo Infinito** | Armas (incluindo Fusões Secretas), passivos e hordas escalam continuamente sem limite de nível. |
-| **👑 Boss Rush** | Chefes rotativos surgem em sequência acelerada a cada `25s`. |
+| **👑 Boss Rush** | Chefes rotativos surgem em sequência acelerada (`8s` inicial e a cada `18s` após derrotar) com atributos reforçados. |
 | **⚡ Modo Hiper (5 min)** | Ritmo frenético com `+35%` de velocidade de movimento e `-20%` de recarga nas armas. |
 | **📅 Corrida Diária (Daily Seed)** | Seed determinística diária com bioma, dificuldade e **2 mutadores rotativos** (*Velocidade Turbo*, *Aceleração Arcana*, *Febre do Ouro*, *Frenesi Crítico* ou *Impacto Colossal*). |
 | **🎮 Co-op Local (2 Jogadores)** | Ativável no menu principal — **P1** joga com `WASD`/Controle e **P2** com as `Setas` na mesma tela, ambos exibidos no minimapa. |
@@ -49,7 +49,7 @@
 
 - **12 Caçadores Únicos com Sprites Animados & Especiais Exclusivos (`Q` / `E`):** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões recrutáveis (**Aurelia**, **Selene**, **Moros**, **Kaelen**, **Seraphina**, **Valerius** e **Pyra**). Cada herói possui animação multi-frame (`idle`/`walk`), arma inicial, atributos, passiva própria e um **Especial (Ultimate)** dedicado:
   - *Tempestade Carmesim*, *Chuva de Cometas*, *Bastião da Aurora*, *Mil Adagas*, *Cataclismo Vulcânico*, *Julgamento Solar*, *Zero Temporal*, *Ceifa do Eclipse*, *Prisão do Abismo*, *Espelho Infinito*, *Aurora Purificadora* e *Erupção Solar*.
-- **37 Armas (30 Base + 7 Fusões Secretas) & 20 Passivos:** armas com até 8 níveis, evoluções supremas e **dicas de Evolução/Fusão direto nas cartas de Level-Up**, além de **Reroll gratuito**, **Reroll com Ouro**, **Poção de Cura (`+35 HP`)**, **Banimento** e fila segura de múltiplos Level-Ups simultâneos. Inclui o *Corvo Arcano* autônomo com forma ascendida no Nv. 5.
+- **37 Armas (30 Base + 7 Fusões Secretas) & 20 Passivos:** armas com até 8 níveis, evoluções supremas e **Maestria Evoluída** (armas evoluídas e fusões continuam subindo de nível além do máximo em todos os modos), **dicas de Evolução/Fusão direto nas cartas de Level-Up**, além de **Reroll gratuito/com Ouro**, **Poção de Cura (`+35 HP`)**, **Banimento**, **baús focados em melhorias dos itens já equipados** e fila segura de múltiplos Level-Ups simultâneos. Inclui o *Corvo Arcano* autônomo com forma ascendida no Nv. 5.
 
 ### 🔮 As 7 Fusões Secretas
 
@@ -80,8 +80,8 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 
 ### 24 Inimigos (17 Comuns/Especiais + 7 Chefes)
 
-- **Hordas & Minichefes:** 17 tipos de inimigos (incluindo *Banshee Gritante*, *Cavaleiro Blindado*, *Parasita Sombrio*, *Esporo Abissal*, *Invocador Sombrio*, *Demônio Abissal* e o raro *Duende do Tesouro*), além de minichefes com afixos (*Veloz*, *Vampírico*, *Explosivo*).
-- **6 Chefes Rotativos:** *Senhor Vampiro*, *Arquilich*, *Golem de Ossos*, *Dragão de Cinzas*, *Ceifador Abissal* e *Hidra de Obsidiana*.
+- **Hordas & Minichefes:** 17 tipos de inimigos com **animação em 2 quadros** e **movimentação própria por arquétipo** (botes de predadores, zigue-zague de voadores/parasitas, cerco de conjuradores e cadência cambaleante de zumbis), além de minichefes com afixos (*Veloz*, *Vampírico*, *Explosivo*).
+- **6 Chefes Rotativos:** *Senhor Vampiro*, *Arquilich*, *Golem de Ossos*, *Dragão de Cinzas*, *Ceifador Abissal* e *Hidra de Obsidiana* — escalonamento desafiador em todas as dificuldades (**Fácil**, **Normal**, **Difícil `+45% Ouro`** e **Pesadelo `+100% Ouro`**).
 - **🌑 Chefe Final em 3 Fases — O Senhor do Eclipse:** encerra a partida em uma **Arena Rúnica** fechada e escalonada pela dificuldade e bioma:
   1. **Fase 1:** duelo direto contra o Senhor do Eclipse sem interferência de hordas comuns.
   2. **Fase 2 (`≤ 65% HP`):** invoca **3 Pilares de Obsidiana** (vulneráveis a projéteis, armas corpo a corpo/AoE e Especiais) que reduzem em 75% o dano no chefe até serem destruídos.
@@ -93,7 +93,7 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 
 ### Sistemas de Combate em Partida
 - **⚔️ Parry Ativo & Perfeito + Dash Ofensivo:** esquivar (`Espaço`/`Shift`) abre uma janela de **Parry Perfeito (`0,35s`)** com escudo hexagonal — anula o dano, **reflete o projétil inimigo de volta como disparo teleguiado**, dispara onda de choque com lentidão, cura HP/Escudo, reduz 50% da recarga do Dash e carrega o Especial.
-- **🔥 Multiplicador de Combo (até `400x+`):** barra ao vivo no centro inferior que concede até **`×2.00` XP & Ouro**, **`+25%` ATQ** e recarga do Especial em marcos (`50x`, `100x`, `200x`, `400x`).
+- **🔥 Multiplicador de Combo (até `400x+`) & Especial Cadenciado:** barra ao vivo no centro inferior que concede até **`×2.00` XP & Ouro**, **`+25%` ATQ** e recarga do Especial em marcos (`50x`, `100x`, `200x`, `400x`). Ao atingir `100%`, um banner luminoso surge na tela e desaparece suavemente.
 - **🛒 Mercador Errante:** surge periodicamente no mapa oferecendo **Relíquias exclusivas da partida** (*Crítico Explosivo*, *Ímã Cósmico*), *Pacto de Sangue*, *Baú do Contrabandista* e *Elixir Supremo* (HP + Escudo completo).
 - **🔥❄️⚡ Reações Elementais & Execução Crítica:** combine Queimadura + Congelamento (**Choque Térmico**) ou Eletricidade + Veneno (**Sobrecarga**) — compatível também com Fusões Secretas — além de execução crítica instantânea em inimigos comuns com HP baixo.
 - **👑 Economia Viva de Ouro:** o **Poder de Midas** concede até `+30%` de Dano conforme o ouro acumulado na partida, e você pode gastá-lo em tempo real no Level-Up ou no Mercador Errante.
@@ -116,8 +116,8 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 | **Movimentar** | `W` `A` `S` `D` ou `Setas` *(P2 usa `Setas` no Co-op)* | Analógico Esquerdo / D-Pad | Joystick virtual |
 | **Dash + Parry Perfeito** | `Espaço` ou `Shift` | `A` ou `RB` | Botão `DASH` no HUD |
 | **Especial do Caçador** | `Q` ou `E` *(em `100%`)* | `Y` ou `LB` | Botão `ULT` no HUD |
-| **Escolher Carta (Level-Up)** | `1`, `2`, `3` ou clique | `X`/`LB` (1), `A` (2), `B`/`RB` (3) | Toque na carta |
-| **Baú / Mercador / Game Over** | Clique (`ESC` fecha Mercador) | `A` coletar/reiniciar · `B` fechar/menu | Toque no botão |
+| **Escolher Carta (Level-Up)** | `1`, `2`, `3` (`R` rerolla · `H` poção) ou clique | `X`/`LB` (1), `A` (2), `B`/`RB` (3) | Toque na carta |
+| **Baú / Mercador / Game Over** | `Enter`/`Espaço` coleta · `Enter`/`R` reinicia · `ESC`/`M` sai | `A` coletar/reiniciar · `B` fechar/menu | Toque no botão |
 | **Pausar / Continuar** | `ESC` ou `P` | `Start` *(ou `B` para retomar)* | Botão de pausa no HUD |
 | **Menu Principal** | `Enter` inicia caçada · `ESC` volta à Caçada | — | Navegação por abas |
 | **Alternar Som** | `M` | — | Controle no menu/pausa |
@@ -141,7 +141,7 @@ Acesse `http://localhost:3000` no navegador.
 
 ### Scripts disponíveis
 ```bash
-npm test            # Executa a suíte de 34 testes unitários (Vitest)
+npm test            # Executa a suíte de 35 testes unitários (Vitest)
 npm run typecheck   # Verificação de tipos TypeScript (tsc --noEmit)
 npm run build       # Gera o build estático de produção (pasta out/)
 ```
@@ -168,10 +168,10 @@ src/
 ├── components/
 │   ├── menu/
 │   │   ├── BestiaryTab.tsx         # Aba Bestiário com filtros e escalonamento por dificuldade
-│   │   ├── CodexTab.tsx            # Aba Grimório, filtros & 5 Fusões Secretas
+│   │   ├── CodexTab.tsx            # Aba Grimório, busca, filtros & 7 Fusões Secretas
 │   │   ├── ConstellationTab.tsx    # Aba Constelação de Talentos (4 ramos, 16 nós & 4 Keystones)
 │   │   ├── DailyTab.tsx            # Aba Missões Diárias, Conquistas & Backup Save
-│   │   ├── MenuPopovers.tsx        # Histórico/Recorde, Guia Rápido (Teclas/Mecânicas) e Configurações
+│   │   ├── MenuPopovers.tsx        # Histórico/Recorde, Guia Rápido, Configurações & Diagnóstico de Save
 │   │   └── ShopTab.tsx             # Aba Mercador (Bênçãos, Arsenal, Forja e Personalização)
 │   ├── modals/
 │   │   ├── ChestModal.tsx          # Abertura de Baús (Comum, Raro, Mítico e Evolução)
@@ -179,7 +179,7 @@ src/
 │   │   ├── LevelUpModal.tsx        # Cartas de Level-Up com dicas de Evolução e Fusão Secreta
 │   │   ├── MerchantModal.tsx       # Loja do Mercador Errante em partida
 │   │   └── PauseModal.tsx          # Resumo de atributos, DPS em tempo real e áudio/vídeo
-│   ├── DevHudPanel.tsx             # Painel de ferramentas do Modo Desenvolvedor
+│   ├── DevHudPanel.tsx             # Painel Dev com seletor individual de armas, evoluções, secretas e passivos
 │   ├── GameIcon.tsx                # Renderizador SVG 16×16 de ícones pixel art
 │   ├── Hud.tsx                     # XP, HP, Escudo, Ultimate, Parry, inventário, combo e joystick
 │   ├── MainMenu.tsx                # Menu guiado em 3 passos, prévia de heróis e termômetro de expedição
@@ -190,43 +190,43 @@ src/
 │   └── zzfx.d.ts                   # Declaração de tipos para a biblioteca zzfx
 └── game/
     ├── __tests__/
-    │   └── game.test.ts            # Suíte com 31 testes unitários e de regressão (Vitest)
+    │   └── game.test.ts            # Suíte com 35 testes unitários e de regressão (Vitest)
     ├── catalog/
     │   ├── enemies.ts              # Definições dos 24 inimigos e chefes
-    │   ├── progression.ts          # Caçadores, passivos, biomas, conquistas, auras e maldições
+    │   ├── progression.ts          # 12 Caçadores, 20 passivos, 20 bênçãos, biomas, conquistas e maldições
     │   ├── types.ts                # Tipos do catálogo de dados
-    │   └── weapons.ts              # Definições e escalonamento das 27 armas
+    │   └── weapons.ts              # Definições e escalonamento das 37 armas
     ├── icons/
-    │   ├── characterSprites.ts     # Sprites 16×16 animados (idle/walk) dos 10 caçadores
+    │   ├── characterSprites.ts     # Sprites 16×16 animados (idle/walk) dos 12 caçadores
     │   ├── core.ts                 # Helpers de conversão SVG/Canvas e paleta base
     │   ├── enemySprites.ts         # Sprites 16×16 dos 24 inimigos e chefes
     │   ├── itemSprites.ts          # Sprites 16×16 de passivos, bênçãos e pickups
     │   ├── propSprites.ts          # Sprites 16×16 dos objetos e estruturas dos 4 biomas
     │   └── weaponSprites.ts        # Sprites 16×16 das armas, evoluções, fusões e projéteis
     ├── render/
-    │   ├── renderEffects.ts        # Ataques especiais, correntes, partículas e textos flutuantes
+    │   ├── renderEffects.ts        # Ataques especiais, garras, correntes, partículas e textos flutuantes
     │   ├── renderMinimap.ts        # Minimapa adaptativo por bioma (com P2 e drops) e setas off-screen
     │   └── renderWorldEntities.ts  # Zonas de bioma, altares, mercador, arena e overlay do Eclipse
     ├── audio.ts                    # Efeitos sonoros (ZzFX + Web Audio API) e trilhas por bioma
-    ├── combatLoop.ts               # Projéteis, despawn por distância e colisões em grade espacial
+    ├── combatLoop.ts               # Projéteis, movimentação por arquétipo, despawn e colisões
     ├── constellation.ts            # Árvore de Talentos (Carnificina, Bastião, Arcano e Sombra)
     ├── dailySeed.ts                # Gerador determinístico (hash unsigned) da Corrida Diária
     ├── data.ts                     # Barrel de re-exportação do catálogo
     ├── engine.ts                   # Loop da simulação, Co-op local, fila de level-up e combos
     ├── engineHelpers.ts            # Dano, Parry Perfeito, altares, eventos e missões
-    ├── entities.ts                 # Player, Enemy, Projectile, Pickup, Particle, FloatingText
+    ├── entities.ts                 # Player, Enemy (animações orgânicas), Projectile, Pickup e efeitos
     ├── finalBoss.ts                # Arena Rúnica, pilares e fases do Chefe Final (Senhor do Eclipse)
     ├── gameIconsData.ts            # Barrel de re-exportação dos sprites
     ├── merchant.ts                 # Spawn e ofertas do Mercador Errante em partida
     ├── renderer.ts                 # Entidades, auras orbitais, escudo Parry, pet e pós-efeitos
     ├── spatialGrid.ts              # Grade espacial O(1) para colisões e separação
-    ├── spawner.ts                  # Spawn de inimigos, partículas limitadas e itens no mapa
-    ├── sprites.ts                  # Cache offscreen de sprites em Canvas
-    ├── storage.ts                  # Persistência tolerante com Zod + histórico em IndexedDB
+    ├── spawner.ts                  # Spawn de inimigos, escalonamento de dificuldade e itens no mapa
+    ├── sprites.ts                  # Cache offscreen de sprites (com 2 quadros para mobs) em Canvas
+    ├── storage.ts                  # Persistência tolerante com Zod + fallback/histórico em IndexedDB
     ├── types.ts                    # Tipos compartilhados, Forja de Expedição e helpers
-    ├── ultimates.ts                # Lógica dos 10 Especiais exclusivos dos caçadores
-    ├── upgradePool.ts              # Pool de Level-Up, 5 Fusões Secretas e recompensas de baú
-    ├── weapons.ts                  # Lógica de disparo das 27 armas na área visível
+    ├── ultimates.ts                # Lógica dos 12 Especiais exclusivos dos caçadores
+    ├── upgradePool.ts              # Pool de Level-Up, Maestria Evoluída, 7 Fusões Secretas e baús
+    ├── weapons.ts                  # Lógica de disparo das 37 armas na área visível
     └── worldBackground.ts          # Geração orgânica (simplex-noise), clima e cache de tiles
 ```
 
