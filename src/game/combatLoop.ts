@@ -92,11 +92,11 @@ export function updateProjectiles(
         if (proj.aoeRadius > 0) {
           const r2 = proj.aoeRadius * proj.aoeRadius;
           const fxStyle =
-            proj.weaponId === "poison"
+            proj.weaponId === "poison" || proj.weaponId === "plague_flask"
               ? "poison"
               : proj.weaponId === "frost" || proj.weaponId === "thermo_orb"
                 ? "frost"
-                : proj.weaponId === "eclipse_nova"
+                : proj.weaponId === "eclipse_nova" || proj.weaponId === "void_orb" || proj.weaponId === "abyssal_storm"
                   ? "arcane"
                   : proj.weaponId === "celestial_lance"
                     ? "blood"
@@ -124,6 +124,7 @@ export function updateProjectiles(
               if (
                 proj.weaponId === "frost" ||
                 proj.weaponId === "poison" ||
+                proj.weaponId === "plague_flask" ||
                 proj.weaponId === "thermo_orb"
               ) {
                 other.slowTimer = Math.max(other.slowTimer, 1.5);
@@ -207,11 +208,11 @@ export function updateEnemies(
     if (e.slowTimer > 0) e.slowTimer -= dt;
     if (e.burnTimer > 0) {
       e.burnTimer -= dt;
-      e.hp -= 10 * dt;
+      if (e.hp > 1) e.hp = Math.max(1, e.hp - 10 * dt);
     }
     if (e.poisonTimer > 0) {
       e.poisonTimer -= dt;
-      e.hp -= 12 * dt;
+      if (e.hp > 1) e.hp = Math.max(1, e.hp - 12 * dt);
     }
     if (e.orbHitCooldown > 0) e.orbHitCooldown -= dt;
 

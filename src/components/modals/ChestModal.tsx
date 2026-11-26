@@ -14,6 +14,20 @@ export function ChestModal({
   onCollect: () => void;
   onSkip: () => void;
 }) {
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onCollect();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onSkip();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCollect, onSkip]);
+
   const tagText =
     reward.tier === 5
       ? 'BAÚ MÍTICO · 5 RECOMPENSAS'

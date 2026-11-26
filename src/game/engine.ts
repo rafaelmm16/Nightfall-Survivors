@@ -743,7 +743,10 @@ export function updateEngine(
       weaponId === "thermo_orb" ||
       weaponId === "nova_pulse" ||
       weaponId === "eclipse_nova" ||
-      weaponId === "celestial_lance";
+      weaponId === "celestial_lance" ||
+      weaponId === "void_orb" ||
+      weaponId === "plague_flask" ||
+      weaponId === "abyssal_storm";
     const cataclysmDmgMult =
       isExplosiveWeapon && p.arcanas.includes("cataclysm") ? 1.28 : 1;
     let dmg = Math.max(
@@ -787,15 +790,21 @@ export function updateEngine(
       weaponId === "totem" ||
       weaponId === "thermo_orb" ||
       weaponId === "eclipse_nova" ||
-      weaponId === "celestial_lance";
+      weaponId === "celestial_lance" ||
+      weaponId === "ember_fan" ||
+      weaponId === "solar_eclipse";
     const isFrostWeapon = weaponId === "frost" || weaponId === "thermo_orb";
     const isLightningWeapon =
       weaponId === "lightning" ||
       weaponId === "soul_chain" ||
       weaponId === "eclipse_nova" ||
-      weaponId === "soul_vortex";
+      weaponId === "soul_vortex" ||
+      weaponId === "storm_javelin" ||
+      weaponId === "abyssal_storm";
     if (isFireWeapon) enemy.burnTimer = Math.max(enemy.burnTimer, 2.5);
-    if (weaponId === "poison") enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.0);
+    if (weaponId === "poison" || weaponId === "plague_flask") {
+      enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.0);
+    }
 
     if ((isFireWeapon && enemy.slowTimer > 0) || (isFrostWeapon && enemy.burnTimer > 0)) {
       enemy.slowTimer = 0;

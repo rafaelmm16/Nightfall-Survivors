@@ -3,19 +3,12 @@
 import React from 'react';
 import {
   CHARACTER_ICON_BODIES,
-  CHARACTER_SPRITES,
   ENEMY_ICON_BODIES,
-  ENEMY_SPRITES,
   EVOLVED_WEAPON_ICON_BODIES,
-  EVOLVED_WEAPON_SPRITES,
   PASSIVE_ICON_BODIES,
-  PASSIVE_SPRITES,
   PICKUP_ICON_BODIES,
-  PICKUP_SPRITES,
   UPGRADE_ICON_BODIES,
-  UPGRADE_SPRITES,
   WEAPON_ICON_BODIES,
-  WEAPON_SPRITES,
 } from '@/game/gameIconsData';
 
 interface GameIconProps {
@@ -28,20 +21,20 @@ interface GameIconProps {
 }
 
 export function GameIcon({ kind, id, size = 24, className, evolved = false }: GameIconProps) {
-  const [bodyMap, spriteMap] =
+  const bodyMap =
     kind === 'char'
-      ? [CHARACTER_ICON_BODIES, CHARACTER_SPRITES]
+      ? CHARACTER_ICON_BODIES
       : kind === 'passive'
-        ? [PASSIVE_ICON_BODIES, PASSIVE_SPRITES]
+        ? PASSIVE_ICON_BODIES
         : kind === 'enemy'
-          ? [ENEMY_ICON_BODIES, ENEMY_SPRITES]
+          ? ENEMY_ICON_BODIES
           : kind === 'upgrade'
-            ? [UPGRADE_ICON_BODIES, UPGRADE_SPRITES]
+            ? UPGRADE_ICON_BODIES
             : kind === 'pickup'
-              ? [PICKUP_ICON_BODIES, PICKUP_SPRITES]
+              ? PICKUP_ICON_BODIES
               : evolved && EVOLVED_WEAPON_ICON_BODIES[id]
-                ? [EVOLVED_WEAPON_ICON_BODIES, EVOLVED_WEAPON_SPRITES]
-                : [WEAPON_ICON_BODIES, WEAPON_SPRITES];
+                ? EVOLVED_WEAPON_ICON_BODIES
+                : WEAPON_ICON_BODIES;
 
   const body = bodyMap[id] || WEAPON_ICON_BODIES.whip;
   if (!body) return null;

@@ -361,8 +361,10 @@ export function MainMenu({
 
   // Live Expedition Risk & Reward Intel (includes Shop blessings, Constellation, and Expedition buffs)
   const activeExpBuffs = meta.expeditionBuffs ?? [];
-  const permGoldMult = 1 + (meta.permUpgrades.fortune || 0) * 0.06;
-  const permXpMult = 1 + (meta.permUpgrades.wisdom || 0) * 0.06;
+  const permGoldMult =
+    1 + (meta.permUpgrades.fortune || 0) * 0.06 + (meta.permUpgrades.curseGreedPerm || 0) * 0.08;
+  const permXpMult =
+    1 + (meta.permUpgrades.wisdom || 0) * 0.06 + (meta.permUpgrades.curseGreedPerm || 0) * 0.04;
   const forgeFortuneMult = activeExpBuffs.includes('fortune_charm') ? 1.35 : 1;
 
   const totalGoldMult =

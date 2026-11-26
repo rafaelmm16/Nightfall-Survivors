@@ -6,6 +6,8 @@ import {
   DEFAULT_UNLOCKED_WEAPONS,
   getDailyChallengesForDate,
   getWeaponStats,
+  PASSIVES,
+  PERM_UPGRADES,
   WEAPONS,
 } from '../data';
 import { getDailySeedConfig } from '../dailySeed';
@@ -22,6 +24,7 @@ import { getDefaultMeta, getStorageDiagnostics, importSaveData, loadMeta, saveMe
 import { ENEMY_TYPES } from '../data';
 import { CHARACTER_ANIM_SPRITES, CHARACTER_SPRITES } from '../icons/characterSprites';
 import { ENEMY_SPRITES } from '../icons/enemySprites';
+import { PASSIVE_SPRITES, UPGRADE_SPRITES } from '../icons/itemSprites';
 import { EVOLVED_WEAPON_SPRITES, PROJECTILE_SPRITES, WEAPON_SPRITES } from '../icons/weaponSprites';
 import { getAchievementValue } from '../types';
 
@@ -447,6 +450,12 @@ describe('Survivor Game Core Logic', () => {
 
     for (const [key, sp] of Object.entries(PROJECTILE_SPRITES)) {
       validateSprite(`proj:${key}`, sp);
+    }
+    for (const id of Object.keys(PASSIVES)) {
+      validateSprite(`passive:${id}`, PASSIVE_SPRITES[id]);
+    }
+    for (const u of PERM_UPGRADES) {
+      validateSprite(`upgrade:${u.id}`, UPGRADE_SPRITES[u.id]);
     }
 
     // Verify evolved flag propagates onto fired projectiles

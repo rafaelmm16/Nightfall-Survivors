@@ -40,6 +40,21 @@ export function LevelUpModal({
     (hud?.hp ?? 0) < (hud?.maxHp ?? 0) &&
     !(hud?.curses ?? []).includes('no_heal');
 
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'r' && onReroll && (rerollsLeft > 0 || canPaidReroll)) {
+        e.preventDefault();
+        onReroll();
+      } else if (k === 'h' && onBuyPotion && canBuyPotion) {
+        e.preventDefault();
+        onBuyPotion();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canBuyPotion, canPaidReroll, onBuyPotion, onReroll, rerollsLeft]);
+
   return (
     <div className="overlay levelup-overlay">
       <div className="panel levelup-panel">
@@ -280,7 +295,7 @@ export function LevelUpModal({
             </button>
           )}
           <p className="hint-text">
-            Clique em uma carta ou pressione <kbd>1</kbd>, <kbd>2</kbd> ou <kbd>3</kbd>
+            Clique em uma carta ou pressione <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> · <kbd>R</kbd> Rerollar · <kbd>H</kbd> Poção
           </p>
         </div>
       </div>

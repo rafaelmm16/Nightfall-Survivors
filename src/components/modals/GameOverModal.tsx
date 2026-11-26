@@ -23,6 +23,21 @@ export function GameOverModal({
   const totalDmg = Math.max(1, sorted.reduce((acc, w) => acc + w.damageDealt, 0));
   const diff = DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1];
 
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (e.key === 'Enter' || k === 'r') {
+        e.preventDefault();
+        onRetry();
+      } else if (e.key === 'Escape' || k === 'm') {
+        e.preventDefault();
+        onMenu();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onMenu, onRetry]);
+
   const medals: Array<{ icon: React.ReactNode; label: string }> = [];
   if (hud.kills >= 250) medals.push({ icon: <Skull size={12} />, label: 'Exterminador' });
   if ((hud.maxCombo ?? hud.combo ?? 0) >= 100) medals.push({ icon: <Flame size={12} />, label: 'Mestre do Combo' });
