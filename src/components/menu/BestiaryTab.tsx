@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Crown } from 'lucide-react';
 import { DifficultyDef, ENEMY_TYPES } from '@/game/data';
 import { GameIcon } from '../GameIcon';

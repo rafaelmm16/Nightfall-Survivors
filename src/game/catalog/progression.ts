@@ -13,6 +13,8 @@ export const DEFAULT_UNLOCKED_WEAPONS: WeaponId[] = [
   'chakram',
   'holy_sword',
   'ember_fan',
+  'grimoire_beam',
+  'sawblade',
 ];
 
 export const CHARACTERS: CharacterDef[] = [
@@ -354,6 +356,27 @@ export const PASSIVES: Record<PassiveId, PassiveDef> = {
     icon: '⌛',
     maxLevel: 5,
     description: '+15% de duração dos projéteis e zonas de efeito por nível.',
+  },
+  echo_crystal: {
+    id: 'echo_crystal',
+    name: 'Cristal de Eco',
+    icon: '💎',
+    maxLevel: 5,
+    description: '+10% de chance por nível de suas armas dispararem um Eco Bônus (+8% velocidade de projétil).',
+  },
+  berserk_totem: {
+    id: 'berserk_totem',
+    name: 'Totem Berserker',
+    icon: '🪓',
+    maxLevel: 5,
+    description: '+6% dano base e até +16% dano extra por nível conforme sua vida diminui.',
+  },
+  soul_lantern: {
+    id: 'soul_lantern',
+    name: 'Lanterna de Almas',
+    icon: '🏮',
+    maxLevel: 5,
+    description: '+15% de recarga do Especial por abate e +10% raio de coleta por nível.',
   },
 };
 

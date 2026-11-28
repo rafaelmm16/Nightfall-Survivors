@@ -46,7 +46,7 @@ export function useGameInput({
       }
 
       if (e.code === 'KeyM' && !e.repeat && !isEditableTarget(e.target) && toggleMute) {
-        if (eng.state === 'playing' || eng.state === 'paused') {
+        if (eng.state === 'playing' || eng.state === 'paused' || eng.state === 'menu') {
           e.preventDefault();
           toggleMute();
           return;

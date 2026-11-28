@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import { Check } from 'lucide-react';
 import { MerchantOffer, MerchantOfferId } from '@/game/types';
 import { GameIcon } from '../GameIcon';

@@ -1,6 +1,5 @@
 'use client';
 
-import React from 'react';
 import {
   CHARACTER_ICON_BODIES,
   ENEMY_ICON_BODIES,

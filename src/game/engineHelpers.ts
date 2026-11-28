@@ -576,11 +576,13 @@ export function updateDestructibles(
       spawnParticles(eng, d.x, d.y, d.kind === "urn" ? "#cbd5e1" : "#d97706", 10, 140);
       const roll = Math.random();
       const noHeal = (eng.curses || []).includes("no_heal");
-      if (roll < 0.52 || (roll < 0.72 && noHeal)) eng.pickups.push(new Pickup(d.x, d.y, "gold", 12));
-      else if (roll < 0.72) eng.pickups.push(new Pickup(d.x, d.y, "heal", 30));
-      else if (roll < 0.84) eng.pickups.push(new Pickup(d.x, d.y, "magnet", 1));
-      else if (roll < 0.90) eng.pickups.push(new Pickup(d.x, d.y, "freeze_all", 1));
-      else if (roll < 0.96) eng.pickups.push(new Pickup(d.x, d.y, "frenzy_orb", 1));
+      if (roll < 0.44 || (roll < 0.62 && noHeal)) eng.pickups.push(new Pickup(d.x, d.y, "gold", 12));
+      else if (roll < 0.62) eng.pickups.push(new Pickup(d.x, d.y, "heal", 30));
+      else if (roll < 0.72) eng.pickups.push(new Pickup(d.x, d.y, "magnet", 1));
+      else if (roll < 0.80) eng.pickups.push(new Pickup(d.x, d.y, "shield_orb", 1));
+      else if (roll < 0.87) eng.pickups.push(new Pickup(d.x, d.y, "overdrive_orb", 1));
+      else if (roll < 0.92) eng.pickups.push(new Pickup(d.x, d.y, "freeze_all", 1));
+      else if (roll < 0.97) eng.pickups.push(new Pickup(d.x, d.y, "frenzy_orb", 1));
       else eng.pickups.push(new Pickup(d.x, d.y, "nuke", 1));
     }
   }

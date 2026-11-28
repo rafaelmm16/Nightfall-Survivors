@@ -38,7 +38,7 @@ import {
 import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
 import { applyPlayerHazardDamage, updateBossHazards } from '../engineHelpers';
 import { Enemy, Pickup, Player, Projectile } from '../entities';
-import { updateEnemies } from '../combatLoop';
+import { updateEnemies, updateProjectiles } from '../combatLoop';
 import { updateWeapons } from '../weapons';
 import { updateEngine } from '../engine';
 import { EnemySpatialGrid } from '../spatialGrid';
@@ -1025,5 +1025,80 @@ describe('Survivor Game Core Logic', () => {
     updateEnemies(eng, p, 0.1, noopCb);
     expect(banshee.animTime).toBeCloseTo(prevAnimTime);
     expect(banshee.castCharge).toBe(0);
+  });
+
+  it('supports new authentic weapons, secret fusions, passives, and world power-up mechanics', () => {
+    expect(Object.keys(WEAPONS).length).toBeGreaterThanOrEqual(44);
+    expect(Object.keys(PASSIVES).length).toBeGreaterThanOrEqual(23);
+
+    const p = new Player(CHARACTERS[0], {});
+    const baseDmg = p.damageMult;
+    p.passives.echo_crystal = 3;
+    p.passives.berserk_totem = 2;
+    p.passives.soul_lantern = 2;
+    expect(p.echoChance).toBeCloseTo(0.3);
+    expect(p.ultGainMult).toBeCloseTo(1.3);
+    p.hp = Math.round(p.maxHp * 0.5);
+    expect(p.damageMult).toBeGreaterThan(baseDmg * 1.25);
+
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    p.weapons = {
+      grimoire_beam: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      sawblade: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      gravity_bell: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      prism_turret: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+      apocalypse_beam: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      blood_saw: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      chrono_eclipse: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+    };
+    eng.player = p;
+    const dummy = new Enemy(ENEMY_TYPES.knight, 140, 0, 5, 1, 1);
+    eng.enemies.push(dummy);
+
+    updateWeapons(eng, 0.016, () => {}, () => {}, 1280, 720);
+    expect(eng.visualEffects.some((fx) => fx.kind === 'beam')).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'sawblade' && pr.screenBounce)).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'blood_saw' && pr.gravityPull > 0)).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'prism_turret' && pr.splitOnHit)).toBe(true);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'chrono_eclipse')).toBe(true);
+
+    // New secret fusion appears in upgrade pool when both evolved ingredients are owned
+    p.weapons = {
+      grimoire_beam: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      prism_turret: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+    };
+    const pool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    expect(pool.some((c) => c.kind === 'weapon' && c.id === 'apocalypse_beam')).toBe(true);
+  });
+
+  it('keeps chakram cooldown ready when no enemies are visible and bounces sawblade off screen walls', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const p = new Player(CHARACTERS[0], {});
+    p.weapons = {
+      chakram: { level: 1, timer: 0, damageDealt: 0, evolved: false },
+    };
+    eng.player = p;
+
+    // No enemies present: chakram should NOT burn its cooldown
+    updateWeapons(eng, 0.016, () => {}, () => {}, 1280, 720);
+    expect(p.weapons.chakram?.timer).toBe(0);
+
+    // Sawblade screenBounce reflects off viewport wall and restores pierce
+    const saw = new Projectile({
+      x: 700,
+      y: 0,
+      vx: 400,
+      vy: 0,
+      radius: 12,
+      damage: 30,
+      pierce: 4,
+      life: 3.0,
+      weaponId: 'sawblade',
+      screenBounce: true,
+    });
+    eng.projectiles.push(saw);
+    updateProjectiles(eng, 0.05, () => {}, 1280, 720);
+    expect(saw.vx).toBeLessThan(0);
+    expect(saw.pierce).toBeGreaterThanOrEqual(25);
   });
 });

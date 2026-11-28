@@ -41,6 +41,21 @@ export const SECRET_FUSION_RECIPES: Array<{
     ingredients: ["void_orb", "storm_javelin"],
     desc: "Fusão Secreta: consome Singularidade Abissal e Lança do Trovão (libera 1 slot!).",
   },
+  {
+    id: "apocalypse_beam",
+    ingredients: ["grimoire_beam", "prism_turret"],
+    desc: "Fusão Secreta: consome Olho da Perdição e Caleidoscópio Estelar (libera 1 slot!).",
+  },
+  {
+    id: "blood_saw",
+    ingredients: ["sawblade", "gravity_bell"],
+    desc: "Fusão Secreta: consome Moedor Sanguinário e Réquiem Abissal (libera 1 slot!).",
+  },
+  {
+    id: "chrono_eclipse",
+    ingredients: ["lunar_disc", "plague_flask"],
+    desc: "Fusão Secreta: consome Eclipse Perpétuo e Peste Carmesim (libera 1 slot!).",
+  },
 ];
 
 export function buildUpgradePool(

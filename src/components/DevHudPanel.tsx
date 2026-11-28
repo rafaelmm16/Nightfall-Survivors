@@ -46,7 +46,7 @@ export function DevHudPanel({
         p.addWeapon(id, true);
       }
       p.evolveWeapon(id);
-      gameAudio.playChest();
+      gameAudio.playEvolution();
     } else {
       p.addWeapon(id, true);
       gameAudio.playLevelUp();
@@ -184,7 +184,14 @@ export function DevHudPanel({
     const eng = engRef.current;
     const p = eng.player;
     if (!p) return;
-    const kinds: Array<'fury' | 'heal' | 'gold'> = ['fury', 'heal', 'gold'];
+    const kinds: Array<'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive'> = [
+      'fury',
+      'heal',
+      'gold',
+      'chaos',
+      'magnet',
+      'overdrive',
+    ];
     const kind = kinds[Math.floor(Math.random() * kinds.length)];
     eng.shrines = eng.shrines || [];
     eng.shrines.push({

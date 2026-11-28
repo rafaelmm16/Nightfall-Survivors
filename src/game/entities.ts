@@ -143,7 +143,10 @@ export class Player {
     const expFury = this.expeditionBuffs.includes('fury_elixir') ? 1.2 : 1;
     const midasBonus = 1 + Math.min(0.3, Math.floor(this.gold / 100) * 0.03);
     const bloodPact = this.bloodPactEnabled && this.hp < this.maxHp * 0.65 ? 1.22 : 1;
-    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana * expFury * midasBonus * bloodPact;
+    const berserkLvl = this.passives.berserk_totem || 0;
+    const missingHpRatio = this.maxHp > 0 ? Math.max(0, 1 - this.hp / this.maxHp) : 0;
+    const berserkBonus = 1 + berserkLvl * 0.06 + berserkLvl * 0.16 * missingHpRatio;
+    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana * expFury * midasBonus * bloodPact * berserkBonus;
   }
 
   get cooldownMult(): number {
@@ -153,7 +156,16 @@ export class Player {
 
   get pickupRadius(): number {
     const magnet = this.passives.magnet || 0;
-    return this.basePickupRadius * (1 + magnet * 0.3);
+    const lantern = this.passives.soul_lantern || 0;
+    return this.basePickupRadius * (1 + magnet * 0.3 + lantern * 0.1);
+  }
+
+  get echoChance(): number {
+    return Math.min(0.55, (this.passives.echo_crystal || 0) * 0.1);
+  }
+
+  get ultGainMult(): number {
+    return 1 + (this.passives.soul_lantern || 0) * 0.15;
   }
 
   get regenPerSec(): number {
@@ -191,7 +203,8 @@ export class Player {
   }
 
   get projSpeedMult(): number {
-    return this.baseProjSpeedMult * (1 + (this.passives.projectile_speed || 0) * 0.15);
+    const echoSpd = (this.passives.echo_crystal || 0) * 0.08;
+    return this.baseProjSpeedMult * (1 + (this.passives.projectile_speed || 0) * 0.15 + echoSpd);
   }
 
   get durationMult(): number {
@@ -875,6 +888,16 @@ export class Projectile {
   public homing = false;
   public bounce = false;
   public evolved = false;
+  public gravityPull = 0;
+  public drag = 0;
+  public screenBounce = false;
+  public chainOnHit = 0;
+  public splitOnHit = false;
+  public splitCount = 4;
+  public splitDone = false;
+  public waveAmp = 0;
+  public waveFreq = 0;
+  public waveAge = 0;
   public hitSet = new Set<Enemy>();
   public hitPillars = new Set<object>();
 
@@ -898,6 +921,14 @@ export class Projectile {
     homing?: boolean;
     bounce?: boolean;
     evolved?: boolean;
+    gravityPull?: number;
+    drag?: number;
+    screenBounce?: boolean;
+    chainOnHit?: number;
+    splitOnHit?: boolean;
+    splitCount?: number;
+    waveAmp?: number;
+    waveFreq?: number;
   }) {
     this.x = opts.x;
     this.y = opts.y;
@@ -918,13 +949,35 @@ export class Projectile {
     this.homing = opts.homing ?? false;
     this.bounce = opts.bounce ?? false;
     this.evolved = opts.evolved ?? false;
+    this.gravityPull = opts.gravityPull ?? 0;
+    this.drag = opts.drag ?? 0;
+    this.screenBounce = opts.screenBounce ?? false;
+    this.chainOnHit = opts.chainOnHit ?? 0;
+    this.splitOnHit = opts.splitOnHit ?? false;
+    this.splitCount = opts.splitCount ?? 4;
+    this.waveAmp = opts.waveAmp ?? 0;
+    this.waveFreq = opts.waveFreq ?? 0;
   }
 
   update(dt: number): void {
     this.vx += this.accelX * dt;
     this.vy += (this.gravity + this.accelY) * dt;
+    if (this.drag > 0) {
+      const damp = Math.exp(-this.drag * dt);
+      this.vx *= damp;
+      this.vy *= damp;
+    }
     this.x += this.vx * dt;
     this.y += this.vy * dt;
+    if (this.waveAmp > 0 && this.waveFreq > 0) {
+      this.waveAge += dt;
+      const spd = Math.hypot(this.vx, this.vy) || 1;
+      const perpX = -this.vy / spd;
+      const perpY = this.vx / spd;
+      const offset = Math.cos(this.waveAge * this.waveFreq) * this.waveAmp * dt;
+      this.x += perpX * offset;
+      this.y += perpY * offset;
+    }
     this.angle += this.spin * dt;
     this.life -= dt;
   }
@@ -939,17 +992,27 @@ export class Projectile {
       this.weaponId === 'scythe' ||
       this.weaponId === 'crimson_reap' ||
       this.weaponId === 'boomerang' ||
-      this.weaponId === 'chakram';
+      this.weaponId === 'chakram' ||
+      this.weaponId === 'sawblade' ||
+      this.weaponId === 'blood_saw';
+    const isCrescentWave =
+      this.weaponId === 'holy_sword' ||
+      this.weaponId === 'solar_eclipse';
+    const isGravityOrb =
+      this.weaponId === 'void_orb' ||
+      this.weaponId === 'abyssal_storm';
     const isPiercingLance =
       this.weaponId === 'dagger' ||
       this.weaponId === 'spear' ||
       this.weaponId === 'crossbow' ||
       this.weaponId === 'blood_lance' ||
-      this.weaponId === 'celestial_lance';
+      this.weaponId === 'celestial_lance' ||
+      this.weaponId === 'storm_javelin';
     const isCometOrb =
       this.weaponId === 'fireball' ||
       this.weaponId === 'thermo_orb' ||
-      this.weaponId === 'eclipse_nova';
+      this.weaponId === 'eclipse_nova' ||
+      this.weaponId === 'ember_fan';
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -1131,6 +1194,104 @@ export class Projectile {
       ctx.arc(0, 0, this.radius * (this.evolved ? 1.75 : 1.45), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    } else if (isCrescentWave) {
+      // Wide luminous sweeping golden/solar sword-wave crescent
+      ctx.save();
+      ctx.rotate(flightAngle);
+      const r = this.radius * (this.evolved ? 2.2 : 1.85);
+      ctx.strokeStyle = `${this.color}66`;
+      ctx.lineWidth = this.evolved ? 12 : 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-r * 0.35, 0, r, -1.05, 1.05);
+      ctx.stroke();
+
+      ctx.strokeStyle = this.evolved ? '#fef9c3' : '#fef08a';
+      ctx.lineWidth = this.evolved ? 4.2 : 3;
+      ctx.beginPath();
+      ctx.arc(-r * 0.35, 0, r * 0.96, -0.95, 0.95);
+      ctx.stroke();
+      ctx.restore();
+    } else if (isGravityOrb) {
+      // Dark singularity core + swirling accretion vortex & inward pull ring
+      ctx.save();
+      const pullR = this.radius * (this.evolved ? 2.6 : 2.1);
+      ctx.strokeStyle = this.weaponId === 'abyssal_storm' ? 'rgba(56, 189, 248, 0.65)' : 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, pullR, this.angle, this.angle + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = 'rgba(15, 10, 32, 0.85)';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = this.color;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.weaponId === 'lunar_disc' || this.weaponId === 'chrono_eclipse') {
+      // Glowing curved moonlight / chrono-spiral ribbon
+      ctx.save();
+      const isChrono = this.weaponId === 'chrono_eclipse';
+      ctx.strokeStyle = isChrono ? 'rgba(132, 204, 22, 0.7)' : 'rgba(226, 232, 240, 0.7)';
+      ctx.lineWidth = isChrono ? 4.5 : 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.5, this.angle - 1.9, this.angle + 0.5);
+      ctx.stroke();
+      ctx.strokeStyle = isChrono ? 'rgba(56, 189, 248, 0.85)' : 'rgba(192, 132, 252, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.2, this.angle + Math.PI - 1.5, this.angle + Math.PI + 0.4);
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.weaponId === 'plague_flask') {
+      // Corrosive dripping bottle aura
+      ctx.fillStyle = this.evolved ? 'rgba(244, 63, 94, 0.34)' : 'rgba(132, 204, 22, 0.32)';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#bef264';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.45, this.angle, this.angle + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (this.weaponId === 'prism_turret' || this.weaponId === 'apocalypse_beam') {
+      // Prismatic refracting diamond halo
+      ctx.save();
+      ctx.rotate(flightAngle);
+      ctx.fillStyle = 'rgba(232, 121, 249, 0.35)';
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 1.6, 0);
+      ctx.lineTo(-this.radius * 2.2, -this.radius * 0.7);
+      ctx.moveTo(this.radius * 1.6, 0);
+      ctx.lineTo(-this.radius * 2.2, this.radius * 0.7);
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.weaponId === 'rune_turret') {
+      // Crisp geometric diamond rune wake
+      ctx.save();
+      ctx.rotate(flightAngle);
+      ctx.strokeStyle = this.evolved ? '#38bdf8dd' : '#818cf8cc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 1.4, 0);
+      ctx.lineTo(0, -this.radius * 1.1);
+      ctx.lineTo(-this.radius * 2.4, 0);
+      ctx.lineTo(0, this.radius * 1.1);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
     } else {
       // Default clean streak + glow
       ctx.strokeStyle = `${this.color}66`;
@@ -1147,12 +1308,38 @@ export class Projectile {
       ctx.fill();
     }
 
+    // Extra crackle sparks for Storm Javelin & gravitational halo for Blood Saw
+    if (this.weaponId === 'storm_javelin' || this.weaponId === 'abyssal_storm') {
+      ctx.save();
+      ctx.rotate(flightAngle);
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(this.radius * 0.8, 0);
+      ctx.lineTo(-this.radius * 0.5, -this.radius * 0.85);
+      ctx.lineTo(-this.radius * 1.4, this.radius * 0.65);
+      ctx.lineTo(-this.radius * 2.5, -this.radius * 0.35);
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.weaponId === 'blood_saw') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius * 2.2, -this.angle * 0.6, -this.angle * 0.6 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     if (
       isSpinningBlade ||
       this.weaponId === 'hammer' ||
       this.weaponId === 'poison' ||
       this.weaponId === 'nova_pulse' ||
       this.weaponId === 'lunar_disc' ||
+      this.weaponId === 'chrono_eclipse' ||
       this.weaponId === 'plague_flask'
     ) {
       ctx.rotate(this.angle);
@@ -1195,7 +1382,9 @@ export type PickupKind =
   | 'gold'
   | 'nuke'
   | 'freeze_all'
-  | 'frenzy_orb';
+  | 'frenzy_orb'
+  | 'overdrive_orb'
+  | 'shield_orb';
 
 export class Pickup {
   public x: number;
@@ -1227,14 +1416,21 @@ export class Pickup {
       ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-    } else if (this.kind === 'nuke' || this.kind === 'freeze_all' || this.kind === 'frenzy_orb' || this.kind === 'magnet') {
+    } else if (
+      this.kind === 'nuke' ||
+      this.kind === 'freeze_all' ||
+      this.kind === 'frenzy_orb' ||
+      this.kind === 'magnet' ||
+      this.kind === 'overdrive_orb' ||
+      this.kind === 'shield_orb'
+    ) {
       const auraCol =
-        this.kind === 'freeze_all'
-          ? 'rgba(56, 189, 248, 0.28)'
+        this.kind === 'freeze_all' || this.kind === 'shield_orb'
+          ? 'rgba(56, 189, 248, 0.3)'
           : this.kind === 'frenzy_orb'
             ? 'rgba(249, 115, 22, 0.28)'
-            : this.kind === 'magnet'
-              ? 'rgba(168, 85, 247, 0.26)'
+            : this.kind === 'magnet' || this.kind === 'overdrive_orb'
+              ? 'rgba(168, 85, 247, 0.3)'
               : 'rgba(250, 204, 21, 0.28)';
       ctx.fillStyle = auraCol;
       ctx.beginPath();

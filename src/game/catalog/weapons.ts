@@ -1280,6 +1280,206 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       return { damage: 155, cooldown: 0.58, count: 5, speed: 680, pierce: 8, aoeRadius: 105 };
     },
   },
+  grimoire_beam: {
+    id: 'grimoire_beam',
+    name: 'Tomo Carmesim',
+    icon: '📕',
+    maxLevel: 8,
+    description: 'Dispara um feixe laser arcano instantâneo que atravessa toda a tela incinerando fileiras.',
+    evolution: {
+      name: 'Olho da Perdição',
+      icon: '👁️',
+      passive: 'echo_crystal',
+      description: 'Projeta 4 feixes carmesins-dourados em cruz giratória que varrem hordas inteiras.',
+    },
+    levelDesc: [
+      'Dispara 1 feixe perfurante contínuo.',
+      '+30% dano do feixe.',
+      '+25% largura do feixe.',
+      '-16% tempo de recarga.',
+      'Dispara também um feixe oposto!',
+      '+35% dano do feixe.',
+      '-15% recarga e +20% largura.',
+      'Feixe supremo pronto para evoluir.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 128, cooldown: 0.85, count: 4, range: 520, aoeRadius: 34 };
+      }
+      return {
+        damage: 28 + lvl * 10,
+        cooldown: Math.max(0.95, 1.85 - (lvl >= 4 ? 0.3 : 0) - (lvl >= 7 ? 0.25 : 0)),
+        count: lvl >= 5 ? 2 : 1,
+        range: 460 + lvl * 12,
+        aoeRadius: 20 + (lvl >= 3 ? 6 : 0) + (lvl >= 7 ? 5 : 0),
+      };
+    },
+  },
+  sawblade: {
+    id: 'sawblade',
+    name: 'Serra do Carrasco',
+    icon: '⚙️',
+    maxLevel: 8,
+    description: 'Lança serras pesadas que ricocheteiam pelas bordas da tela dilacerando tudo no caminho.',
+    evolution: {
+      name: 'Moedor Sanguinário',
+      icon: '🩸',
+      passive: 'berserk_totem',
+      description: '5 serras gigantes ensanguentadas que ricocheteiam em alta velocidade e drenam vitalidade.',
+    },
+    levelDesc: [
+      'Lança 1 serra que ricocheteia na tela.',
+      '+1 serra adicional.',
+      '+30% dano e maior velocidade.',
+      '+1.2s de duração dos ricochetes.',
+      '+1 serra adicional.',
+      '-16% tempo de recarga.',
+      '+40% dano das lâminas.',
+      'Chuva de 4 serras implacáveis.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 98, cooldown: 1.05, count: 5, speed: 520, pierce: 99 };
+      }
+      return {
+        damage: 22 + lvl * 8,
+        cooldown: Math.max(1.15, 1.95 - (lvl >= 6 ? 0.32 : 0)),
+        count: 1 + (lvl >= 2 ? 1 : 0) + (lvl >= 5 ? 1 : 0) + (lvl >= 8 ? 1 : 0),
+        speed: 370 + (lvl >= 3 ? 55 : 0),
+        pierce: 99,
+      };
+    },
+  },
+  gravity_bell: {
+    id: 'gravity_bell',
+    name: 'Sino das Almas',
+    icon: '🔔',
+    maxLevel: 8,
+    unlockCost: 210,
+    unlockHint: 'Disponível na Loja por 210 Ouro',
+    description: 'Badala um sino espectral que atrai inimigos ao centro e detona em ondas sônicas.',
+    evolution: {
+      name: 'Réquiem Abissal',
+      icon: '🔮',
+      passive: 'soul_lantern',
+      description: 'Vórtices sônicos duplos que puxam multidões inteiras e detonam com energia abissal.',
+    },
+    levelDesc: [
+      'Invoca 1 badalada gravitacional.',
+      '+25% raio de atração e explosão.',
+      '+35% dano sônico.',
+      '-15% recarga.',
+      '+1 sino invocado simultaneamente.',
+      '+35% dano e maior puxão.',
+      '-15% recarga e +25% área.',
+      'Ressonância máxima pronta para evoluir.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 135, cooldown: 1.05, count: 3, aoeRadius: 155 };
+      }
+      return {
+        damage: 30 + lvl * 10,
+        cooldown: Math.max(1.1, 2.0 - (lvl >= 4 ? 0.3 : 0) - (lvl >= 7 ? 0.25 : 0)),
+        count: 1 + (lvl >= 5 ? 1 : 0),
+        aoeRadius: 88 + (lvl >= 2 ? 22 : 0) + (lvl >= 7 ? 24 : 0),
+      };
+    },
+  },
+  prism_turret: {
+    id: 'prism_turret',
+    name: 'Prisma Astral',
+    icon: '💠',
+    maxLevel: 8,
+    unlockCost: 230,
+    unlockHint: 'Disponível na Loja por 230 Ouro',
+    description: 'Dispara cristais prismáticos que se estilhaçam em 4 feixes estelares ao atingir um alvo.',
+    evolution: {
+      name: 'Caleidoscópio Estelar',
+      icon: '🌈',
+      passive: 'echo_crystal',
+      description: 'Rajada de prismas cósmicos que explodem em 6 fragmentos arco-íris perfurantes.',
+    },
+    levelDesc: [
+      'Dispara 1 prisma que estilhaça em 4 feixes.',
+      '+30% dano dos fragmentos.',
+      '+1 prisma adicional.',
+      '-16% tempo de recarga.',
+      '+2 perfuração nos fragmentos.',
+      '+1 prisma adicional.',
+      '+35% dano e velocidade.',
+      'Chuva prismática pronta para evoluir.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 94, cooldown: 0.65, count: 4, speed: 560, pierce: 5 };
+      }
+      return {
+        damage: 21 + lvl * 7,
+        cooldown: Math.max(0.75, 1.4 - (lvl >= 4 ? 0.24 : 0)),
+        count: 1 + (lvl >= 3 ? 1 : 0) + (lvl >= 6 ? 1 : 0),
+        speed: 440 + (lvl >= 7 ? 65 : 0),
+        pierce: 2 + (lvl >= 5 ? 2 : 0),
+      };
+    },
+  },
+  apocalypse_beam: {
+    id: 'apocalypse_beam',
+    name: 'Aniquilação do Eclipse',
+    icon: '🌌',
+    maxLevel: 8,
+    fusionOnly: true,
+    unlockHint: 'Fusão: Olho da Perdição (★) + Caleidoscópio Estelar (★)',
+    description: 'Fusão secreta que varre a tela com 6 feixes prismáticos e estilhaços estelares.',
+    evolution: {
+      name: 'Aniquilação do Eclipse',
+      icon: '🌌',
+      passive: 'echo_crystal',
+      description: 'Estrela de 6 feixes apocalípticos que liberam fragmentos prismáticos nos alvos.',
+    },
+    levelDesc: ['Fusão Suprema de Tomo Carmesim e Prisma Astral.'],
+    getStats() {
+      return { damage: 182, cooldown: 0.78, count: 6, range: 560, aoeRadius: 40, pierce: 8 };
+    },
+  },
+  blood_saw: {
+    id: 'blood_saw',
+    name: 'Maelstrom do Carrasco',
+    icon: '🩸',
+    maxLevel: 8,
+    fusionOnly: true,
+    unlockHint: 'Fusão: Moedor Sanguinário (★) + Réquiem Abissal (★)',
+    description: 'Fusão secreta: serras gravitacionais gigantes que puxam hordas enquanto ricocheteiam na tela.',
+    evolution: {
+      name: 'Maelstrom do Carrasco',
+      icon: '🩸',
+      passive: 'berserk_totem',
+      description: 'Serras abissais que sugam inimigos para as lâminas e drenam vida continuamente.',
+    },
+    levelDesc: ['Fusão Suprema de Serra do Carrasco e Sino das Almas.'],
+    getStats() {
+      return { damage: 148, cooldown: 0.88, count: 6, speed: 500, pierce: 99, aoeRadius: 110 };
+    },
+  },
+  chrono_eclipse: {
+    id: 'chrono_eclipse',
+    name: 'Relógio da Eternidade',
+    icon: '⌛',
+    maxLevel: 8,
+    fusionOnly: true,
+    unlockHint: 'Fusão: Eclipse Perpétuo (★) + Peste Carmesim (★)',
+    description: 'Fusão secreta: espirais temporais corrosivas que congelam, envenenam e detonam em cadeia.',
+    evolution: {
+      name: 'Relógio da Eternidade',
+      icon: '⌛',
+      passive: 'duration',
+      description: 'Discos crono-tóxicos em espiral que aplicam gelo, veneno e explosões em área.',
+    },
+    levelDesc: ['Fusão Suprema de Disco Lunar e Frasco da Praga.'],
+    getStats() {
+      return { damage: 152, cooldown: 0.65, count: 6, speed: 430, pierce: 99, aoeRadius: 105 };
+    },
+  },
 };
 
 export function getWeaponStats(id: WeaponId, level: number, evolved = false): WeaponStats {

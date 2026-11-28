@@ -86,6 +86,52 @@ export function renderVisualEffects(
       ctx.beginPath();
       ctx.arc(tipX, tipY, (fx.evolved ? 8 : 5) * alpha, 0, Math.PI * 2);
       ctx.fill();
+    } else if (fx.kind === 'beam') {
+      const sx = fx.x - camX;
+      const sy = fx.y - camY;
+      const ang = fx.angle ?? 0;
+      const len = fx.range ?? 480;
+      const width = (fx.radius ?? 22) * (0.6 + alpha * 0.55);
+      const isPrism = fx.style === 'prism';
+      const ex = sx + Math.cos(ang) * len;
+      const ey = sy + Math.sin(ang) * len;
+
+      ctx.globalAlpha = Math.min(1, alpha * 1.25);
+      ctx.lineCap = 'round';
+
+      // Wide outer energy bloom
+      ctx.strokeStyle = isPrism
+        ? 'rgba(232, 121, 249, 0.35)'
+        : fx.evolved
+          ? 'rgba(245, 158, 11, 0.4)'
+          : 'rgba(225, 29, 72, 0.38)';
+      ctx.lineWidth = width * 1.55;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Main beam body
+      ctx.strokeStyle = fx.color || (isPrism ? '#e879f9' : fx.evolved ? '#f59e0b' : '#f43f5e');
+      ctx.lineWidth = width * 0.8;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // White-hot inner core
+      ctx.strokeStyle = isPrism ? '#e0f2fe' : '#fffbeb';
+      ctx.lineWidth = Math.max(3, width * 0.32);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Muzzle flare ring at origin
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(sx, sy, width * 0.45, 0, Math.PI * 2);
+      ctx.fill();
     } else if (fx.kind === 'claw') {
       const sx = fx.x - camX;
       const sy = fx.y - camY;

@@ -1,4 +1,4 @@
-import { Enemy, FloatingText, Player } from "./entities";
+import { Enemy, FloatingText, Player, Projectile } from "./entities";
 import { applyPlayerHazardDamage, HazardCallbacks } from "./engineHelpers";
 import { enemyGrid } from "./spatialGrid";
 import { spawnParticles } from "./spawner";
@@ -51,7 +51,58 @@ export function updateProjectiles(
       }
     }
     proj.update(dt);
+    // Gravitational pull for Void Orb / Blood Saw / Abyssal Storm
+    if (proj.gravityPull > 0 && eng.enemies.length > 0) {
+      const pullR = proj.gravityPull;
+      const pullList = enemyGrid.queryRadius(proj.x, proj.y, pullR, aoeScratch);
+      for (let gIdx = 0; gIdx < pullList.length; gIdx++) {
+        const ge = pullList[gIdx];
+        if (ge.hp <= 0 || ge.isBoss) continue;
+        const gdx = proj.x - ge.x;
+        const gdy = proj.y - ge.y;
+        const gd = Math.hypot(gdx, gdy);
+        if (gd > 10 && gd <= pullR) {
+          const strength = (1 - gd / pullR) * 195 * dt;
+          ge.x += (gdx / gd) * strength;
+          ge.y += (gdy / gd) * strength;
+        }
+      }
+    }
+
+    // Screen-edge bouncing for Sawblade / Blood Saw
+    if (proj.screenBounce && p) {
+      const boundX = Math.max(200, viewW * 0.48);
+      const boundY = Math.max(150, viewH * 0.47);
+      let bounced = false;
+      if (proj.x < p.x - boundX && proj.vx < 0) {
+        proj.x = p.x - boundX;
+        proj.vx = -proj.vx;
+        bounced = true;
+      } else if (proj.x > p.x + boundX && proj.vx > 0) {
+        proj.x = p.x + boundX;
+        proj.vx = -proj.vx;
+        bounced = true;
+      }
+      if (proj.y < p.y - boundY && proj.vy < 0) {
+        proj.y = p.y - boundY;
+        proj.vy = -proj.vy;
+        bounced = true;
+      } else if (proj.y > p.y + boundY && proj.vy > 0) {
+        proj.y = p.y + boundY;
+        proj.vy = -proj.vy;
+        bounced = true;
+      }
+      if (bounced) {
+        proj.hitSet.clear();
+        proj.pierce = Math.max(proj.pierce, 25);
+        if (eng.particles.length < 140) {
+          spawnParticles(eng, proj.x, proj.y, proj.color, 5, 140);
+        }
+      }
+    }
+
     const outOfRange =
+      !proj.screenBounce &&
       p &&
       (Math.abs(proj.x - p.x) > maxRangeX || Math.abs(proj.y - p.y) > maxRangeY);
     if (proj.life <= 0 || outOfRange) {
@@ -125,9 +176,13 @@ export function updateProjectiles(
                 proj.weaponId === "frost" ||
                 proj.weaponId === "poison" ||
                 proj.weaponId === "plague_flask" ||
-                proj.weaponId === "thermo_orb"
+                proj.weaponId === "thermo_orb" ||
+                proj.weaponId === "chrono_eclipse"
               ) {
                 other.slowTimer = Math.max(other.slowTimer, 1.5);
+              }
+              if (proj.weaponId === "chrono_eclipse") {
+                other.poisonTimer = Math.max(other.poisonTimer, 3.0);
               }
               damageEnemy(
                 other,
@@ -154,6 +209,69 @@ export function updateProjectiles(
             proj.vy / len,
             80,
           );
+        }
+        // Blood Saw / Evolved Sawblade lifesteal pulse on hit
+        if (
+          p &&
+          (proj.weaponId === "blood_saw" || (proj.weaponId === "sawblade" && proj.evolved)) &&
+          !(eng.curses ?? []).includes("no_heal") &&
+          Math.random() < 0.16
+        ) {
+          p.healWithShield(1);
+        }
+        // Chain lightning on hit (Storm Javelin, Abyssal Storm)
+        if (proj.chainOnHit > 0 && eng.visualEffects.length < 36) {
+          const nearbyChain = enemyGrid.queryRadius(e.x, e.y, 175, aoeScratch);
+          let chained = 0;
+          let prevX = e.x;
+          let prevY = e.y;
+          for (let ci = 0; ci < nearbyChain.length && chained < proj.chainOnHit; ci++) {
+            const ce = nearbyChain[ci];
+            if (ce === e || ce.hp <= 0 || proj.hitSet.has(ce)) continue;
+            chained++;
+            eng.visualEffects.push({
+              kind: "chain",
+              x: prevX,
+              y: prevY,
+              x2: ce.x,
+              y2: ce.y,
+              evolved: proj.evolved,
+              life: 0.2,
+              maxLife: 0.2,
+            });
+            prevX = ce.x;
+            prevY = ce.y;
+            damageEnemy(ce, Math.round(proj.damage * 0.65), proj.weaponId, 0, 0, 50);
+          }
+        }
+        // Prism shatter split on impact (Prism Turret, Plague Flask splinters)
+        if (proj.splitOnHit && !proj.splitDone && eng.projectiles.length < 130) {
+          proj.splitDone = true;
+          const shardCount = proj.splitCount || 4;
+          const colors =
+            proj.weaponId === "plague_flask"
+              ? ["#84cc16", "#bef264", "#f43f5e", "#4ade80"]
+              : ["#38bdf8", "#e879f9", "#fde047", "#fb7185", "#4ade80", "#c084fc"];
+          for (let s = 0; s < shardCount; s++) {
+            const ang = (Math.PI * 2 * s) / shardCount + 0.35;
+            const shard = new Projectile({
+              x: e.x,
+              y: e.y,
+              vx: Math.cos(ang) * 430,
+              vy: Math.sin(ang) * 430,
+              radius: proj.weaponId === "plague_flask" ? 6 : 7,
+              damage: Math.round(proj.damage * 0.72),
+              pierce: Math.max(1, proj.pierce),
+              life: 0.75,
+              color: colors[s % colors.length],
+              weaponId: proj.weaponId,
+              angle: ang,
+              evolved: proj.evolved,
+            });
+            shard.hitSet.add(e);
+            shard.splitDone = true;
+            eng.projectiles.push(shard);
+          }
         }
         proj.pierce--;
         if (proj.pierce <= 0) {

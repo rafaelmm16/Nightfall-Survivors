@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Award, Check, Clock, Dices, Download, Gift, Sparkles, Upload } from 'lucide-react';
 import { ACHIEVEMENTS, AchievementCategory, AchievementTier, DailyChallengeDef } from '@/game/data';
 import {

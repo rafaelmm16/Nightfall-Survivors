@@ -53,16 +53,20 @@ export function spawnScatteredItems(
     const x = p.x + Math.cos(angle) * dist;
     const y = p.y + Math.sin(angle) * dist;
     const roll = Math.random();
-    if (roll < 0.35) {
+    if (roll < 0.32) {
       eng.pickups.push(new Pickup(x, y, "gold", 8));
-    } else if (roll < 0.58) {
+    } else if (roll < 0.54) {
       eng.pickups.push(new Pickup(x, y, "xp_green", 5));
-    } else if (roll < 0.78 && !(eng.curses || []).includes("no_heal")) {
+    } else if (roll < 0.72 && !(eng.curses || []).includes("no_heal")) {
       eng.pickups.push(new Pickup(x, y, "heal", 25));
-    } else if (roll < 0.92) {
+    } else if (roll < 0.86) {
       eng.pickups.push(new Pickup(x, y, "xp_purple", 10));
-    } else {
+    } else if (roll < 0.92) {
       eng.pickups.push(new Pickup(x, y, "magnet", 1));
+    } else if (roll < 0.96) {
+      eng.pickups.push(new Pickup(x, y, "shield_orb", 1));
+    } else {
+      eng.pickups.push(new Pickup(x, y, "overdrive_orb", 1));
     }
   }
 }

@@ -338,16 +338,17 @@ export interface GroundTelegraph {
 }
 
 export interface VisualEffect {
-  kind: 'whip' | 'claw' | 'lightning' | 'aura' | 'explosion' | 'chain';
+  kind: 'whip' | 'claw' | 'lightning' | 'aura' | 'explosion' | 'chain' | 'beam';
   x: number;
   y: number;
   x2?: number;
   y2?: number;
   dir?: number;
+  angle?: number;
   range?: number;
   radius?: number;
   evolved?: boolean;
-  style?: 'fire' | 'frost' | 'poison' | 'holy' | 'arcane' | 'blood' | 'star';
+  style?: 'fire' | 'frost' | 'poison' | 'holy' | 'arcane' | 'blood' | 'star' | 'prism';
   color?: string;
   life: number;
   maxLife: number;

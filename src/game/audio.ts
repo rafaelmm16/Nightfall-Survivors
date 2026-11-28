@@ -343,7 +343,6 @@ export const MUSIC_TRACKS: Record<MusicTrackId, TrackDef> = {
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
-  private compressor: DynamicsCompressorNode | null = null;
   private musicBus: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
@@ -395,7 +394,6 @@ export class SoundEngine {
       comp.attack.value = 0.004;
       comp.release.value = 0.16;
       comp.connect(this.ctx.destination);
-      this.compressor = comp;
 
       const mBus = this.ctx.createGain();
       const mFilter = this.ctx.createBiquadFilter();

@@ -721,7 +721,7 @@ export function updateEngine(
         new FloatingText(p.x, p.y - 36, "COLHEITA: +10 ouro", "#f43f5e", 15),
       );
     }
-    const ultGainMult = (eng.unlockedTalents ?? []).includes("arcane_2") ? 1.25 : 1;
+    const ultGainMult = ((eng.unlockedTalents ?? []).includes("arcane_2") ? 1.25 : 1) * p.ultGainMult;
     eng.ultCharge = Math.min(
       100,
       (eng.ultCharge ?? 0) + (enemy.isBoss ? 12 : enemy.isMiniBoss ? 4 : 0.65) * ultGainMult,
@@ -1021,17 +1021,20 @@ export function updateEngine(
       weaponId === "eclipse_nova" ||
       weaponId === "celestial_lance" ||
       weaponId === "ember_fan" ||
-      weaponId === "solar_eclipse";
-    const isFrostWeapon = weaponId === "frost" || weaponId === "thermo_orb";
+      weaponId === "solar_eclipse" ||
+      weaponId === "grimoire_beam" ||
+      weaponId === "apocalypse_beam";
+    const isFrostWeapon = weaponId === "frost" || weaponId === "thermo_orb" || weaponId === "chrono_eclipse";
     const isLightningWeapon =
       weaponId === "lightning" ||
       weaponId === "soul_chain" ||
       weaponId === "eclipse_nova" ||
       weaponId === "soul_vortex" ||
       weaponId === "storm_javelin" ||
-      weaponId === "abyssal_storm";
+      weaponId === "abyssal_storm" ||
+      weaponId === "apocalypse_beam";
     if (isFireWeapon) enemy.burnTimer = Math.max(enemy.burnTimer, 2.5);
-    if (weaponId === "poison" || weaponId === "plague_flask") {
+    if (weaponId === "poison" || weaponId === "plague_flask" || weaponId === "chrono_eclipse") {
       enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.0);
     }
 
@@ -1369,6 +1372,22 @@ export function updateEngine(
         spawnParticles(eng, p.x, p.y, "#f97316", 22, 220);
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 28, "🔥 FRENESI ARCANO (6s)!", "#fb923c", 17),
+        );
+      } else if (pk.kind === "overdrive_orb") {
+        gameAudio.playMagnet();
+        eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 45);
+        p.dashCooldown = 0;
+        spawnParticles(eng, p.x, p.y, "#a855f7", 24, 230);
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 28, "⚡ SOBRECARGA (+45% ULT)!", "#e879f9", 17),
+        );
+      } else if (pk.kind === "shield_orb") {
+        gameAudio.playParry(true);
+        const maxShield = Math.round(p.maxHp * 0.4);
+        p.shield = Math.max(p.shield, maxShield);
+        spawnParticles(eng, p.x, p.y, "#38bdf8", 22, 210);
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 28, `🛡️ ÉGIDE (+${maxShield} ESCUDO)!`, "#7dd3fc", 17),
         );
       } else if (pk.kind === "chest") {
         gameAudio.playChest();

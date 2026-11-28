@@ -35,7 +35,14 @@ export type WeaponId =
   | 'lunar_disc'
   | 'plague_flask'
   | 'solar_eclipse'
-  | 'abyssal_storm';
+  | 'abyssal_storm'
+  | 'grimoire_beam'
+  | 'sawblade'
+  | 'gravity_bell'
+  | 'prism_turret'
+  | 'apocalypse_beam'
+  | 'blood_saw'
+  | 'chrono_eclipse';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
 export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';
@@ -60,7 +67,10 @@ export type PassiveId =
   | 'crit_dmg'
   | 'projectile_speed'
   | 'greed_coin'
-  | 'duration';
+  | 'duration'
+  | 'echo_crystal'
+  | 'berserk_totem'
+  | 'soul_lantern';
 
 export type EnemyId =
   | 'bat'

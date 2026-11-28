@@ -4,6 +4,14 @@ import { isRoadCol, isRoadRow, tileHash } from '../worldBackground';
 
 type PointerKind = 'chest' | 'boss' | 'merchant' | 'goblin' | 'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive';
 
+function getShrineColor(kind: 'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive'): string {
+  if (kind === 'fury') return '#d96b2b';
+  if (kind === 'heal') return '#569c68';
+  if (kind === 'chaos') return '#9c78b8';
+  if (kind === 'magnet') return '#6e99ab';
+  return '#cfa34e';
+}
+
 function drawIndicatorSymbol(ctx: CanvasRenderingContext2D, kind: PointerKind, color: string): void {
   if (kind === 'chest') {
     const sp = getPickupSprite('chest');
@@ -136,17 +144,7 @@ export function drawOffscreenIndicators(
   }
 
   for (const sh of eng.shrines || []) {
-    const color =
-      sh.kind === 'fury'
-        ? '#d96b2b'
-        : sh.kind === 'heal'
-          ? '#569c68'
-          : sh.kind === 'chaos'
-            ? '#9c78b8'
-            : sh.kind === 'magnet'
-              ? '#6e99ab'
-              : '#cfa34e';
-    targets.push({ x: sh.x, y: sh.y, color, kind: sh.kind });
+    targets.push({ x: sh.x, y: sh.y, color: getShrineColor(sh.kind), kind: sh.kind });
   }
 
   if (eng.merchant) {
@@ -405,8 +403,21 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
     } else if (pk.kind === 'gold') {
       ctx.fillStyle = 'rgba(207, 163, 78, 0.72)';
       ctx.fillRect(mx - 1, my - 1, 2, 2);
-    } else if (pk.kind === 'nuke' || pk.kind === 'freeze_all' || pk.kind === 'frenzy_orb') {
-      ctx.fillStyle = pk.kind === 'nuke' ? '#fde047' : pk.kind === 'freeze_all' ? '#38bdf8' : '#fb923c';
+    } else if (
+      pk.kind === 'nuke' ||
+      pk.kind === 'freeze_all' ||
+      pk.kind === 'frenzy_orb' ||
+      pk.kind === 'overdrive_orb' ||
+      pk.kind === 'shield_orb'
+    ) {
+      ctx.fillStyle =
+        pk.kind === 'nuke'
+          ? '#fde047'
+          : pk.kind === 'freeze_all' || pk.kind === 'shield_orb'
+            ? '#38bdf8'
+            : pk.kind === 'overdrive_orb'
+              ? '#e879f9'
+              : '#fb923c';
       ctx.beginPath();
       ctx.arc(mx, my, 2.4, 0, Math.PI * 2);
       ctx.fill();
@@ -420,16 +431,7 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
     if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
     const mx = cx + dx * scale;
     const my = cy + dy * scale;
-    const col =
-      sh.kind === 'fury'
-        ? '#d96b2b'
-        : sh.kind === 'heal'
-          ? '#569c68'
-          : sh.kind === 'chaos'
-            ? '#9c78b8'
-            : sh.kind === 'magnet'
-              ? '#6e99ab'
-              : '#cfa34e';
+    const col = getShrineColor(sh.kind);
     ctx.save();
     ctx.translate(mx, my);
     ctx.rotate(Math.PI / 4);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Lock, Search } from 'lucide-react';
 import { PASSIVES, WEAPONS } from '@/game/data';
 import { MetaProgress } from '@/game/types';

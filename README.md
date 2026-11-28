@@ -8,7 +8,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react&logoColor=61dafb)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-39_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-41_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 [Modos de Jogo](#-modos-de-jogo--co-op) •
 [Arsenal & Fusões](#%EF%B8%8F-caçadores-arsenal--fusões-secretas) •
@@ -50,24 +50,27 @@
 
 - **12 Caçadores Únicos com Sprites 4-Quadros & Especiais Exclusivos (`Q` / `E`):** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões recrutáveis (**Aurelia**, **Selene**, **Moros**, **Kaelen**, **Seraphina**, **Valerius** e **Pyra**). Cada herói possui conjunto animado de 4 quadros (`idle`, `idle2`, `walk1`, `walk2`), capa dinâmica, arma inicial, atributos, passiva própria e um **Especial (Ultimate)** dedicado:
   - _Tempestade Carmesim_, _Chuva de Cometas_, _Bastião da Aurora_, _Mil Adagas_, _Cataclismo Vulcânico_, _Julgamento Solar_, _Zero Temporal_, _Ceifa do Eclipse_, _Prisão do Abismo_, _Espelho Infinito_, _Aurora Purificadora_ e _Erupção Solar_.
-- **37 Armas (30 Base + 7 Fusões Secretas) & 20 Passivos:** todas as armas contam com sprites 16×16 redesenhados, **22 sprites exclusivos de evoluções** e **6 sprites dedicados de projéteis**, evoluções supremas e **Maestria Evoluída** (armas evoluídas e fusões continuam subindo de nível além do máximo em todos os modos). Inclui o _Corvo Arcano_ autônomo com forma ascendida no Nv. 5.
+- **44 Armas (34 Base + 10 Fusões Secretas) & 23 Relíquias Passivas:** cada arma possui **identidade mecânica e visual própria** (feixes laser instantâneos em tela inteira, serras que ricocheteiam nas bordas da tela, sinos gravitacionais que puxam hordas, prismas que se estilhaçam em 4–6 feixes, lanças com cadeia elétrica, frascos em arco parabólico, ondas crescentes luminosas e vórtices gravitacionais), sprites 16×16 redesenhados, **26 sprites exclusivos de evoluções** e **6 sprites dedicados de projéteis**, além de **Maestria Evoluída** em todos os modos. Inclui o _Corvo Arcano_ autônomo (forma ascendida no Nv. 5) e os passivos _Cristal de Eco_, _Totem Berserker_ e _Lanterna de Almas_.
 - **Tela de Escolha de Dádiva (Level-Up) Reformulada:**
   - **Faixa de Arsenal e Vitalidade ao vivo** exibindo HP/Escudo e os 6 slots de Armas + 6 slots de Relíquias, com **destaque cruzado** ao passar o mouse/focar uma carta para identificar evoluções e ingredientes de fusão na hora.
   - **Deltas numéricos reais (`antes → depois`)** para dano, recarga, quantidade, perfuração e área, além de receitas visuais de Fusão Secreta, sinergias com ícones, **Reroll gratuito/com Ouro**, **Poção de Cura (`+35 HP`)**, **Banimento** (também acessível no mobile) e **Auto-Escolher (6/6)**.
 
-### 🔮 As 7 Fusões Secretas
+### 🔮 As 10 Fusões Secretas
 
 Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 slot no inventário**:
 
-| Fusão Secreta          | Ingredientes (Evoluídos)                   |
-| :--------------------- | :----------------------------------------- |
-| **Orbe Termo-Arcano**  | Fúria do Inferno + Zero Absoluto           |
-| **Ceifa Carmesim**     | Lâmina Sanguinária + Lua Sangrenta         |
-| **Eclipse Astral**     | Solstício Eterno + Trovão Celestial        |
-| **Vórtice de Almas**   | Corrente do Abismo + Dança das Mil Lâminas |
-| **Lança Supernova**    | Supernova Cósmica + Empalador Eterno       |
-| **Eclipse Solar**      | Excalibur Radiante + Tempestade Solar      |
-| **Tempestade Abissal** | Singularidade Abissal + Lança do Trovão    |
+| Fusão Secreta              | Ingredientes (Evoluídos)                       |
+| :------------------------- | :--------------------------------------------- |
+| **Orbe Termo-Arcano**      | Fúria do Inferno + Zero Absoluto               |
+| **Ceifa Carmesim**         | Lâmina Sanguinária + Lua Sangrenta             |
+| **Eclipse Astral**         | Solstício Eterno + Trovão Celestial            |
+| **Vórtice de Almas**       | Corrente do Abismo + Dança das Mil Lâminas     |
+| **Lança Supernova**        | Supernova Cósmica + Empalador Eterno           |
+| **Eclipse Solar**          | Excalibur Radiante + Tempestade Solar          |
+| **Tempestade Abissal**     | Singularidade Abissal + Lança do Trovão        |
+| **Aniquilação do Eclipse** | Olho da Perdição + Caleidoscópio Estelar       |
+| **Maelstrom do Carrasco**  | Moedor Sanguinário + Réquiem Abissal           |
+| **Relógio da Eternidade**  | Eclipse Perpétuo + Peste Carmesim              |
 
 ---
 
@@ -102,7 +105,7 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 - **🛒 Mercador Errante:** surge periodicamente no mapa oferecendo **Relíquias exclusivas da partida** (_Crítico Explosivo_, _Ímã Cósmico_), _Pacto de Sangue_, _Baú do Contrabandista_ e _Elixir Supremo_ (HP + Escudo completo).
 - **🔥❄️⚡ Reações Elementais & Execução Crítica:** combine Queimadura + Congelamento (**Choque Térmico**) ou Eletricidade + Veneno (**Sobrecarga**) — compatível também com Fusões Secretas — além de execução crítica instantânea em inimigos comuns com HP baixo.
 - **👑 Economia Viva de Ouro:** o **Poder de Midas** concede até `+30%` de Dano conforme o ouro acumulado na partida, e você pode gastá-lo em tempo real no Level-Up ou no Mercador Errante.
-- **Mundo Interativo:** altares rúnicos, objetos destrutíveis, eventos noturnos e círculos de telégrafo com alto contraste no mapa, missões em partida, drops raros, **HUD Mobile dedicado** (com controles ergonômicos de Dash e Especial) e **minimapa adaptativo por bioma**.
+- **Mundo Interativo:** altares rúnicos, objetos destrutíveis, eventos noturnos e círculos de telégrafo com alto contraste no mapa, missões em partida, power-ups raros de mapa (*Rosário Astral*, *Congelamento Total*, *Frenesi Arcano*, *Ímã Global*, **Orbe de Sobrecarga `+45% ULT`** e **Égide Cristalina `+40% Escudo`**), **HUD Mobile dedicado** e **minimapa adaptativo por bioma**.
 
 ### Santuário Principal, Constelação & Personalização
 
@@ -168,7 +171,7 @@ Acesse `http://localhost:3000` no navegador.
 ### Scripts disponíveis
 
 ```bash
-npm test            # Executa a suíte de 39 testes unitários (Vitest)
+npm test            # Executa a suíte de 41 testes unitários (Vitest)
 npm run typecheck   # Verificação de tipos TypeScript (tsc --noEmit)
 npm run build       # Gera o build estático de produção (pasta out/)
 ```
@@ -195,7 +198,7 @@ src/
 ├── components/
 │   ├── menu/
 │   │   ├── BestiaryTab.tsx         # Aba Bestiário com filtros e escalonamento por dificuldade
-│   │   ├── CodexTab.tsx            # Aba Grimório, busca, filtros & 7 Fusões Secretas
+│   │   ├── CodexTab.tsx            # Aba Grimório, busca, filtros & 10 Fusões Secretas
 │   │   ├── ConstellationTab.tsx    # Aba Constelação (6 constelações, 36 nós, 6 Maestrias & Inspetor)
 │   │   ├── DailyTab.tsx            # Aba Contratos Diários (troca + baú bônus), 24 Conquistas & Patente
 │   │   ├── MenuPopovers.tsx        # Histórico/Recorde, Guia, Configurações, Jukebox de Áudio & Save
@@ -217,19 +220,19 @@ src/
 │   └── zzfx.d.ts                   # Declaração de tipos para a biblioteca zzfx
 └── game/
     ├── __tests__/
-    │   └── game.test.ts            # Suíte com 39 testes unitários e de regressão (Vitest)
+    │   └── game.test.ts            # Suíte com 41 testes unitários e de regressão (Vitest)
     ├── catalog/
     │   ├── enemies.ts              # Definições dos 24 inimigos e chefes
-    │   ├── progression.ts          # 12 Caçadores, 20 passivos, 20 bênçãos, 5 cosméticos, 12 diárias e 24 conquistas
+    │   ├── progression.ts          # 12 Caçadores, 23 passivos, 20 bênçãos, 5 cosméticos, 12 diárias e 24 conquistas
     │   ├── types.ts                # Tipos do catálogo de dados
-    │   └── weapons.ts              # Definições e escalonamento das 37 armas
+    │   └── weapons.ts              # Definições e escalonamento das 44 armas
     ├── icons/
     │   ├── characterSprites.ts     # Sprites 16×16 em 4 quadros (idle/idle2/walk1/walk2) dos 12 caçadores
     │   ├── core.ts                 # Helpers de conversão SVG/Canvas e paleta base
     │   ├── enemySprites.ts         # Sprites 16×16 dos 24 inimigos e chefes
-    │   ├── itemSprites.ts          # Sprites 16×16 de passivos, bênçãos e pickups
+    │   ├── itemSprites.ts          # Sprites 16×16 de passivos, bênçãos e pickups/power-ups
     │   ├── propSprites.ts          # Sprites 16×16 dos objetos e estruturas dos 4 biomas
-    │   └── weaponSprites.ts        # Sprites 16×16 das 37 armas, 22 evoluções e 6 projéteis
+    │   └── weaponSprites.ts        # Sprites 16×16 das 44 armas, 26 evoluções e 6 projéteis
     ├── render/
     │   ├── renderEffects.ts        # Ataques especiais, garras, correntes, partículas e textos flutuantes
     │   ├── renderMinimap.ts        # Minimapa adaptativo por bioma (com P2 e drops) e setas off-screen
@@ -252,8 +255,8 @@ src/
     ├── storage.ts                  # Persistência tolerante com Zod + fallback/histórico em IndexedDB
     ├── types.ts                    # Tipos compartilhados, Forja de Expedição, cosméticos e helpers
     ├── ultimates.ts                # Lógica dos 12 Especiais exclusivos dos caçadores
-    ├── upgradePool.ts              # Pool de Level-Up, Maestria Evoluída, 7 Fusões Secretas e baús
-    ├── weapons.ts                  # Lógica de disparo e vozes sonoras das 37 armas
+    ├── upgradePool.ts              # Pool de Level-Up, Maestria Evoluída, 10 Fusões Secretas e baús
+    ├── weapons.ts                  # Lógica de disparo, físicas únicas e vozes sonoras das 44 armas
     └── worldBackground.ts          # Geração orgânica (simplex-noise), clima e cache de tiles
 ```
 

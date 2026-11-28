@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Music, Swords, Volume2 } from 'lucide-react';
 import { gameAudio } from '@/game/audio';
 import { DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
