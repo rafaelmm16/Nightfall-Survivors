@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '../types';
 import {
   ACHIEVEMENTS,
+  AURA_SKINS,
   CHARACTERS,
   CURSES,
+  DAMAGE_STYLES,
+  DASH_STYLES,
   DEFAULT_UNLOCKED_WEAPONS,
   getDailyChallengesForDate,
   getWeaponStats,
+  KILL_EFFECTS,
   PASSIVES,
   PERM_UPGRADES,
+  TRAIL_SKINS,
   WEAPONS,
 } from '../data';
 import { getDailySeedConfig } from '../dailySeed';
@@ -858,5 +864,57 @@ describe('Survivor Game Core Logic', () => {
       { kind: 'passive', id: 'boots', nextLevel: 3, isNew: false, name: 'Botas', icon: '🥾', desc: '' },
     ]);
     expect(idxNormal).toBe(1);
+  });
+
+  it('provides expanded customization catalogs and persists dash/kill cosmetics in save data', () => {
+    expect(AURA_SKINS.length).toBeGreaterThanOrEqual(10);
+    expect(TRAIL_SKINS.length).toBeGreaterThanOrEqual(9);
+    expect(DAMAGE_STYLES.length).toBeGreaterThanOrEqual(7);
+    expect(DASH_STYLES.length).toBeGreaterThanOrEqual(6);
+    expect(KILL_EFFECTS.length).toBeGreaterThanOrEqual(6);
+
+    expect(new Set(AURA_SKINS.map((a) => a.id)).size).toBe(AURA_SKINS.length);
+    expect(new Set(TRAIL_SKINS.map((t) => t.id)).size).toBe(TRAIL_SKINS.length);
+    expect(new Set(DAMAGE_STYLES.map((d) => d.id)).size).toBe(DAMAGE_STYLES.length);
+    expect(new Set(DASH_STYLES.map((d) => d.id)).size).toBe(DASH_STYLES.length);
+    expect(new Set(KILL_EFFECTS.map((k) => k.id)).size).toBe(KILL_EFFECTS.length);
+
+    const payload = JSON.stringify({
+      meta: {
+        totalGold: 1200,
+        unlockedAuras: ['default', 'eclipse'],
+        unlockedTrails: ['none', 'sakura_petals'],
+        unlockedDamageStyles: ['classic', 'eclipse_flame'],
+        unlockedDashStyles: ['classic', 'thunder_step'],
+        unlockedKillEffects: ['classic', 'soul_burst'],
+        settings: {
+          auraSkin: 'eclipse',
+          trailSkin: 'sakura_petals',
+          damageStyle: 'eclipse_flame',
+          dashStyle: 'thunder_step',
+          killEffect: 'soul_burst',
+        },
+      },
+    });
+    const imported = importSaveData(payload);
+    expect(imported).not.toBeNull();
+    expect(imported?.unlockedDashStyles).toContain('thunder_step');
+    expect(imported?.unlockedKillEffects).toContain('soul_burst');
+    expect(imported?.settings?.auraSkin).toBe('eclipse');
+    expect(imported?.settings?.trailSkin).toBe('sakura_petals');
+    expect(imported?.settings?.damageStyle).toBe('eclipse_flame');
+    expect(imported?.settings?.dashStyle).toBe('thunder_step');
+    expect(imported?.settings?.killEffect).toBe('soul_burst');
+
+    // Triggering dash with a custom dashStyle emits styled particles/effects cleanly
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.state = 'playing';
+    eng.player = new Player(CHARACTERS[0], {});
+    eng.settings = {
+      ...DEFAULT_SETTINGS,
+      dashStyle: 'thunder_step',
+    };
+    expect(triggerDash(eng, 1, 0)).toBe(true);
+    expect(eng.particles.length).toBeGreaterThan(0);
   });
 });

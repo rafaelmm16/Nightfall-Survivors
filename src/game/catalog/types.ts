@@ -272,11 +272,40 @@ export interface AchievementDef {
 }
 
 export interface AuraSkinDef {
-  id: 'default' | 'crimson' | 'gold' | 'spectral' | 'void' | 'emerald' | 'celestial';
+  id:
+    | 'default'
+    | 'crimson'
+    | 'gold'
+    | 'spectral'
+    | 'void'
+    | 'emerald'
+    | 'celestial'
+    | 'frost_crown'
+    | 'phantom_rose'
+    | 'eclipse';
   name: string;
   color: string;
+  secondaryColor?: string;
   cost: number;
   description?: string;
+}
+
+export interface DashStyleDef {
+  id: 'classic' | 'crimson_blink' | 'thunder_step' | 'shadow_clone' | 'solar_flare' | 'glacial_slide';
+  name: string;
+  color: string;
+  secondaryColor: string;
+  cost: number;
+  description: string;
+}
+
+export interface KillEffectDef {
+  id: 'classic' | 'soul_burst' | 'crimson_mist' | 'golden_shatter' | 'void_implosion' | 'solar_ash';
+  name: string;
+  color: string;
+  secondaryColor: string;
+  cost: number;
+  description: string;
 }
 
 export interface CurseDef {

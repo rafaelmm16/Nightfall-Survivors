@@ -730,31 +730,47 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 
 export const AURA_SKINS: AuraSkinDef[] = [
   { id: 'default', name: 'Padrão do Herói', color: '#a855f7', cost: 0, description: 'Visual clássico sem anel elemental extra.' },
-  { id: 'crimson', name: 'Aura Carmesim', color: '#f43f5e', cost: 150, description: 'Anel sanguíneo pulsante dos caçadores de vampiros.' },
-  { id: 'gold', name: 'Aura Solar', color: '#fbbf24', cost: 220, description: 'Resplendor dourado da Ordem da Aurora.' },
-  { id: 'spectral', name: 'Aura Espectral', color: '#22d3ee', cost: 220, description: 'Chama ectoplásmica azul-ciano das almas.' },
-  { id: 'emerald', name: 'Aura Esmeralda', color: '#10b981', cost: 260, description: 'Energia ancestral viva das profundezas.' },
-  { id: 'void', name: 'Aura do Vazio', color: '#c084fc', cost: 300, description: 'Vórtice púrpura dimensional do abismo.' },
-  { id: 'celestial', name: 'Aura Celestial', color: '#e0f2fe', cost: 380, description: 'Halo astral radiante com estrelas orbitais.' },
+  { id: 'crimson', name: 'Aura Carmesim', color: '#f43f5e', secondaryColor: '#fda4af', cost: 150, description: 'Anel sanguíneo pulsante dos caçadores de vampiros.' },
+  { id: 'gold', name: 'Aura Solar', color: '#fbbf24', secondaryColor: '#fef08a', cost: 220, description: 'Resplendor dourado da Ordem da Aurora.' },
+  { id: 'spectral', name: 'Aura Espectral', color: '#22d3ee', secondaryColor: '#bae6fd', cost: 220, description: 'Chama ectoplásmica azul-ciano das almas.' },
+  { id: 'emerald', name: 'Aura Esmeralda', color: '#10b981', secondaryColor: '#86efac', cost: 260, description: 'Energia ancestral viva das profundezas.' },
+  { id: 'void', name: 'Aura do Vazio', color: '#c084fc', secondaryColor: '#e879f9', cost: 300, description: 'Vórtice púrpura dimensional do abismo.' },
+  { id: 'frost_crown', name: 'Coroa Glacial', color: '#7dd3fc', secondaryColor: '#ffffff', cost: 340, description: 'Hexágono cristalino giratório com 6 vértices de gelo.' },
+  { id: 'phantom_rose', name: 'Rosa Espectral', color: '#f472b6', secondaryColor: '#e11d48', cost: 360, description: 'Pétalas rubi-magenta orbitando em dupla espiral.' },
+  { id: 'celestial', name: 'Aura Celestial', color: '#e0f2fe', secondaryColor: '#fde047', cost: 380, description: 'Halo astral radiante com estrelas de 4 pontas orbitais.' },
+  { id: 'eclipse', name: 'Eclipse Solar', color: '#f97316', secondaryColor: '#fde047', cost: 420, description: 'Anel de obsidiana envolvido por uma corona solar flamejante.' },
 ];
 
 export const TRAIL_SKINS: Array<{
-  id: 'none' | 'embers' | 'frost' | 'void_mist' | 'golden_sparks' | 'blood_steps';
+  id:
+    | 'none'
+    | 'embers'
+    | 'frost'
+    | 'void_mist'
+    | 'golden_sparks'
+    | 'blood_steps'
+    | 'lightning_arc'
+    | 'shadow_smoke'
+    | 'sakura_petals';
   name: string;
   color: string;
+  secondaryColor?: string;
   cost: number;
   description: string;
 }> = [
   { id: 'none', name: 'Sem Rastro', color: '#94a3b8', cost: 0, description: 'Passos discretos sem partículas extras.' },
-  { id: 'embers', name: 'Brasas Infernais', color: '#f97316', cost: 140, description: 'Fagulhas incandescentes a cada passo do caçador.' },
-  { id: 'frost', name: 'Geada Cristalina', color: '#38bdf8', cost: 160, description: 'Cristais de gelo cintilantes pelo caminho.' },
-  { id: 'void_mist', name: 'Névoa do Vazio', color: '#a855f7', cost: 200, description: 'Fumaça arcana púrpura que se dissipa no ar.' },
-  { id: 'golden_sparks', name: 'Poeira Dourada', color: '#fbbf24', cost: 240, description: 'Centelhas reais de ouro puro sob seus pés.' },
-  { id: 'blood_steps', name: 'Passos Carmesim', color: '#f43f5e', cost: 220, description: 'Rastro rubi sombrio dos senhores da noite.' },
+  { id: 'embers', name: 'Brasas Infernais', color: '#f97316', secondaryColor: '#fde047', cost: 140, description: 'Fagulhas incandescentes a cada passo do caçador.' },
+  { id: 'frost', name: 'Geada Cristalina', color: '#38bdf8', secondaryColor: '#e0f2fe', cost: 160, description: 'Cristais de gelo cintilantes pelo caminho.' },
+  { id: 'void_mist', name: 'Névoa do Vazio', color: '#a855f7', secondaryColor: '#e879f9', cost: 200, description: 'Fumaça arcana púrpura que se dissipa no ar.' },
+  { id: 'shadow_smoke', name: 'Fumaça Sombria', color: '#64748b', secondaryColor: '#a855f7', cost: 210, description: 'Fumaça noturna densa com centelhas espectrais.' },
+  { id: 'blood_steps', name: 'Passos Carmesim', color: '#f43f5e', secondaryColor: '#9f1239', cost: 220, description: 'Rastro rubi sombrio dos senhores da noite.' },
+  { id: 'golden_sparks', name: 'Poeira Dourada', color: '#fbbf24', secondaryColor: '#fef9c3', cost: 240, description: 'Centelhas reais de ouro puro sob seus pés.' },
+  { id: 'lightning_arc', name: 'Centelhas de Raio', color: '#38bdf8', secondaryColor: '#fde047', cost: 260, description: 'Faíscas elétricas azul-douradas estalando ao correr.' },
+  { id: 'sakura_petals', name: 'Pétalas Carmesim', color: '#fb7185', secondaryColor: '#fbcfe8', cost: 280, description: 'Pétalas rosadas e rubis flutuando atrás do herói.' },
 ];
 
 export const DAMAGE_STYLES: Array<{
-  id: 'classic' | 'neon' | 'gold_royal' | 'crimson_crit';
+  id: 'classic' | 'neon' | 'gold_royal' | 'crimson_crit' | 'frostbite' | 'emerald_venom' | 'eclipse_flame';
   name: string;
   normalColor: string;
   heavyColor: string;
@@ -764,8 +780,43 @@ export const DAMAGE_STYLES: Array<{
 }> = [
   { id: 'classic', name: 'Clássico da Noite', normalColor: '#ffffff', heavyColor: '#fbbf24', critColor: '#fde047', cost: 0, description: 'Números brancos com críticos dourados tradicionais.' },
   { id: 'neon', name: 'Neon Arcano', normalColor: '#67e8f9', heavyColor: '#c084fc', critColor: '#f0abfc', cost: 150, description: 'Brilho ciano elétrico e críticos magenta.' },
+  { id: 'frostbite', name: 'Geada Glacial', normalColor: '#e0f2fe', heavyColor: '#38bdf8', critColor: '#ffffff', cost: 160, description: 'Tons árticos cristalinos com críticos branco-gelo.' },
+  { id: 'emerald_venom', name: 'Veneno Alquímico', normalColor: '#dcfce7', heavyColor: '#4ade80', critColor: '#bef264', cost: 170, description: 'Tipografia alquímica esmeralda com críticos ácido-lima.' },
   { id: 'gold_royal', name: 'Ouro Real', normalColor: '#fef08a', heavyColor: '#f59e0b', critColor: '#ffffff', cost: 180, description: 'Tipografia dourada reluzente com críticos brancos.' },
   { id: 'crimson_crit', name: 'Fúria Sanguínea', normalColor: '#fda4af', heavyColor: '#fb7185', critColor: '#ef4444', cost: 180, description: 'Tons rubi agressivos com críticos escarlates.' },
+  { id: 'eclipse_flame', name: 'Chama do Eclipse', normalColor: '#fed7aa', heavyColor: '#f97316', critColor: '#fde047', cost: 220, description: 'Gradiente solar-vulcânico com críticos incandescentes.' },
+];
+
+export const DASH_STYLES: Array<{
+  id: 'classic' | 'crimson_blink' | 'thunder_step' | 'shadow_clone' | 'solar_flare' | 'glacial_slide';
+  name: string;
+  color: string;
+  secondaryColor: string;
+  cost: number;
+  description: string;
+}> = [
+  { id: 'classic', name: 'Brisa Espectral', color: '#38bdf8', secondaryColor: '#bae6fd', cost: 0, description: 'Rastro azul-celeste clássico durante o Dash.' },
+  { id: 'crimson_blink', name: 'Passo Vampírico', color: '#f43f5e', secondaryColor: '#9f1239', cost: 180, description: 'Esquiva em névoa carmesim com explosão rubi.' },
+  { id: 'glacial_slide', name: 'Deslize Glacial', color: '#7dd3fc', secondaryColor: '#ffffff', cost: 200, description: 'Impulso congelante com cristais brancos no rastro.' },
+  { id: 'shadow_clone', name: 'Sombra do Abismo', color: '#a855f7', secondaryColor: '#e879f9', cost: 220, description: 'Fenda púrpura dimensional com partículas arcanas.' },
+  { id: 'thunder_step', name: 'Salto do Trovão', color: '#fde047', secondaryColor: '#38bdf8', cost: 240, description: 'Invoca um estalo elétrico dourado ao acionar o Dash.' },
+  { id: 'solar_flare', name: 'Clarão Solar', color: '#f97316', secondaryColor: '#fef08a', cost: 240, description: 'Impulso flamejante com onda solar e brasas.' },
+];
+
+export const KILL_EFFECTS: Array<{
+  id: 'classic' | 'soul_burst' | 'crimson_mist' | 'golden_shatter' | 'void_implosion' | 'solar_ash';
+  name: string;
+  color: string;
+  secondaryColor: string;
+  cost: number;
+  description: string;
+}> = [
+  { id: 'classic', name: 'Impacto Clássico', color: '#94a3b8', secondaryColor: '#e2e8f0', cost: 0, description: 'Efeito padrão ao derrotar inimigos.' },
+  { id: 'soul_burst', name: 'Almas Ascendentes', color: '#38bdf8', secondaryColor: '#e0f2fe', cost: 200, description: 'Libera centelhas espectrais azuladas em cada abate.' },
+  { id: 'crimson_mist', name: 'Névoa Carmesim', color: '#e11d48', secondaryColor: '#fda4af', cost: 220, description: 'Estouro de névoa rubi intensa ao abater hordas.' },
+  { id: 'solar_ash', name: 'Cinzas Solares', color: '#f97316', secondaryColor: '#fde047', cost: 250, description: 'Brasas flamejantes sobem dos inimigos abatidos.' },
+  { id: 'golden_shatter', name: 'Estilhaço de Ouro', color: '#fbbf24', secondaryColor: '#fef9c3', cost: 260, description: 'Fragmentos dourados cintilam em cada vitória.' },
+  { id: 'void_implosion', name: 'Implosão do Vazio', color: '#c084fc', secondaryColor: '#e879f9', cost: 280, description: 'Fagulhas púrpuras dimensionais nos abates.' },
 ];
 
 export const CURSES: CurseDef[] = [

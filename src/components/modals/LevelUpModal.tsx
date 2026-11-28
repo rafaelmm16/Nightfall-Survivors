@@ -1,11 +1,153 @@
 'use client';
 
-import React from 'react';
-import { Ban, Dices, FlaskConical, Sparkles } from 'lucide-react';
-import { PASSIVES, PassiveId, WEAPONS, WeaponId } from '@/game/data';
+import React, { useMemo, useState } from 'react';
+import { Ban, ChevronRight, Dices, FlaskConical, Heart, Sparkles } from 'lucide-react';
+import { getWeaponStats, PASSIVES, PassiveId, WEAPONS, WeaponId, WeaponStats } from '@/game/data';
 import { HudSnapshot, UpgradeChoice } from '@/game/types';
 import { SECRET_FUSION_RECIPES } from '@/game/upgradePool';
 import { GameIcon } from '../GameIcon';
+
+interface StatPill {
+  label: string;
+  value: string;
+  highlight?: 'up' | 'gold' | 'neutral';
+}
+
+function fmtSec(v: number): string {
+  return `${Number(v.toFixed(2))}s`;
+}
+
+function computeWeaponStatPills(
+  weaponId: WeaponId,
+  choice: UpgradeChoice,
+  alreadyEvolved: boolean,
+): StatPill[] {
+  const pills: StatPill[] = [];
+  const nextEvolved = Boolean(choice.isEvolution || alreadyEvolved);
+  const nextStats: WeaponStats = getWeaponStats(weaponId, choice.nextLevel, nextEvolved);
+
+  // New weapon or Secret Fusion: show signature base stats
+  if (choice.isNew || choice.fusionConsume) {
+    pills.push({
+      label: 'Dano',
+      value: String(Math.round(nextStats.damage)),
+      highlight: choice.fusionConsume ? 'gold' : 'neutral',
+    });
+    if (nextStats.cooldown !== undefined) {
+      pills.push({ label: 'Recarga', value: fmtSec(nextStats.cooldown), highlight: 'neutral' });
+    } else if (nextStats.interval !== undefined) {
+      pills.push({ label: 'Pulso', value: fmtSec(nextStats.interval), highlight: 'neutral' });
+    }
+    if (nextStats.count !== undefined && nextStats.count > 1) {
+      pills.push({ label: 'Qtd', value: `×${nextStats.count}`, highlight: choice.fusionConsume ? 'gold' : 'up' });
+    } else if (nextStats.aoeRadius !== undefined) {
+      pills.push({ label: 'Área', value: `${Math.round(nextStats.aoeRadius)}px`, highlight: 'neutral' });
+    } else if (nextStats.pierce !== undefined && nextStats.pierce > 1) {
+      pills.push({
+        label: 'Perf.',
+        value: nextStats.pierce >= 99 ? '∞' : String(nextStats.pierce),
+        highlight: 'neutral',
+      });
+    } else if (nextStats.radius !== undefined) {
+      pills.push({ label: 'Raio', value: `${Math.round(nextStats.radius)}px`, highlight: 'neutral' });
+    }
+    return pills.slice(0, 3);
+  }
+
+  // Upgrade, Evolution, or Evolved Mastery: show concrete prev → next deltas
+  const prevLevel = choice.isEvolution ? choice.nextLevel : Math.max(1, choice.nextLevel - 1);
+  const prevEvolved = choice.isEvolution ? false : alreadyEvolved;
+  const prevStats: WeaponStats = getWeaponStats(weaponId, prevLevel, prevEvolved);
+
+  if (Math.round(nextStats.damage) !== Math.round(prevStats.damage)) {
+    pills.push({
+      label: 'Dano',
+      value: `${Math.round(prevStats.damage)} → ${Math.round(nextStats.damage)}`,
+      highlight: choice.isEvolution ? 'gold' : 'up',
+    });
+  }
+  if (
+    nextStats.count !== undefined &&
+    prevStats.count !== undefined &&
+    nextStats.count !== prevStats.count
+  ) {
+    pills.push({
+      label: 'Qtd',
+      value: `${prevStats.count} → ${nextStats.count}`,
+      highlight: choice.isEvolution ? 'gold' : 'up',
+    });
+  }
+  if (
+    nextStats.cooldown !== undefined &&
+    prevStats.cooldown !== undefined &&
+    Math.abs(nextStats.cooldown - prevStats.cooldown) >= 0.015
+  ) {
+    pills.push({
+      label: 'Recarga',
+      value: `${fmtSec(prevStats.cooldown)} → ${fmtSec(nextStats.cooldown)}`,
+      highlight: choice.isEvolution ? 'gold' : 'up',
+    });
+  } else if (
+    nextStats.interval !== undefined &&
+    prevStats.interval !== undefined &&
+    Math.abs(nextStats.interval - prevStats.interval) >= 0.015
+  ) {
+    pills.push({
+      label: 'Pulso',
+      value: `${fmtSec(prevStats.interval)} → ${fmtSec(nextStats.interval)}`,
+      highlight: choice.isEvolution ? 'gold' : 'up',
+    });
+  }
+  if (nextStats.bothSides && !prevStats.bothSides) {
+    pills.push({ label: 'Arco', value: 'Frente + Trás', highlight: 'gold' });
+  }
+  if (
+    nextStats.pierce !== undefined &&
+    prevStats.pierce !== undefined &&
+    nextStats.pierce !== prevStats.pierce
+  ) {
+    pills.push({
+      label: 'Perf.',
+      value: `${prevStats.pierce} → ${nextStats.pierce >= 99 ? '∞' : nextStats.pierce}`,
+      highlight: 'up',
+    });
+  }
+  if (
+    nextStats.aoeRadius !== undefined &&
+    prevStats.aoeRadius !== undefined &&
+    Math.round(nextStats.aoeRadius) !== Math.round(prevStats.aoeRadius)
+  ) {
+    pills.push({
+      label: 'Área',
+      value: `${Math.round(prevStats.aoeRadius)} → ${Math.round(nextStats.aoeRadius)}`,
+      highlight: 'up',
+    });
+  }
+  if (
+    nextStats.range !== undefined &&
+    prevStats.range !== undefined &&
+    Math.round(nextStats.range) !== Math.round(prevStats.range)
+  ) {
+    pills.push({
+      label: 'Alcance',
+      value: `${Math.round(prevStats.range)} → ${Math.round(nextStats.range)}`,
+      highlight: 'up',
+    });
+  }
+  if (
+    nextStats.radius !== undefined &&
+    prevStats.radius !== undefined &&
+    Math.round(nextStats.radius) !== Math.round(prevStats.radius)
+  ) {
+    pills.push({
+      label: 'Raio',
+      value: `${Math.round(prevStats.radius)} → ${Math.round(nextStats.radius)}`,
+      highlight: 'up',
+    });
+  }
+
+  return pills.slice(0, 3);
+}
 
 export function LevelUpModal({
   choices,
@@ -32,18 +174,64 @@ export function LevelUpModal({
   onBuyPotion?: () => void;
   onEnableAutoPick?: () => void;
 }) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
+
   const ownedWeapons = hud?.weapons ?? [];
   const ownedPassives = hud?.passives ?? [];
   const allSlotsFilled = ownedWeapons.length >= 6 && ownedPassives.length >= 6;
   const inRunGold = hud?.gold ?? 0;
   const canPaidReroll = rerollsLeft <= 0 && inRunGold >= paidRerollCost;
   const potionCost = 25;
+  const hpPct = hud && hud.maxHp > 0 ? Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100)) : 100;
+  const lowHp = hpPct <= 50;
   const canBuyPotion =
     Boolean(onBuyPotion) &&
     Boolean(hud) &&
     inRunGold >= potionCost &&
     (hud?.hp ?? 0) < (hud?.maxHp ?? 0) &&
     !(hud?.curses ?? []).includes('no_heal');
+
+  const hasFusionChoice = choices.some((c) => Boolean(c.fusionConsume));
+  const hasEvoChoice = choices.some((c) => Boolean(c.isEvolution && !c.fusionConsume));
+
+  // Cross-highlight arsenal slots related to the currently hovered or focused card
+  const activeIdx = hoveredIdx ?? focusedIdx;
+  const highlightedSlots = useMemo(() => {
+    const weaponIds = new Set<WeaponId>();
+    const fusionIds = new Set<WeaponId>();
+    const passiveIds = new Set<PassiveId>();
+    if (activeIdx === null || !choices[activeIdx]) {
+      return { weaponIds, fusionIds, passiveIds };
+    }
+    const c = choices[activeIdx];
+    if (c.kind === 'weapon') {
+      const wId = c.id as WeaponId;
+      weaponIds.add(wId);
+      if (c.fusionConsume) {
+        for (const ing of c.fusionConsume) fusionIds.add(ing);
+      } else {
+        const wDef = WEAPONS[wId];
+        if (wDef) {
+          passiveIds.add(wDef.evolution.passive);
+          const recipe = SECRET_FUSION_RECIPES.find((r) => r.ingredients.includes(wId));
+          if (recipe) {
+            const partner = recipe.ingredients[0] === wId ? recipe.ingredients[1] : recipe.ingredients[0];
+            fusionIds.add(partner);
+          }
+        }
+      }
+    } else {
+      const pId = c.id as PassiveId;
+      passiveIds.add(pId);
+      for (const w of Object.values(WEAPONS)) {
+        if (!w.fusionOnly && w.evolution.passive === pId) {
+          weaponIds.add(w.id);
+        }
+      }
+    }
+    return { weaponIds, fusionIds, passiveIds };
+  }, [activeIdx, choices]);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -54,31 +242,119 @@ export function LevelUpModal({
       } else if (k === 'h' && onBuyPotion && canBuyPotion) {
         e.preventDefault();
         onBuyPotion();
+      } else if (e.key === 'ArrowRight' && choices.length > 0) {
+        e.preventDefault();
+        setFocusedIdx((prev) => (prev === null ? 0 : (prev + 1) % choices.length));
+      } else if (e.key === 'ArrowLeft' && choices.length > 0) {
+        e.preventDefault();
+        setFocusedIdx((prev) => (prev === null ? choices.length - 1 : (prev - 1 + choices.length) % choices.length));
+      } else if (e.key === 'Enter' && focusedIdx !== null && choices[focusedIdx]) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag !== 'BUTTON') {
+          e.preventDefault();
+          onSelect(focusedIdx);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canBuyPotion, canPaidReroll, onBuyPotion, onReroll, rerollsLeft]);
+  }, [canBuyPotion, canPaidReroll, choices, focusedIdx, onBuyPotion, onReroll, onSelect, rerollsLeft]);
 
   return (
     <div className="overlay levelup-overlay">
-      <div className="panel levelup-panel">
+      <div className={`panel levelup-panel ${hasFusionChoice ? 'has-fusion' : hasEvoChoice ? 'has-evo' : ''}`}>
         <div className="levelup-header">
           <div className="levelup-badge-row">
+            <span className="levelup-ornament" aria-hidden="true" />
             <span className="levelup-tag">
               SUBIU DE NÍVEL
               {hud && (
                 <>
-                  <span>· NV {hud.level} ·</span>
+                  <span className="levelup-tag-sep">·</span>
+                  <span className="levelup-tag-lvl">NV {hud.level}</span>
+                  <span className="levelup-tag-sep">·</span>
                   <GameIcon kind="pickup" id="gold" size={12} />
                   <span>{inRunGold}</span>
                 </>
               )}
             </span>
+            <span className="levelup-ornament" aria-hidden="true" />
           </div>
           <h2>Escolha sua Dádiva</h2>
-          <p className="levelup-subtitle">Selecione uma melhoria para fortalecer o caçador</p>
+          <p className={`levelup-subtitle ${hasFusionChoice ? 'is-fusion' : hasEvoChoice ? 'is-evo' : ''}`}>
+            {hasFusionChoice
+              ? 'Uma Fusão Secreta Mítica foi despertada no seu arsenal!'
+              : hasEvoChoice
+                ? 'Uma Evolução Suprema está pronta para ser forjada!'
+                : 'Selecione uma bênção para fortalecer o caçador na noite'}
+          </p>
         </div>
+
+        {hud && (
+          <div className="levelup-loadout-strip" aria-label="Arsenal atual">
+            <div className={`levelup-vitals-box ${lowHp ? 'low-hp' : ''}`}>
+              <div className="levelup-vitals-top">
+                <span className="levelup-vitals-label">
+                  <Heart size={12} /> HP
+                </span>
+                <strong className="levelup-vitals-val">
+                  {Math.ceil(hud.hp)}/{Math.ceil(hud.maxHp)}
+                  {hud.shield && hud.shield > 0 ? <em className="levelup-shield-val"> +{Math.ceil(hud.shield)}</em> : null}
+                </strong>
+              </div>
+              <div className="levelup-hp-track">
+                <div className="levelup-hp-fill" style={{ width: `${hpPct}%` }} />
+              </div>
+            </div>
+
+            <div className="levelup-slots-group">
+              <span className="levelup-slots-label">Armas {ownedWeapons.length}/6</span>
+              <div className="levelup-slots-row">
+                {Array.from({ length: 6 }).map((_, slotIdx) => {
+                  const w = ownedWeapons[slotIdx];
+                  if (!w) {
+                    return <span key={`w-empty-${slotIdx}`} className="levelup-slot empty" />;
+                  }
+                  const isSynergy = highlightedSlots.weaponIds.has(w.id);
+                  const isFusion = highlightedSlots.fusionIds.has(w.id);
+                  return (
+                    <span
+                      key={w.id}
+                      className={`levelup-slot filled ${w.evolved ? 'evolved' : ''} ${isSynergy ? 'hl-gold' : ''} ${isFusion ? 'hl-fusion' : ''}`}
+                      title={`${w.evolved ? WEAPONS[w.id].evolution.name : WEAPONS[w.id].name} (Nv ${w.level})`}
+                    >
+                      <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={20} />
+                      <em className="levelup-slot-lvl">{w.evolved ? '★' : w.level}</em>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="levelup-slots-group">
+              <span className="levelup-slots-label">Relíquias {ownedPassives.length}/6</span>
+              <div className="levelup-slots-row">
+                {Array.from({ length: 6 }).map((_, slotIdx) => {
+                  const p = ownedPassives[slotIdx];
+                  if (!p) {
+                    return <span key={`p-empty-${slotIdx}`} className="levelup-slot empty" />;
+                  }
+                  const isSynergy = highlightedSlots.passiveIds.has(p.id);
+                  return (
+                    <span
+                      key={p.id}
+                      className={`levelup-slot filled passive ${isSynergy ? 'hl-gold' : ''}`}
+                      title={`${PASSIVES[p.id].name} (Nv ${p.level})`}
+                    >
+                      <GameIcon kind="passive" id={p.id} size={18} />
+                      <em className="levelup-slot-lvl">{p.level}</em>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="upgrade-grid">
           {choices.map((choice, idx) => {
@@ -88,38 +364,66 @@ export function LevelUpModal({
             const maxLevel = weaponDef ? weaponDef.maxLevel : passiveDef ? passiveDef.maxLevel : 8;
 
             const ownedWeapon = isWeapon ? ownedWeapons.find((ow) => ow.id === choice.id) : null;
+            const isFusion = Boolean(choice.fusionConsume);
             const isEvolvedMastery = Boolean(!choice.isEvolution && ownedWeapon?.evolved);
 
-            const badgeClass = choice.isEvolution || isEvolvedMastery
-              ? 'badge-evo'
-              : choice.isNew
-                ? 'badge-new'
-                : choice.kind === 'passive'
-                  ? 'badge-passive'
-                  : 'badge-lvl';
-
-            const badgeText = choice.isEvolution
-              ? choice.fusionConsume
-                ? 'FUSÃO SECRETA'
-                : 'EVOLUÇÃO'
-              : isEvolvedMastery
-                ? `★ +${choice.nextLevel - maxLevel}`
+            const badgeClass = isFusion
+              ? 'badge-fusion'
+              : choice.isEvolution || isEvolvedMastery
+                ? 'badge-evo'
                 : choice.isNew
-                  ? 'NOVO'
-                  : `NV ${choice.nextLevel - 1} → ${choice.nextLevel}`;
+                  ? 'badge-new'
+                  : choice.kind === 'passive'
+                    ? 'badge-passive'
+                    : 'badge-lvl';
 
+            const badgeText = isFusion
+              ? 'FUSÃO MÍTICA'
+              : choice.isEvolution
+                ? 'EVOLUÇÃO'
+                : isEvolvedMastery
+                  ? `MAESTRIA ★+${choice.nextLevel - maxLevel}`
+                  : choice.isNew
+                    ? 'NOVO · NV 1'
+                    : `NV ${choice.nextLevel - 1} → ${choice.nextLevel}`;
+
+            const statPills: StatPill[] =
+              isWeapon && weaponDef
+                ? computeWeaponStatPills(weaponDef.id, choice, Boolean(ownedWeapon?.evolved))
+                : [];
+
+            // Synergy & recipe UI blocks
             let synergyNode: React.ReactNode = null;
             let fusionNode: React.ReactNode = null;
 
-            if ((choice.isEvolution || isEvolvedMastery) && weaponDef) {
+            if (isFusion && choice.fusionConsume && weaponDef) {
+              synergyNode = (
+                <div className="upgrade-synergy fusion ready">
+                  <div className="upgrade-fusion-recipe">
+                    {choice.fusionConsume.map((ingId, i) => (
+                      <React.Fragment key={ingId}>
+                        <span className="upgrade-mini-icon">
+                          <GameIcon kind="weapon" id={ingId} evolved size={15} />
+                        </span>
+                        {i === 0 && <span className="upgrade-recipe-op">+</span>}
+                      </React.Fragment>
+                    ))}
+                    <span className="upgrade-recipe-op">→</span>
+                    <span className="upgrade-mini-icon result">
+                      <GameIcon kind="weapon" id={weaponDef.id} evolved size={16} />
+                    </span>
+                  </div>
+                  <span>Libera 1 slot de arma</span>
+                </div>
+              );
+            } else if ((choice.isEvolution || isEvolvedMastery) && weaponDef) {
               synergyNode = (
                 <div className="upgrade-synergy ready">
+                  <GameIcon kind="passive" id={weaponDef.evolution.passive} size={15} />
                   <span>
-                    {choice.fusionConsume
-                      ? 'Fusão Mítica (libera 1 slot de arma)'
-                      : isEvolvedMastery
-                        ? `Maestria Evoluída (${weaponDef.evolution.name})`
-                        : `Evolução de ${weaponDef.name}`}
+                    {isEvolvedMastery
+                      ? `Maestria Suprema · ${weaponDef.evolution.name}`
+                      : `Evolução de ${weaponDef.name}`}
                   </span>
                 </div>
               );
@@ -129,83 +433,134 @@ export function LevelUpModal({
               const hasReqPassive = ownedPassives.some((p) => p.id === reqPassiveId);
               synergyNode = (
                 <div className={`upgrade-synergy ${hasReqPassive ? 'ready' : ''}`}>
-                  <GameIcon kind="passive" id={reqPassiveId} size={14} />
-                  <span>
-                    Evo: <strong>{weaponDef.evolution.name}</strong> ({reqPassive.name}
-                    {hasReqPassive ? ' ✓' : ''})
+                  <span className="upgrade-mini-icon">
+                    <GameIcon kind="passive" id={reqPassiveId} size={15} />
+                  </span>
+                  <span className="upgrade-synergy-text">
+                    Evo: <strong>{weaponDef.evolution.name}</strong>
+                    <small>
+                      {reqPassive.name}
+                      {hasReqPassive ? ' ✓' : ''}
+                    </small>
                   </span>
                 </div>
               );
 
               const recipe = SECRET_FUSION_RECIPES.find((r) => r.ingredients.includes(weaponDef.id));
               if (recipe) {
-                const partnerId = recipe.ingredients[0] === weaponDef.id ? recipe.ingredients[1] : recipe.ingredients[0];
+                const partnerId =
+                  recipe.ingredients[0] === weaponDef.id ? recipe.ingredients[1] : recipe.ingredients[0];
                 const partnerDef = WEAPONS[partnerId];
                 const fusionDef = WEAPONS[recipe.id];
                 const ownedPartner = ownedWeapons.find((ow) => ow.id === partnerId);
                 fusionNode = (
                   <div className={`upgrade-synergy fusion ${ownedPartner ? 'ready' : ''}`}>
-                    <GameIcon kind="weapon" id={recipe.id} size={14} />
-                    <span>
-                      Fusão: <strong>{fusionDef.name}</strong> (+ {partnerDef.name}
-                      {ownedPartner ? (ownedPartner.evolved ? ' ★' : ' ✓') : ''})
+                    <span className="upgrade-mini-icon">
+                      <GameIcon kind="weapon" id={recipe.id} evolved size={15} />
+                    </span>
+                    <span className="upgrade-synergy-text">
+                      Fusão: <strong>{fusionDef.name}</strong>
+                      <small>
+                        + {partnerDef.name}
+                        {ownedPartner ? (ownedPartner.evolved ? ' ★' : ' ✓') : ''}
+                      </small>
                     </span>
                   </div>
                 );
               }
             } else if (!isWeapon && passiveDef) {
               const matchingWeapons = Object.values(WEAPONS).filter(
-                (w) => !w.fusionOnly && w.evolution.passive === passiveDef.id
+                (w) => !w.fusionOnly && w.evolution.passive === passiveDef.id,
               );
-              const ownedMatch = matchingWeapons.find((w) => ownedWeapons.some((ow) => ow.id === w.id));
+              const ownedMatches = matchingWeapons.filter((w) => ownedWeapons.some((ow) => ow.id === w.id));
               if (matchingWeapons.length > 0) {
+                const orderedMatches = [
+                  ...ownedMatches,
+                  ...matchingWeapons.filter((w) => !ownedMatches.some((om) => om.id === w.id)),
+                ].slice(0, 3);
                 synergyNode = (
-                  <div className={`upgrade-synergy ${ownedMatch ? 'ready' : ''}`}>
-                    <span>
-                      {ownedMatch ? 'Sinergia ativa: ' : 'Evolui: '}
-                      <strong>{matchingWeapons.map((w) => w.name).join(' / ')}</strong>
+                  <div className={`upgrade-synergy passive-syn ${ownedMatches.length > 0 ? 'ready' : ''}`}>
+                    <div className="upgrade-syn-icons">
+                      {orderedMatches.map((mw) => {
+                        const isOwned = ownedMatches.some((om) => om.id === mw.id);
+                        return (
+                          <span
+                            key={mw.id}
+                            className={`upgrade-mini-icon ${isOwned ? 'owned' : ''}`}
+                            title={mw.name}
+                          >
+                            <GameIcon kind="weapon" id={mw.id} size={15} />
+                          </span>
+                        );
+                      })}
+                    </div>
+                    <span className="upgrade-synergy-text">
+                      {ownedMatches.length > 0 ? 'Sinergia ativa!' : 'Evolui:'}
+                      <small>
+                        {ownedMatches.length > 0
+                          ? ownedMatches.map((w) => w.name).join(' · ')
+                          : matchingWeapons.slice(0, 2).map((w) => w.name).join(' · ')}
+                      </small>
                     </span>
                   </div>
                 );
               }
             }
 
-            const cardVariant =
-              choice.isEvolution || isEvolvedMastery
+            const cardVariant = isFusion
+              ? 'fusion'
+              : choice.isEvolution
                 ? 'evolution'
-                : choice.isNew
-                  ? 'is-new'
-                  : isWeapon
-                    ? 'kind-weapon'
-                    : 'kind-passive';
+                : isEvolvedMastery
+                  ? 'mastery'
+                  : choice.isNew
+                    ? 'is-new'
+                    : isWeapon
+                      ? 'kind-weapon'
+                      : 'kind-passive';
 
             const displayPips = Math.min(maxLevel, 8);
+            const isFocused = focusedIdx === idx;
 
             return (
               <button
                 key={`${choice.kind}-${choice.id}`}
                 type="button"
-                className={`upgrade-card ${cardVariant}`}
+                className={`upgrade-card ${cardVariant} ${isFocused ? 'is-focused' : ''}`}
+                style={{ '--card-idx': idx } as React.CSSProperties}
                 onClick={() => onSelect(idx)}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                onFocus={() => setFocusedIdx(idx)}
+                onBlur={() => setFocusedIdx((prev) => (prev === idx ? null : prev))}
               >
+                {(isFusion || choice.isEvolution) && <span className="upgrade-card-sheen" aria-hidden="true" />}
+
                 <div className="upgrade-card-top">
                   <div className="upgrade-icon-medallion">
+                    <span className="upgrade-medallion-halo" aria-hidden="true" />
                     <GameIcon
                       kind={choice.kind === 'passive' ? 'passive' : 'weapon'}
                       id={choice.id}
-                      evolved={Boolean(choice.isEvolution || isEvolvedMastery)}
-                      size={32}
+                      evolved={Boolean(choice.isEvolution || isEvolvedMastery || isFusion)}
+                      size={36}
                     />
                   </div>
                   <div className="upgrade-meta-col">
                     <span className="upgrade-kind-label">
-                      {choice.isEvolution
-                        ? 'Evolução'
-                        : isEvolvedMastery
-                          ? 'Maestria ★'
-                          : choice.kind === 'weapon'
-                            ? 'Arma'
-                            : 'Relíquia'}
+                      {isFusion
+                        ? 'Fusão Secreta'
+                        : choice.isEvolution
+                          ? 'Evolução Suprema'
+                          : isEvolvedMastery
+                            ? 'Maestria ★'
+                            : choice.isNew
+                              ? choice.kind === 'weapon'
+                                ? 'Nova Arma'
+                                : 'Nova Relíquia'
+                              : choice.kind === 'weapon'
+                                ? 'Arma'
+                                : 'Relíquia'}
                     </span>
                     <span className={`upgrade-badge ${badgeClass}`}>{badgeText}</span>
                   </div>
@@ -214,8 +569,10 @@ export function LevelUpModal({
                 <div className="upgrade-title-row">
                   <div className="upgrade-title">{choice.name}</div>
                   <div className="upgrade-pips" aria-label={`Nível ${choice.nextLevel} de ${maxLevel}`}>
-                    {choice.isEvolution ? (
-                      <span className="upgrade-evo-stars">NÍVEL MÁXIMO EVOLUÍDO</span>
+                    {isFusion ? (
+                      <span className="upgrade-evo-stars fusion">✦ RELÍQUIA DE FUSÃO SUPREMA ✦</span>
+                    ) : choice.isEvolution ? (
+                      <span className="upgrade-evo-stars">★ FORMA EVOLUÍDA DESBLOQUEADA ★</span>
                     ) : (
                       Array.from({ length: displayPips }).map((_, pipIdx) => {
                         const lvlNum = pipIdx + 1;
@@ -231,21 +588,37 @@ export function LevelUpModal({
                   </div>
                 </div>
 
+                {statPills.length > 0 && (
+                  <div className="upgrade-stats-row">
+                    {statPills.map((sp) => (
+                      <span key={sp.label} className={`upgrade-stat-pill ${sp.highlight ?? 'neutral'}`}>
+                        <em>{sp.label}</em>
+                        <strong>{sp.value}</strong>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 <div className="upgrade-desc-box">
                   <p className="upgrade-desc">{choice.desc}</p>
                 </div>
 
-                {synergyNode}
-                {fusionNode}
+                <div className="upgrade-synergies-stack">
+                  {synergyNode}
+                  {fusionNode}
+                </div>
 
                 <div className="upgrade-card-footer">
-                  <span className="upgrade-select-cta">Escolher</span>
+                  <span className="upgrade-select-cta">
+                    <span>{isFusion ? 'Forjar Fusão' : choice.isEvolution ? 'Evoluir' : 'Escolher'}</span>
+                    <ChevronRight size={13} />
+                  </span>
                   <div className="upgrade-footer-right">
                     {banishesLeft > 0 && onBanish && (
                       <span
                         role="button"
                         tabIndex={0}
-                        title="Banir este item desta partida"
+                        title={`Banir este item desta partida (${banishesLeft} restantes)`}
                         className="upgrade-banish-btn"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -259,7 +632,7 @@ export function LevelUpModal({
                           }
                         }}
                       >
-                        <Ban size={11} /> Banir
+                        <Ban size={11} /> Banir ({banishesLeft})
                       </span>
                     )}
                     <span className="upgrade-key-hint">[{idx + 1}]</span>
@@ -271,57 +644,59 @@ export function LevelUpModal({
         </div>
 
         <div className="levelup-footer-bar">
-          {onReroll && (
-            <button
-              type="button"
-              className={`btn-secondary levelup-action-btn ${rerollsLeft <= 0 && canPaidReroll ? 'gold-ready' : ''}`}
-              disabled={rerollsLeft <= 0 && !canPaidReroll}
-              onClick={onReroll}
-              title={
-                rerollsLeft > 0
-                  ? 'Rerollar cartas gratuitamente'
-                  : `Gastar ${paidRerollCost} de ouro da partida para rerollar`
-              }
-            >
-              <Dices size={14} />
-              {rerollsLeft > 0 ? (
-                <span>Rerollar ({rerollsLeft})</span>
-              ) : (
-                <>
-                  <span>Rerollar ·</span>
-                  <GameIcon kind="pickup" id="gold" size={12} />
-                  <span>{paidRerollCost}</span>
-                </>
-              )}
-            </button>
-          )}
-          {onBuyPotion && (
-            <button
-              type="button"
-              className={`btn-secondary levelup-action-btn ${canBuyPotion ? 'heal-ready' : ''}`}
-              disabled={!canBuyPotion}
-              onClick={onBuyPotion}
-              title="Comprar Poção de Cura (+35 HP) usando ouro da partida"
-            >
-              <FlaskConical size={14} />
-              <span>+35 HP ·</span>
-              <GameIcon kind="pickup" id="gold" size={12} />
-              <span>{potionCost}</span>
-            </button>
-          )}
-          {allSlotsFilled && onEnableAutoPick && !autoPickFullSlots && (
-            <button
-              type="button"
-              className="btn-secondary levelup-action-btn gold-ready"
-              onClick={onEnableAutoPick}
-              title="Ativar seleção automática nos próximos Level-Ups enquanto os 6/6 slots estiverem cheios (desative na Pausa ou Configurações)"
-            >
-              <Sparkles size={14} />
-              <span>Auto-Escolher (6/6)</span>
-            </button>
-          )}
+          <div className="levelup-actions-row">
+            {onReroll && (
+              <button
+                type="button"
+                className={`btn-secondary levelup-action-btn ${rerollsLeft <= 0 && canPaidReroll ? 'gold-ready' : ''}`}
+                disabled={rerollsLeft <= 0 && !canPaidReroll}
+                onClick={onReroll}
+                title={
+                  rerollsLeft > 0
+                    ? 'Rerollar cartas gratuitamente'
+                    : `Gastar ${paidRerollCost} de ouro da partida para rerollar`
+                }
+              >
+                <Dices size={14} />
+                {rerollsLeft > 0 ? (
+                  <span>Rerollar ({rerollsLeft})</span>
+                ) : (
+                  <>
+                    <span>Rerollar ·</span>
+                    <GameIcon kind="pickup" id="gold" size={12} />
+                    <span>{paidRerollCost}</span>
+                  </>
+                )}
+              </button>
+            )}
+            {onBuyPotion && (
+              <button
+                type="button"
+                className={`btn-secondary levelup-action-btn ${canBuyPotion ? (lowHp ? 'heal-urgent' : 'heal-ready') : ''}`}
+                disabled={!canBuyPotion}
+                onClick={onBuyPotion}
+                title="Comprar Poção de Cura (+35 HP) usando ouro da partida"
+              >
+                <FlaskConical size={14} />
+                <span>+35 HP ·</span>
+                <GameIcon kind="pickup" id="gold" size={12} />
+                <span>{potionCost}</span>
+              </button>
+            )}
+            {allSlotsFilled && onEnableAutoPick && !autoPickFullSlots && (
+              <button
+                type="button"
+                className="btn-secondary levelup-action-btn gold-ready"
+                onClick={onEnableAutoPick}
+                title="Ativar seleção automática nos próximos Level-Ups enquanto os 6/6 slots estiverem cheios (desative na Pausa ou Configurações)"
+              >
+                <Sparkles size={14} />
+                <span>Auto-Escolher (6/6)</span>
+              </button>
+            )}
+          </div>
           <p className="hint-text">
-            Clique em uma carta ou pressione <kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd> · <kbd>R</kbd> Rerollar · <kbd>H</kbd> Poção
+            <kbd>1</kbd>–<kbd>3</kbd> ou <kbd>←</kbd>/<kbd>→</kbd> + <kbd>Enter</kbd> Escolher · <kbd>R</kbd> Rerollar · <kbd>H</kbd> Poção
           </p>
         </div>
       </div>

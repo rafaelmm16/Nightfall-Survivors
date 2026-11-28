@@ -69,6 +69,9 @@ export default function SurvivorGame() {
     buyAuraSkin,
     buyTrailSkin,
     buyDamageStyle,
+    buyDashStyle,
+    buyKillEffect,
+    resetCustomization,
     buyExpeditionBuff,
     refundExpeditionBuff,
     consumeExpeditionBuffs,
@@ -795,6 +798,9 @@ export default function SurvivorGame() {
           onBuyAuraSkin={buyAuraSkin}
           onBuyTrailSkin={buyTrailSkin}
           onBuyDamageStyle={buyDamageStyle}
+          onBuyDashStyle={buyDashStyle}
+          onBuyKillEffect={buyKillEffect}
+          onResetCustomization={resetCustomization}
           onBuyExpeditionBuff={buyExpeditionBuff}
           onRefundExpeditionBuff={refundExpeditionBuff}
           onBuyTalent={buyTalent}

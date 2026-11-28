@@ -4,8 +4,10 @@ import {
   ArcanaId,
   CurseId,
   DAMAGE_STYLES,
+  DASH_STYLES,
   DifficultyId,
   ENEMY_TYPES,
+  KILL_EFFECTS,
   MapId,
   TRAIL_SKINS,
   WeaponId,
@@ -129,7 +131,39 @@ export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boo
   p.dashCooldown = p.dashCooldownDuration;
   p.parryWindowTimer = 0.35;
   p.invulnTimer = Math.max(p.invulnTimer, 0.26 * p.dashPowerMult);
-  spawnParticles(eng, p.x, p.y, "#38bdf8", 12, 180);
+  const dashStyleId = eng.settings?.dashStyle ?? "classic";
+  const dashStyle = DASH_STYLES.find((d) => d.id === dashStyleId) || DASH_STYLES[0];
+  spawnParticles(eng, p.x, p.y, dashStyle.color, 10, 185);
+  spawnParticles(eng, p.x, p.y, dashStyle.secondaryColor, 5, 140);
+  if (dashStyleId === "thunder_step") {
+    eng.visualEffects.push({
+      kind: "lightning",
+      x: p.x,
+      y: p.y,
+      radius: 60,
+      evolved: true,
+      life: 0.22,
+      maxLife: 0.22,
+    });
+  } else if (dashStyleId !== "classic") {
+    const styleMap =
+      dashStyleId === "crimson_blink"
+        ? "blood"
+        : dashStyleId === "glacial_slide"
+          ? "frost"
+          : dashStyleId === "shadow_clone"
+            ? "arcane"
+            : "fire";
+    eng.visualEffects.push({
+      kind: "explosion",
+      x: p.x,
+      y: p.y,
+      radius: 56,
+      style: styleMap,
+      life: 0.2,
+      maxLife: 0.2,
+    });
+  }
   const dashDmg = Math.round(22 * p.damageMult);
   for (const e of eng.enemies) {
     if (e.hp <= 0) continue;
@@ -380,7 +414,8 @@ export function updateEngine(
     p.y += p.dashDirY * p.speed * hyperSpd * 2.85 * p.dashPowerMult * dt;
     p.walkAnim += dt * 2.2;
     if (eng.particles.length < 130) {
-      spawnParticles(eng, p.x, p.y, "#7dd3fc", 1, 50);
+      const dashStyle = DASH_STYLES.find((d) => d.id === (eng.settings?.dashStyle ?? "classic")) || DASH_STYLES[0];
+      spawnParticles(eng, p.x, p.y, Math.random() < 0.65 ? dashStyle.color : dashStyle.secondaryColor, 1, 55);
     }
   } else if (mag > 0.01) {
     const hyperSpd = eng.mode === "hyper" ? 1.35 : 1;
@@ -404,10 +439,14 @@ export function updateEngine(
       }
     }
     const trailId = eng.settings?.trailSkin;
-    if (trailId && trailId !== "none" && eng.particles.length < 180 && Math.random() < dt * 18) {
+    if (trailId && trailId !== "none" && eng.particles.length < 180 && Math.random() < dt * 20) {
       const trailDef = TRAIL_SKINS.find((t) => t.id === trailId);
       if (trailDef) {
-        spawnParticles(eng, p.x, p.y + 12, trailDef.color, 1, 35);
+        const col =
+          trailDef.secondaryColor && Math.random() < 0.42
+            ? trailDef.secondaryColor
+            : trailDef.color;
+        spawnParticles(eng, p.x, p.y + 12, col, 1, 38);
       }
     }
   } else {
@@ -521,6 +560,19 @@ export function updateEngine(
     if (enemy.dead) return;
     enemy.dead = true;
     p.kills++;
+
+    const killEffectId = eng.settings?.killEffect ?? "classic";
+    if (
+      killEffectId !== "classic" &&
+      !eng.settings?.reducedParticles &&
+      eng.particles.length < 155
+    ) {
+      const killFx = KILL_EFFECTS.find((k) => k.id === killEffectId);
+      if (killFx) {
+        spawnParticles(eng, enemy.x, enemy.y, killFx.color, enemy.isBoss ? 14 : 4, 155);
+        spawnParticles(eng, enemy.x, enemy.y, killFx.secondaryColor, enemy.isBoss ? 8 : 2, 110);
+      }
+    }
 
     // ❄️ Elemental Shatter on slowed enemy death
     const talents = eng.unlockedTalents ?? [];

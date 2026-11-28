@@ -8,8 +8,10 @@ import {
 import {
   AuraSkinId,
   DamageStyleId,
+  DashStyleId,
   ExpeditionBuffId,
   HighScore,
+  KillEffectId,
   MetaProgress,
   RunHistoryEntry,
   TalentId,
@@ -46,6 +48,8 @@ const MetaProgressSchema = z.object({
   unlockedAuras: z.array(z.string()).optional().catch(undefined),
   unlockedTrails: z.array(z.string()).optional().catch(undefined),
   unlockedDamageStyles: z.array(z.string()).optional().catch(undefined),
+  unlockedDashStyles: z.array(z.string()).optional().catch(undefined),
+  unlockedKillEffects: z.array(z.string()).optional().catch(undefined),
   unlockedTalents: z.array(z.string()).optional().catch(undefined),
   expeditionBuffs: z.array(z.string()).optional().catch(undefined),
   settings: z
@@ -59,6 +63,8 @@ const MetaProgressSchema = z.object({
       auraSkin: z.string().optional().catch(undefined),
       trailSkin: z.string().optional().catch(undefined),
       damageStyle: z.string().optional().catch(undefined),
+      dashStyle: z.string().optional().catch(undefined),
+      killEffect: z.string().optional().catch(undefined),
     })
     .optional()
     .catch(undefined),
@@ -185,6 +191,8 @@ function parseMetaObject(rawObj: unknown): MetaProgress | null {
     unlockedDamageStyles: parsed.unlockedDamageStyles as
       | DamageStyleId[]
       | undefined,
+    unlockedDashStyles: parsed.unlockedDashStyles as DashStyleId[] | undefined,
+    unlockedKillEffects: parsed.unlockedKillEffects as KillEffectId[] | undefined,
     unlockedTalents: parsed.unlockedTalents as TalentId[] | undefined,
     expeditionBuffs: parsed.expeditionBuffs as ExpeditionBuffId[] | undefined,
     settings: parsed.settings as MetaProgress["settings"],
@@ -379,6 +387,12 @@ export function importSaveData(raw: string): MetaProgress | null {
       unlockedTrails: parsed.meta.unlockedTrails as TrailSkinId[] | undefined,
       unlockedDamageStyles: parsed.meta.unlockedDamageStyles as
         | DamageStyleId[]
+        | undefined,
+      unlockedDashStyles: parsed.meta.unlockedDashStyles as
+        | DashStyleId[]
+        | undefined,
+      unlockedKillEffects: parsed.meta.unlockedKillEffects as
+        | KillEffectId[]
         | undefined,
       unlockedTalents: parsed.meta.unlockedTalents as TalentId[] | undefined,
       expeditionBuffs: parsed.meta.expeditionBuffs as

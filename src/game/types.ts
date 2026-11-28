@@ -3,9 +3,49 @@ import { AchievementDef, ArcanaId, CurseId, DifficultyId, MapId, PassiveId, Perm
 
 export type GameState = 'menu' | 'playing' | 'levelup' | 'chest' | 'merchant' | 'paused' | 'gameover';
 export type GameMode = 'timed' | 'infinite' | 'boss_rush' | 'hyper' | 'daily_seed';
-export type AuraSkinId = 'default' | 'crimson' | 'gold' | 'spectral' | 'void' | 'emerald' | 'celestial';
-export type TrailSkinId = 'none' | 'embers' | 'frost' | 'void_mist' | 'golden_sparks' | 'blood_steps';
-export type DamageStyleId = 'classic' | 'neon' | 'gold_royal' | 'crimson_crit';
+export type AuraSkinId =
+  | 'default'
+  | 'crimson'
+  | 'gold'
+  | 'spectral'
+  | 'void'
+  | 'emerald'
+  | 'celestial'
+  | 'frost_crown'
+  | 'phantom_rose'
+  | 'eclipse';
+export type TrailSkinId =
+  | 'none'
+  | 'embers'
+  | 'frost'
+  | 'void_mist'
+  | 'golden_sparks'
+  | 'blood_steps'
+  | 'lightning_arc'
+  | 'shadow_smoke'
+  | 'sakura_petals';
+export type DamageStyleId =
+  | 'classic'
+  | 'neon'
+  | 'gold_royal'
+  | 'crimson_crit'
+  | 'frostbite'
+  | 'emerald_venom'
+  | 'eclipse_flame';
+export type DashStyleId =
+  | 'classic'
+  | 'crimson_blink'
+  | 'thunder_step'
+  | 'shadow_clone'
+  | 'solar_flare'
+  | 'glacial_slide';
+export type KillEffectId =
+  | 'classic'
+  | 'soul_burst'
+  | 'crimson_mist'
+  | 'golden_shatter'
+  | 'void_implosion'
+  | 'solar_ash';
 export type ExpeditionBuffId =
   | 'fury_elixir'
   | 'arcane_seed'
@@ -93,6 +133,8 @@ export interface GameSettings {
   auraSkin: AuraSkinId;
   trailSkin?: TrailSkinId;
   damageStyle?: DamageStyleId;
+  dashStyle?: DashStyleId;
+  killEffect?: KillEffectId;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -105,6 +147,8 @@ export const DEFAULT_SETTINGS: GameSettings = {
   auraSkin: 'default',
   trailSkin: 'none',
   damageStyle: 'classic',
+  dashStyle: 'classic',
+  killEffect: 'classic',
 };
 
 export const TIMED_MODE_DURATION = 600; // 10 minutos em segundos
@@ -403,6 +447,8 @@ export interface MetaProgress {
   unlockedAuras?: AuraSkinId[];
   unlockedTrails?: TrailSkinId[];
   unlockedDamageStyles?: DamageStyleId[];
+  unlockedDashStyles?: DashStyleId[];
+  unlockedKillEffects?: KillEffectId[];
   unlockedTalents?: TalentId[];
   expeditionBuffs?: ExpeditionBuffId[];
   settings?: Partial<GameSettings>;

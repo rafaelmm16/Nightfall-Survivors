@@ -9,7 +9,9 @@ import {
   CHARACTERS,
   DAILY_CHALLENGES_POOL,
   DAMAGE_STYLES,
+  DASH_STYLES,
   getDailyChallengesForDate,
+  KILL_EFFECTS,
   PERM_UPGRADES,
   PermUpgradeId,
   TRAIL_SKINS,
@@ -36,6 +38,7 @@ import {
   AuraSkinId,
   DAILY_BONUS_GOLD,
   DamageStyleId,
+  DashStyleId,
   DEFAULT_SETTINGS,
   EXPEDITION_BUFFS,
   ExpeditionBuffId,
@@ -43,6 +46,7 @@ import {
   getAchievementValue,
   getUpgradeCost,
   HighScore,
+  KillEffectId,
   MetaProgress,
   RunHistoryEntry,
   TalentId,
@@ -629,9 +633,73 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         settings: mergedSettings,
       });
       gameAudio.playChest();
+      toast.success(`Estilo de dano "${style.name}" equipado!`);
     },
     [commitMeta, updateSettings]
   );
+
+  const buyDashStyle = useCallback(
+    (id: DashStyleId) => {
+      gameAudio.init();
+      const style = DASH_STYLES.find((d) => d.id === id);
+      if (!style) return;
+      const current = metaRef.current;
+      const unlocked = current.unlockedDashStyles ?? ['classic'];
+      if (unlocked.includes(id)) {
+        updateSettings({ dashStyle: id });
+        return;
+      }
+      if (current.totalGold < style.cost) return;
+      const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...current.settings, dashStyle: id };
+      commitMeta({
+        ...current,
+        totalGold: current.totalGold - style.cost,
+        unlockedDashStyles: [...unlocked, id],
+        settings: mergedSettings,
+      });
+      gameAudio.playChest();
+      toast.success(`Efeito de Dash "${style.name}" equipado!`);
+    },
+    [commitMeta, updateSettings]
+  );
+
+  const buyKillEffect = useCallback(
+    (id: KillEffectId) => {
+      gameAudio.init();
+      const fx = KILL_EFFECTS.find((k) => k.id === id);
+      if (!fx) return;
+      const current = metaRef.current;
+      const unlocked = current.unlockedKillEffects ?? ['classic'];
+      if (unlocked.includes(id)) {
+        updateSettings({ killEffect: id });
+        return;
+      }
+      if (current.totalGold < fx.cost) return;
+      const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...current.settings, killEffect: id };
+      commitMeta({
+        ...current,
+        totalGold: current.totalGold - fx.cost,
+        unlockedKillEffects: [...unlocked, id],
+        settings: mergedSettings,
+      });
+      gameAudio.playChest();
+      toast.success(`Efeito de abate "${fx.name}" equipado!`);
+    },
+    [commitMeta, updateSettings]
+  );
+
+  const resetCustomization = useCallback(() => {
+    gameAudio.init();
+    updateSettings({
+      auraSkin: 'default',
+      trailSkin: 'none',
+      damageStyle: 'classic',
+      dashStyle: 'classic',
+      killEffect: 'classic',
+    });
+    gameAudio.playGem();
+    toast.success('Visual restaurado para o estilo clássico.');
+  }, [updateSettings]);
 
   const recordRunEnd = useCallback(
     (entry: RunHistoryEntry, extra?: { maxCombo?: number; hasCurse?: boolean }) => {
@@ -867,6 +935,9 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     buyAuraSkin,
     buyTrailSkin,
     buyDamageStyle,
+    buyDashStyle,
+    buyKillEffect,
+    resetCustomization,
     buyExpeditionBuff,
     refundExpeditionBuff,
     consumeExpeditionBuffs,

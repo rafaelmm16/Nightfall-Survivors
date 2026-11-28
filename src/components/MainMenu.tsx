@@ -53,6 +53,7 @@ import { getTodayKey } from '@/game/storage';
 import {
   AuraSkinId,
   DamageStyleId,
+  DashStyleId,
   DEFAULT_SETTINGS,
   EXPEDITION_BUFFS,
   ExpeditionBuffId,
@@ -62,6 +63,7 @@ import {
   getAchievementValue,
   getUpgradeCost,
   HighScore,
+  KillEffectId,
   MetaProgress,
   RunHistoryEntry,
   TalentId,
@@ -108,6 +110,9 @@ interface MainMenuProps {
   onBuyAuraSkin?: (id: AuraSkinId) => void;
   onBuyTrailSkin?: (id: TrailSkinId) => void;
   onBuyDamageStyle?: (id: DamageStyleId) => void;
+  onBuyDashStyle?: (id: DashStyleId) => void;
+  onBuyKillEffect?: (id: KillEffectId) => void;
+  onResetCustomization?: () => void;
   onBuyExpeditionBuff?: (id: ExpeditionBuffId) => void;
   onRefundExpeditionBuff?: (id: ExpeditionBuffId) => void;
   onBuyTalent?: (id: TalentId) => void;
@@ -199,6 +204,9 @@ export function MainMenu({
   onBuyAuraSkin,
   onBuyTrailSkin,
   onBuyDamageStyle,
+  onBuyDashStyle,
+  onBuyKillEffect,
+  onResetCustomization,
   onBuyExpeditionBuff,
   onRefundExpeditionBuff,
   onBuyTalent,
@@ -1372,6 +1380,7 @@ export function MainMenu({
             <ShopTab
               key={shopInitialSection}
               meta={meta}
+              selectedCharId={selectedChar.id}
               initialSection={shopInitialSection}
               onBuyUpgrade={onBuyUpgrade}
               onRefundAll={onRefundAll}
@@ -1380,6 +1389,9 @@ export function MainMenu({
               onBuyAuraSkin={onBuyAuraSkin}
               onBuyTrailSkin={onBuyTrailSkin}
               onBuyDamageStyle={onBuyDamageStyle}
+              onBuyDashStyle={onBuyDashStyle}
+              onBuyKillEffect={onBuyKillEffect}
+              onResetCustomization={onResetCustomization}
               onBuyExpeditionBuff={onBuyExpeditionBuff}
               onRefundExpeditionBuff={onRefundExpeditionBuff}
             />
