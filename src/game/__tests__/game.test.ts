@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MUSIC_TRACKS, SoundEngine } from '../audio';
 import { DEFAULT_SETTINGS } from '../types';
 import {
   ACHIEVEMENTS,
@@ -916,5 +917,113 @@ describe('Survivor Game Core Logic', () => {
     };
     expect(triggerDash(eng, 1, 0)).toBe(true);
     expect(eng.particles.length).toBeGreaterThan(0);
+  });
+
+  it('defines all 7 multi-layer music tracks and runs SoundEngine methods safely in headless mode', () => {
+    const trackIds = Object.keys(MUSIC_TRACKS);
+    expect(trackIds).toEqual(
+      expect.arrayContaining(['menu', 'graveyard', 'volcano', 'glacier', 'swamp', 'boss', 'eclipse_boss']),
+    );
+    for (const track of Object.values(MUSIC_TRACKS)) {
+      expect(track.stepMs).toBeGreaterThan(100);
+      expect(track.melody.length).toBe(32);
+      expect(track.bass.length).toBe(32);
+      expect(track.chords.length).toBe(4);
+      expect(track.kickMask.length).toBe(16);
+    }
+
+    const audio = new SoundEngine();
+    audio.setMusicVolume(1.5);
+    expect(audio.musicVolume).toBe(1);
+    audio.setSfxVolume(-0.3);
+    expect(audio.sfxVolume).toBe(0);
+    expect(audio.toggleMute()).toBe(true);
+    expect(audio.toggleMute()).toBe(false);
+
+    audio.startMenuMusic();
+    expect(audio.getActiveTrack()).toBe('menu');
+    expect(audio.isMusicPlaying()).toBe(true);
+
+    audio.startMusic('volcano');
+    expect(audio.getActiveTrack()).toBe('volcano');
+    audio.setBossMusic(true, false);
+    expect(audio.getActiveTrack()).toBe('boss');
+    audio.setBossMusic(true, true);
+    expect(audio.getActiveTrack()).toBe('eclipse_boss');
+    audio.setBossMusic(false);
+    expect(audio.getActiveTrack()).toBe('volcano');
+    audio.setMusicDucked(true);
+    audio.setMusicDucked(false);
+
+    // Ensure all new SFX methods execute safely without AudioContext
+    expect(() => {
+      audio.playDash();
+      audio.playCrit();
+      audio.playEnemyDeath(false);
+      audio.playEnemyDeath(true);
+      audio.playBossDeath();
+      audio.playReaction('thermal');
+      audio.playReaction('overload');
+      audio.playCoin();
+      audio.playHeal();
+      audio.playMagnet();
+      audio.playFreeze();
+      audio.playNuke();
+      audio.playUltimate();
+      audio.playRevive();
+      audio.playBreakDestructible();
+      audio.playEvolution();
+      audio.playFusion();
+      audio.playShrine();
+      audio.playMerchantAppear();
+      audio.playNightEvent();
+      audio.playComboMilestone();
+      audio.playVictory();
+      audio.playUiClick();
+      audio.playBuy();
+      audio.playReroll();
+      audio.playBanish();
+      audio.playShoot('fire');
+      audio.playShoot('frost');
+      audio.playShoot('blade');
+      audio.playShoot('holy');
+      audio.playShoot('void');
+      audio.playShoot('poison');
+      audio.playShoot('bow');
+    }).not.toThrow();
+
+    audio.stopMusic();
+    expect(audio.isMusicPlaying()).toBe(false);
+  });
+
+  it('drives player and enemy animation states (spawn pop-in, attack/hurt timers, freeze pause, cast wind-up)', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.state = 'playing';
+    const p = new Player(CHARACTERS[0], {});
+    eng.player = p;
+
+    // Hurt & attack animation timers trigger cleanly
+    expect(p.takeDamage(15)).toBe(true);
+    expect(p.hurtAnimTimer).toBeGreaterThan(0);
+    p.triggerAttackAnim(0.14);
+    expect(p.attackAnimTimer).toBeCloseTo(0.14);
+
+    // Enemy spawnAnim advances toward 1, castCharge ramps before attack, and animTime pauses when frozen
+    const banshee = new Enemy(ENEMY_TYPES.banshee, 120, 0, 1, 1, 1);
+    banshee.attackCooldown = 0.25;
+    eng.enemies.push(banshee);
+    const noopCb = { onClearInputs: () => {}, onGameOver: () => {} };
+
+    updateEnemies(eng, p, 0.1, noopCb);
+    expect(banshee.spawnAnim).toBeGreaterThan(0);
+    expect(banshee.animTime).toBeCloseTo(0.1);
+    expect(banshee.castCharge).toBeGreaterThan(0.4);
+
+    // When frozen, animTime does not advance and castCharge resets
+    eng.freezeTimer = 2.0;
+    const prevAnimTime = banshee.animTime;
+    updateEnemies(eng, p, 0.1, noopCb);
+    expect(banshee.animTime).toBeCloseTo(prevAnimTime);
+    expect(banshee.castCharge).toBe(0);
   });
 });

@@ -14,7 +14,8 @@ export function triggerUltimate(eng: EngineState): boolean {
   if ((eng.unlockedTalents ?? []).includes("arcane_key")) {
     eng.echoBuffTimer = Math.max(eng.echoBuffTimer ?? 0, 7.0);
   }
-  gameAudio.playChest();
+  p.triggerAttackAnim(0.36);
+  gameAudio.playUltimate();
 
   const noHeal = (eng.curses ?? []).includes("no_heal");
   const charId = p.charDef.id;

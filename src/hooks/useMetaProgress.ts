@@ -205,7 +205,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         totalGold: current.totalGold - cost,
         permUpgrades: { ...current.permUpgrades, [id]: lvl + 1 },
       });
-      gameAudio.playLevelUp();
+      gameAudio.playBuy();
     },
     [commitMeta]
   );

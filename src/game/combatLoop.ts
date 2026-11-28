@@ -206,6 +206,7 @@ export function updateEnemies(
 
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.slowTimer > 0) e.slowTimer -= dt;
+    if (e.spawnAnim < 1) e.spawnAnim = Math.min(1, e.spawnAnim + dt * 3.4);
     if (e.burnTimer > 0) {
       e.burnTimer -= dt;
       if (e.hp > 1) e.hp = Math.max(1, e.hp - 10 * dt);
@@ -226,8 +227,22 @@ export function updateEnemies(
       continue;
     }
     if (Math.abs(dx) > 1) e.facingX = dx >= 0 ? 1 : -1;
+    e.facingVisual += (e.facingX - e.facingVisual) * Math.min(1, dt * 14);
 
     const isFrozen = (eng.freezeTimer ?? 0) > 0;
+    if (!isFrozen) {
+      e.animTime += dt;
+    }
+    if (!isFrozen && (e.isBoss || e.isMiniBoss || e.type.id === "banshee")) {
+      const range = e.type.id === "banshee" ? 480 : 560;
+      if (dist < range && e.attackCooldown > 0 && e.attackCooldown <= 0.5) {
+        e.castCharge = Math.max(0, Math.min(1, 1 - e.attackCooldown / 0.5));
+      } else {
+        e.castCharge = 0;
+      }
+    } else {
+      e.castCharge = 0;
+    }
     const bloodMult = eng.nightEvent?.kind === "blood_moon" ? 1.2 : 1;
     const hyperEnemySpd = eng.mode === "hyper" ? 1.35 : 1;
     let spd = isFrozen

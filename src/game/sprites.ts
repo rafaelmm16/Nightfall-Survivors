@@ -11,8 +11,12 @@ import {
   WEAPON_SPRITES,
 } from './gameIconsData';
 
+export type EnemyAnimFrame = 0 | 1 | 2 | 3;
+
 const enemySpriteCache = new Map<string, HTMLCanvasElement>();
+const enemyFlashCache = new Map<string, HTMLCanvasElement>();
 const playerSpriteCache = new Map<string, HTMLCanvasElement>();
+const playerFlashCache = new Map<string, HTMLCanvasElement>();
 const pickupSpriteCache = new Map<string, HTMLCanvasElement>();
 const weaponSpriteCache = new Map<string, HTMLCanvasElement>();
 const projectileSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -26,6 +30,17 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
     ctx.imageSmoothingEnabled = false;
   }
   return [c, ctx];
+}
+
+function createTintedSilhouette(src: HTMLCanvasElement, color: string): HTMLCanvasElement | null {
+  const [c, ctx] = makeCanvas(src.width, src.height);
+  if (!ctx) return null;
+  ctx.drawImage(src, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, src.width, src.height);
+  ctx.globalCompositeOperation = 'source-over';
+  return c;
 }
 
 export function getPlayerSprite(
@@ -49,7 +64,28 @@ export function getPlayerSprite(
   return c;
 }
 
-export function getEnemySprite(typeDef: EnemyTypeDef, frame: 0 | 1 = 0): HTMLCanvasElement | null {
+export function getPlayerFlashSprite(
+  charDef: CharacterDef,
+  frame: CharacterAnimFrame = 'idle',
+  color = '#fda4af'
+): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${charDef.id}_${frame}_${color}`;
+  const cached = playerFlashCache.get(key);
+  if (cached) return cached;
+
+  const base = getPlayerSprite(charDef, frame);
+  if (!base) return null;
+  const tinted = createTintedSilhouette(base, color);
+  if (!tinted) return null;
+  playerFlashCache.set(key, tinted);
+  return tinted;
+}
+
+export function getEnemySprite(
+  typeDef: EnemyTypeDef,
+  frame: EnemyAnimFrame = 0
+): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const cacheKey = `${typeDef.id}_${frame}`;
   const cached = enemySpriteCache.get(cacheKey);
@@ -63,37 +99,117 @@ export function getEnemySprite(typeDef: EnemyTypeDef, frame: 0 | 1 = 0): HTMLCan
   if (frame === 0) {
     drawPixelSpriteToCanvas(ctx, sprite, size, 2);
   } else {
-    const [baseCanvas] = makeCanvas(size, size);
-    const baseCtx = baseCanvas.getContext('2d');
+    const [baseCanvas, baseCtx] = makeCanvas(size, size);
     if (baseCtx) {
-      baseCtx.imageSmoothingEnabled = false;
       drawPixelSpriteToCanvas(baseCtx, sprite, size, 2);
-      const isFlyer =
-        typeDef.id === 'bat' ||
-        typeDef.id === 'wraith' ||
-        typeDef.id === 'banshee' ||
-        typeDef.id === 'boss_dragon';
+      const id = typeDef.id;
+      const isWingedFlyer = id === 'bat' || id === 'boss_dragon' || id === 'gargoyle';
+      const isFloater =
+        id === 'wraith' ||
+        id === 'banshee' ||
+        id === 'cultist' ||
+        id === 'lich_acolyte' ||
+        id === 'summoner' ||
+        id === 'boss_necromancer' ||
+        id === 'boss_reaper' ||
+        id === 'boss_eclipse';
+      const isCrawler = id === 'spider' || id === 'leech' || id === 'hellhound' || id === 'werewolf';
       const stepPx = Math.max(2, Math.round(size / 14));
-      if (isFlyer) {
-        // Wing-down frame: shift outer wing thirds down slightly
-        const wingW = Math.floor(size * 0.28);
+
+      if (isWingedFlyer) {
+        // 4-stage wing beat: 0 neutral, 1 wings UP, 2 glide slight tuck, 3 wings DOWN
+        const wingW = Math.floor(size * 0.3);
         const bodyW = size - wingW * 2;
-        ctx.drawImage(baseCanvas, 0, 0, wingW, size, 0, stepPx, wingW, size - stepPx);
-        ctx.drawImage(baseCanvas, wingW, 0, bodyW, size, wingW, 0, bodyW, size);
-        ctx.drawImage(baseCanvas, wingW + bodyW, 0, wingW, size, wingW + bodyW, stepPx, wingW, size - stepPx);
+        const wingShift = frame === 1 ? -stepPx : frame === 3 ? stepPx + 1 : 0;
+        const bodyShift = frame === 1 ? 1 : frame === 3 ? -1 : 0;
+        ctx.drawImage(baseCanvas, 0, 0, wingW, size, 0, wingShift, wingW, size);
+        ctx.drawImage(baseCanvas, wingW, 0, bodyW, size, wingW, bodyShift, bodyW, size);
+        ctx.drawImage(baseCanvas, wingW + bodyW, 0, wingW, size, wingW + bodyW, wingShift, wingW, size);
+      } else if (isFloater) {
+        // Ethereal 4-stage robe/hem undulation while upper body hovers smoothly
+        const hemY = Math.floor(size * 0.64);
+        const third = Math.floor(size / 3);
+        const torsoY = frame === 1 ? -1 : frame === 3 ? 1 : 0;
+        ctx.drawImage(baseCanvas, 0, 0, size, hemY, 0, torsoY, size, hemY);
+        const s1 = frame === 1 ? -1 : frame === 3 ? 1 : 0;
+        const s2 = frame === 2 ? -1 : 1;
+        const s3 = -s1;
+        ctx.drawImage(baseCanvas, 0, hemY, third, size - hemY, s1, hemY + torsoY, third, size - hemY);
+        ctx.drawImage(baseCanvas, third, hemY, third, size - hemY, third + s2, hemY + torsoY, third, size - hemY);
+        ctx.drawImage(
+          baseCanvas,
+          third * 2,
+          hemY,
+          size - third * 2,
+          size - hemY,
+          third * 2 + s3,
+          hemY + torsoY,
+          size - third * 2,
+          size - hemY
+        );
+      } else if (isCrawler) {
+        // 4-stage alternating multi-leg skitter & gallop
+        const legY = Math.floor(size * 0.62);
+        const q = Math.floor(size / 4);
+        const bodyY = frame === 1 || frame === 3 ? -1 : 1;
+        ctx.drawImage(baseCanvas, 0, 0, size, legY, 0, bodyY, size, legY);
+        for (let seg = 0; seg < 4; seg++) {
+          const sx = seg * q;
+          const sw = seg === 3 ? size - sx : q;
+          const lift = (seg + frame) % 2 === 0 ? -stepPx : 0;
+          const slide = frame === 1 ? 1 : frame === 3 ? -1 : 0;
+          ctx.drawImage(baseCanvas, sx, legY, sw, size - legY, sx + slide, legY + lift, sw, size - legY);
+        }
       } else {
-        // Alternating stride frame: keep upper body, lift right/left foot half
-        const splitY = Math.floor(size * 0.72);
+        // True alternating bipedal walk: frame 1 lifts left leg & swings torso right; frame 3 lifts right leg & swings left
+        const headY = Math.floor(size * 0.36);
+        const legY = Math.floor(size * 0.72);
         const halfX = Math.floor(size * 0.5);
-        ctx.drawImage(baseCanvas, 0, 0, size, splitY, 0, 0, size, splitY);
-        ctx.drawImage(baseCanvas, 0, splitY, halfX, size - splitY, 0, splitY - stepPx, halfX, size - splitY);
-        ctx.drawImage(baseCanvas, halfX, splitY, size - halfX, size - splitY, halfX, splitY, size - halfX, size - splitY);
+        const torsoDx = frame === 1 ? 1 : frame === 3 ? -1 : 0;
+        const torsoDy = frame === 1 || frame === 3 ? -1 : 0;
+
+        // Head & shoulders
+        ctx.drawImage(baseCanvas, 0, 0, size, headY, 0, torsoDy, size, headY);
+        // Mid-torso / arms subtle counter-sway
+        ctx.drawImage(baseCanvas, 0, headY, size, legY - headY, torsoDx, headY + torsoDy, size, legY - headY);
+        // Legs: alternate left (frame 1) and right (frame 3)
+        const leftLift = frame === 1 ? stepPx : 0;
+        const rightLift = frame === 3 ? stepPx : 0;
+        ctx.drawImage(baseCanvas, 0, legY, halfX, size - legY, frame === 1 ? 1 : 0, legY - leftLift, halfX, size - legY);
+        ctx.drawImage(
+          baseCanvas,
+          halfX,
+          legY,
+          size - halfX,
+          size - legY,
+          halfX + (frame === 3 ? -1 : 0),
+          legY - rightLift,
+          size - halfX,
+          size - legY
+        );
       }
     }
   }
 
   enemySpriteCache.set(cacheKey, c);
   return c;
+}
+
+export function getEnemyFlashSprite(
+  typeDef: EnemyTypeDef,
+  frame: EnemyAnimFrame = 0
+): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const cacheKey = `${typeDef.id}_${frame}_flash`;
+  const cached = enemyFlashCache.get(cacheKey);
+  if (cached) return cached;
+
+  const base = getEnemySprite(typeDef, frame);
+  if (!base) return null;
+  const flash = createTintedSilhouette(base, '#ffffff');
+  if (!flash) return null;
+  enemyFlashCache.set(cacheKey, flash);
+  return flash;
 }
 
 export function getPickupSprite(kind: string): HTMLCanvasElement | null {

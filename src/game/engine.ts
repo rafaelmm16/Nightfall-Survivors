@@ -201,7 +201,7 @@ export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boo
       );
     }
   }
-  gameAudio.playShoot("axe");
+  gameAudio.playDash();
   return true;
 }
 
@@ -268,7 +268,7 @@ export function updateEngine(
       eng.state = "gameover";
       if (eng.settings?.screenShake !== false) eng.screenShake = 20;
       spawnParticles(eng, p.x, p.y, "#fde047", 40, 320);
-      gameAudio.playChest();
+      gameAudio.playVictory();
       cb.onDailyProgress?.({ elapsed: Math.floor(eng.elapsed), level: p.level });
       cb.onClearInputs();
       cb.onGameOver(eng.elapsed, p.kills, p.level, p.gold);
@@ -329,6 +329,8 @@ export function updateEngine(
       p2.y += p2y * p2.speed * hyperSpd * dt;
       p2.walkAnim += dt * ((p2.speed * hyperSpd) / 185);
     }
+    p2.facingVisual += (p2.facingSign - p2.facingVisual) * Math.min(1, dt * 18);
+    p2.displayHp += (p2.hp - p2.displayHp) * Math.min(1, dt * 7);
     // Keep P2 tethered within visible camera bounds around P1
     const maxDx = Math.max(220, viewW * 0.44);
     const maxDy = Math.max(180, viewH * 0.44);
@@ -401,6 +403,15 @@ export function updateEngine(
   if (p.parryFlashTimer > 0) p.parryFlashTimer = Math.max(0, p.parryFlashTimer - dt);
   if (p.grazeCooldown > 0) p.grazeCooldown = Math.max(0, p.grazeCooldown - dt);
   if (p.furyBuffTimer > 0) p.furyBuffTimer = Math.max(0, p.furyBuffTimer - dt);
+  if (p.attackAnimTimer > 0) p.attackAnimTimer = Math.max(0, p.attackAnimTimer - dt);
+  if (p.hurtAnimTimer > 0) p.hurtAnimTimer = Math.max(0, p.hurtAnimTimer - dt);
+  if (p.dashRecoverTimer > 0) p.dashRecoverTimer = Math.max(0, p.dashRecoverTimer - dt);
+  p.facingVisual += (p.facingSign - p.facingVisual) * Math.min(1, dt * 18);
+  if (p.displayHp > p.hp) {
+    p.displayHp = Math.max(p.hp, p.displayHp - Math.max(18, (p.displayHp - p.hp) * 4.5) * dt);
+  } else {
+    p.displayHp = p.hp;
+  }
 
   const movingNow = p.dashTimer > 0 || mag > 0.01;
   p.isMoving = movingNow;
@@ -408,6 +419,9 @@ export function updateEngine(
 
   if (p.dashTimer > 0) {
     p.dashTimer = Math.max(0, p.dashTimer - dt);
+    if (p.dashTimer === 0) {
+      p.dashRecoverTimer = 0.15;
+    }
     const hyperSpd = eng.mode === "hyper" ? 1.35 : 1;
     if (Math.abs(p.dashDirX) > 0.08) p.facingSign = p.dashDirX >= 0 ? 1 : -1;
     p.x += p.dashDirX * p.speed * hyperSpd * 2.85 * p.dashPowerMult * dt;
@@ -752,6 +766,7 @@ export function updateEngine(
       eng.comboCount === 400
     ) {
       eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 5);
+      gameAudio.playComboMilestone();
       eng.floatingTexts.push(
         new FloatingText(p.x, p.y - 42, `COMBO ${eng.comboCount}x! (+5% ULT)`, "#fde047", 19),
       );
@@ -774,6 +789,7 @@ export function updateEngine(
       );
     }
     if (enemy.isBoss) {
+      gameAudio.playBossDeath();
       cb.onUnlock({ charId: "ignis", label: "Ignis, o Piromante" });
       eng.nextBossTime = eng.elapsed + (eng.mode === "boss_rush" ? 18 : 38);
       eng.pickups.push(new Pickup(enemy.x, enemy.y, "chest", 1));
@@ -781,6 +797,7 @@ export function updateEngine(
       eng.bannerText = "CHEFE DERROTADO! PEGUE O BAÚ!";
       eng.bannerTimer = 2.5;
     } else if (enemy.isMiniBoss) {
+      gameAudio.playEnemyDeath(true);
       if (enemy.affix === "explosive") {
         eng.visualEffects.push({
           kind: "explosion",
@@ -805,6 +822,7 @@ export function updateEngine(
       }
       spawnParticles(eng, enemy.x, enemy.y, "#fbbf24", 14, 180);
     } else {
+      gameAudio.playEnemyDeath(false);
       if (enemy.type.id === "treasure_goblin") {
         for (let g = 0; g < 5; g++) {
           eng.pickups.push(
@@ -1029,6 +1047,7 @@ export function updateEngine(
         life: 0.25,
         maxLife: 0.25,
       });
+      gameAudio.playReaction("thermal");
       if (eng.floatingTexts.length < 40) {
         eng.floatingTexts.push(
           new FloatingText(enemy.x, enemy.y - enemy.radius - 16, "❄️🔥 CHOQUE TÉRMICO!", "#38bdf8", 14),
@@ -1037,6 +1056,7 @@ export function updateEngine(
     } else if (isLightningWeapon && enemy.poisonTimer > 0) {
       enemy.poisonTimer = 0;
       dmg = Math.round(dmg * 1.55);
+      gameAudio.playReaction("overload");
       if (eng.floatingTexts.length < 40) {
         eng.floatingTexts.push(
           new FloatingText(enemy.x, enemy.y - enemy.radius - 16, "⚡🧪 SOBRECARGA!", "#a3e635", 14),
@@ -1073,7 +1093,11 @@ export function updateEngine(
         ),
       );
     }
-    gameAudio.playHit();
+    if (isCrit) {
+      gameAudio.playCrit();
+    } else {
+      gameAudio.playHit(dmg >= 45);
+    }
 
     if (enemy.hp <= 0) {
       handleEnemyDeath(enemy);
@@ -1094,7 +1118,7 @@ export function updateEngine(
   const { activeBoss, gameOver } = updateEnemies(eng, p, dt, cb);
   if (gameOver) return;
 
-  gameAudio.setBossMusic(Boolean(activeBoss));
+  gameAudio.setBossMusic(Boolean(activeBoss), activeBoss?.type.id === "boss_eclipse");
 
   if (updateBossHazards(eng, p, dt, spawnParticles, cb)) {
     return;
@@ -1281,7 +1305,7 @@ export function updateEngine(
             new FloatingText(p.x, p.y - 24, `+${pk.value} HP`, "#4ade80", 15),
           );
         }
-        gameAudio.playGem();
+        gameAudio.playHeal();
       } else if (pk.kind === "gold") {
         const gained = Math.max(1, Math.round(pk.value * diff.goldMult * p.goldBonusMult * mapDef.goldMult * comboMult * eventRewardMult * curseGoldMult));
         p.gold += gained;
@@ -1292,7 +1316,7 @@ export function updateEngine(
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 24, `+${gained} 🪙`, "#fbbf24", 14),
         );
-        gameAudio.playGem();
+        gameAudio.playCoin();
       } else if (pk.kind === "magnet") {
         for (const other of eng.pickups) {
           if (other.kind.startsWith("xp_") || other.kind === "gold")
@@ -1301,9 +1325,9 @@ export function updateEngine(
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 26, "ÍMÃ GLOBAL!", "#38bdf8", 15),
         );
-        gameAudio.playLevelUp();
+        gameAudio.playMagnet();
       } else if (pk.kind === "nuke") {
-        gameAudio.playChest();
+        gameAudio.playNuke();
         eng.screenShake = 14;
         eng.visualEffects.push({
           kind: "explosion",
@@ -1333,14 +1357,14 @@ export function updateEngine(
           new FloatingText(p.x, p.y - 28, "💥 ROSÁRIO ASTRAL!", "#fde047", 17),
         );
       } else if (pk.kind === "freeze_all") {
-        gameAudio.playLevelUp();
+        gameAudio.playFreeze();
         eng.freezeTimer = 4.0;
         spawnParticles(eng, p.x, p.y, "#38bdf8", 22, 220);
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 28, "⏳ CONGELAMENTO TOTAL (4s)!", "#38bdf8", 17),
         );
       } else if (pk.kind === "frenzy_orb") {
-        gameAudio.playLevelUp();
+        gameAudio.playShrine();
         p.furyBuffTimer = Math.max(p.furyBuffTimer, 6.0);
         spawnParticles(eng, p.x, p.y, "#f97316", 22, 220);
         eng.floatingTexts.push(

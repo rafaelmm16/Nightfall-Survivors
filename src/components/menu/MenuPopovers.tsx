@@ -22,6 +22,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
+import { gameAudio, MUSIC_TRACKS, MusicTrackId } from '@/game/audio';
 import { getStorageDiagnostics } from '@/game/storage';
 import { formatTime, GameSettings, HighScore, MetaProgress, RunHistoryEntry } from '@/game/types';
 import { GameIcon } from '../GameIcon';
@@ -37,12 +38,26 @@ export function SettingsTab({
   onExportSave?: () => void;
   onImportSave?: () => void;
 }) {
+  const [previewTrack, setPreviewTrack] = React.useState<MusicTrackId | null>(() =>
+    gameAudio.isMusicPlaying() ? gameAudio.getActiveTrack() : null,
+  );
+
+  const handlePreviewTrack = (trackId: MusicTrackId) => {
+    if (previewTrack === trackId && gameAudio.isMusicPlaying()) {
+      gameAudio.stopMusic();
+      setPreviewTrack(null);
+      return;
+    }
+    gameAudio.startTrack(trackId);
+    setPreviewTrack(trackId);
+  };
+
   return (
     <div className="mm-panel-scroll">
       <div className="mm-panel-header">
         <div>
           <h2>Configurações</h2>
-          <p>Áudio, efeitos visuais de combate e backup local do progresso.</p>
+          <p>Áudio, trilha sonora, efeitos visuais de combate e backup local do progresso.</p>
         </div>
       </div>
 
@@ -52,14 +67,35 @@ export function SettingsTab({
             <Music size={15} />
             <span>Música ({Math.round(settings.musicVol * 100)}%)</span>
           </div>
-          <div className="shop-desc">Volume da trilha sonora durante as partidas.</div>
+          <div className="shop-desc">Volume da trilha sonora no menu, biomas e batalhas contra chefes.</div>
           <input
             type="range"
             min={0}
             max={100}
             value={Math.round(settings.musicVol * 100)}
-            onChange={(e) => onUpdateSettings?.({ musicVol: Number(e.target.value) / 100 })}
+            onChange={(e) => {
+              const v = Number(e.target.value) / 100;
+              gameAudio.setMusicVolume(v);
+              onUpdateSettings?.({ musicVol: v });
+            }}
           />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
+            {(Object.keys(MUSIC_TRACKS) as MusicTrackId[]).map((tId) => {
+              const active = previewTrack === tId;
+              return (
+                <button
+                  key={tId}
+                  type="button"
+                  className={`shop-buy-btn ${active ? 'can-buy' : 'toggle-off'}`}
+                  style={{ padding: '4px 8px', fontSize: 10.5 }}
+                  onClick={() => handlePreviewTrack(tId)}
+                >
+                  {active ? '■ ' : '▶ '}
+                  {MUSIC_TRACKS[tId].label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="shop-card">
@@ -67,14 +103,44 @@ export function SettingsTab({
             <Volume2 size={15} />
             <span>Efeitos Sonoros ({Math.round(settings.sfxVol * 100)}%)</span>
           </div>
-          <div className="shop-desc">Volume de disparos, impactos, gemas e alertas de chefes.</div>
+          <div className="shop-desc">Volume de armas, críticos, reações elementais, dash, especiais e alertas.</div>
           <input
             type="range"
             min={0}
             max={100}
             value={Math.round(settings.sfxVol * 100)}
-            onChange={(e) => onUpdateSettings?.({ sfxVol: Number(e.target.value) / 100 })}
+            onChange={(e) => {
+              const v = Number(e.target.value) / 100;
+              gameAudio.setSfxVolume(v);
+              onUpdateSettings?.({ sfxVol: v });
+            }}
           />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
+            <button
+              type="button"
+              className="shop-buy-btn toggle-off"
+              style={{ padding: '4px 8px', fontSize: 10.5 }}
+              onClick={() => gameAudio.playEvolution()}
+            >
+              Testar Evolução
+            </button>
+            <button
+              type="button"
+              className="shop-buy-btn toggle-off"
+              style={{ padding: '4px 8px', fontSize: 10.5 }}
+              onClick={() => gameAudio.playParry(true)}
+            >
+              Testar Parry
+            </button>
+            <button
+              type="button"
+              className="shop-buy-btn toggle-off"
+              style={{ padding: '4px 8px', fontSize: 10.5 }}
+              onClick={() => gameAudio.playUltimate()}
+            >
+              Testar Especial
+            </button>
+          </div>
         </div>
 
         <div className="shop-card">

@@ -161,28 +161,42 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
         ctx.restore();
       }
       if (e.isMiniBoss && e.affix) {
+        const ex = e.x - camX;
+        const ey = e.y - camY;
         const affixColor =
           e.affix === 'swift' ? '#38bdf8' : e.affix === 'vampiric' ? '#f43f5e' : '#f97316';
         ctx.save();
         ctx.strokeStyle = affixColor;
         ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(e.x - camX, e.y - camY, e.radius + 6, 0, Math.PI * 2);
-        ctx.stroke();
+        if (e.affix === 'swift') {
+          const spin = eng.elapsed * 4.5;
+          ctx.setLineDash([9, 7]);
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.radius + 7, spin, spin + Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (e.affix === 'vampiric') {
+          ctx.globalAlpha = 0.65;
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.radius + 6, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#fb7185';
+          for (let m = 0; m < 3; m++) {
+            const ma = eng.elapsed * 3.1 + (m * Math.PI * 2) / 3;
+            ctx.beginPath();
+            ctx.arc(ex + Math.cos(ma) * (e.radius + 8), ey + Math.sin(ma) * (e.radius + 8), 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          const pulse = 0.5 + 0.5 * Math.sin(eng.elapsed * 12);
+          ctx.globalAlpha = 0.55 + pulse * 0.4;
+          ctx.beginPath();
+          ctx.arc(ex, ey, e.radius + 5 + pulse * 3.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.restore();
       }
-      e.draw(ctx, camX, camY, eng.elapsed);
-      if ((eng.freezeTimer ?? 0) > 0) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(e.x - camX, e.y - camY, e.radius + 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
+      e.draw(ctx, camX, camY, eng.elapsed, (eng.freezeTimer ?? 0) > 0);
     }
   }
   for (const proj of eng.projectiles) {

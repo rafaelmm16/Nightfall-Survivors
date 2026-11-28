@@ -1,5 +1,14 @@
 import { ArcanaId, CharacterDef, EnemyTypeDef, PASSIVES, PassiveId, PermUpgradeId, WEAPONS, WeaponId } from './data';
-import { getEnemySprite, getPickupSprite, getPlayerSprite, getProjectileSprite, getWeaponSprite } from './sprites';
+import {
+  EnemyAnimFrame,
+  getEnemyFlashSprite,
+  getEnemySprite,
+  getPickupSprite,
+  getPlayerFlashSprite,
+  getPlayerSprite,
+  getProjectileSprite,
+  getWeaponSprite,
+} from './sprites';
 import { ExpeditionBuffId } from './types';
 
 export interface WeaponState {
@@ -45,6 +54,11 @@ export class Player {
   public isMoving = false;
   public moveBlend = 0;
   public facingSign = 1;
+  public facingVisual = 1;
+  public attackAnimTimer = 0;
+  public hurtAnimTimer = 0;
+  public dashRecoverTimer = 0;
+  public displayHp: number;
   public stepDustTimer = 0;
   public dashTimer = 0;
   public dashCooldown = 0;
@@ -94,6 +108,7 @@ export class Player {
     this.baseMaxHp = charDef.stats.maxHp + vitalityLvl * 15;
     this.maxHp = this.baseMaxHp;
     this.hp = this.maxHp;
+    this.displayHp = this.maxHp;
     this.baseSpeed = charDef.stats.speed * (1 + agilityLvl * 0.05);
     this.baseDamageMult = charDef.stats.damageMult * (1 + mightLvl * 0.05);
     this.baseCooldownMult = charDef.stats.cooldownMult * Math.pow(0.96, hasteLvl);
@@ -265,6 +280,10 @@ export class Player {
     }
   }
 
+  triggerAttackAnim(duration = 0.14): void {
+    this.attackAnimTimer = Math.max(this.attackAnimTimer, duration);
+  }
+
   takeDamage(amount: number): boolean {
     if (this.invulnTimer > 0) return false;
     let reduced = Math.max(1, Math.round(amount - this.armor));
@@ -277,6 +296,7 @@ export class Player {
       this.hp = Math.max(0, this.hp - reduced);
     }
     this.invulnTimer = 0.42;
+    this.hurtAnimTimer = 0.24;
     return true;
   }
 
@@ -297,34 +317,61 @@ export class Player {
           : stepIndex === 2
             ? 'walk2'
             : 'idle'
-        : Math.floor(time * 2.2) % 2 === 0
+        : Math.floor(time * 2.4) % 2 === 0
           ? 'idle'
           : 'idle2';
 
     // Springy footstep arc (peaks during stride frames, lands softly on contact)
     const strideWave = Math.abs(Math.sin(cyclePhase * (Math.PI * 0.5)));
-    const lift = isDashing ? 3.2 : strideWave * 3.0 * blend;
-    const idleBreathScaleY = blend <= 0.14 ? 1 + Math.sin(time * 4.2) * 0.018 : 1;
+    const lift = isDashing ? 3.8 : strideWave * 3.2 * blend;
+    const idleBreathScaleY = blend <= 0.14 ? 1 + Math.sin(time * 4.2) * 0.024 : 1;
+    const idleBreathScaleX = blend <= 0.14 ? 1 - Math.sin(time * 4.2) * 0.014 : 1;
 
-    // Squash on foot plant, gentle vertical stretch at top of stride, horizontal stretch on dash
-    const scaleX = isDashing
-      ? 1.13
-      : 1 + (0.045 - strideWave * 0.075) * blend;
-    const scaleY = isDashing
-      ? 0.9
-      : idleBreathScaleY + (strideWave * 0.065 - 0.04) * blend;
+    // Dash landing squash recovery
+    const recoverT = this.dashRecoverTimer > 0 ? Math.sin((this.dashRecoverTimer / 0.15) * Math.PI) : 0;
+    // Attack / cast pulse impulse
+    const atkT = this.attackAnimTimer > 0 ? Math.sin(Math.min(1, this.attackAnimTimer / 0.16) * Math.PI) : 0;
+    // Hurt flinch recoil
+    const hurtT = this.hurtAnimTimer > 0 ? this.hurtAnimTimer / 0.24 : 0;
 
-    // Forward lean in movement direction + gentle hip-stride counter-rock
-    const sway = Math.sin(cyclePhase * (Math.PI * 0.5)) * 0.055 * blend;
-    const lean = (isDashing ? 0.2 : 0.085 * blend) + sway;
+    // Squash on foot plant, vertical stretch at stride apex, horizontal stretch on dash, landing squash & attack punch
+    let scaleX = isDashing
+      ? 1.18
+      : idleBreathScaleX + (0.045 - strideWave * 0.075) * blend;
+    let scaleY = isDashing
+      ? 0.87
+      : idleBreathScaleY + (strideWave * 0.068 - 0.04) * blend;
+
+    if (recoverT > 0) {
+      scaleX += recoverT * 0.12;
+      scaleY -= recoverT * 0.1;
+    }
+    if (atkT > 0) {
+      scaleX += atkT * 0.09;
+      scaleY -= atkT * 0.05;
+    }
+    if (hurtT > 0) {
+      scaleX += hurtT * 0.1;
+      scaleY -= hurtT * 0.09;
+    }
+
+    // Forward lean in movement direction + gentle hip-stride counter-rock + attack lunge + hurt recoil
+    const sway = Math.sin(cyclePhase * (Math.PI * 0.5)) * 0.058 * blend;
+    const lean =
+      (isDashing ? 0.24 : 0.09 * blend) +
+      sway +
+      atkT * 0.1 -
+      hurtT * 0.16;
+
+    const hurtJitterX = hurtT > 0 ? Math.sin(time * 85) * 3.2 * hurtT : 0;
 
     ctx.save();
-    ctx.translate(sx, sy);
+    ctx.translate(sx + hurtJitterX, sy);
 
     // Responsive ground contact shadow (shrinks & softens slightly when feet lift off ground)
-    const shadowRx = Math.max(10, 15.5 - lift * 0.65);
-    const shadowRy = Math.max(4.5, 6.8 - lift * 0.28);
-    ctx.fillStyle = `rgba(0, 0, 0, ${(0.46 - lift * 0.03).toFixed(2)})`;
+    const shadowRx = Math.max(10, 16 - lift * 0.65 + recoverT * 2.2);
+    const shadowRy = Math.max(4.5, 6.8 - lift * 0.28 + recoverT * 0.8);
+    ctx.fillStyle = `rgba(0, 0, 0, ${(0.48 - lift * 0.03).toFixed(2)})`;
     ctx.beginPath();
     ctx.ellipse(0, 17, shadowRx, shadowRy, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -333,12 +380,13 @@ export class Player {
     const aimAngle = Math.atan2(this.facingY, this.facingX);
     ctx.save();
     ctx.rotate(aimAngle);
-    ctx.fillStyle = 'rgba(230, 201, 135, 0.72)';
+    ctx.fillStyle = atkT > 0 ? 'rgba(254, 240, 138, 0.92)' : 'rgba(230, 201, 135, 0.72)';
+    const chevOff = atkT * 3.5;
     ctx.beginPath();
-    ctx.moveTo(24, 0);
-    ctx.lineTo(18.5, -3.5);
-    ctx.lineTo(20, 0);
-    ctx.lineTo(18.5, 3.5);
+    ctx.moveTo(24 + chevOff, 0);
+    ctx.lineTo(18.5 + chevOff, -3.5);
+    ctx.lineTo(20 + chevOff, 0);
+    ctx.lineTo(18.5 + chevOff, 3.5);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -356,25 +404,63 @@ export class Player {
       ctx.fill();
     }
 
-    const sprite = getPlayerSprite(this.charDef, frame);
-    const flipX = this.facingSign >= 0 ? 1 : -1;
+    // Subtle flowing cape / scarf tail behind hero shoulders
+    const visualFlip =
+      Math.abs(this.facingVisual) < 0.22
+        ? (this.facingSign >= 0 ? 0.22 : -0.22)
+        : this.facingVisual;
+    const dirBack = this.facingSign >= 0 ? -1 : 1;
+    const capeLen = 11 + blend * 9 + (isDashing ? 8 : 0);
+    const capeWave = Math.sin(time * (6 + blend * 9)) * (2.6 + blend * 3.2);
+    const capeWave2 = Math.cos(time * (5 + blend * 8)) * (1.8 + blend * 2.4);
+    ctx.save();
+    ctx.globalAlpha = 0.62;
+    ctx.fillStyle = this.charDef.color || '#c8a45e';
+    ctx.beginPath();
+    ctx.moveTo(dirBack * 4, -2 - lift);
+    ctx.quadraticCurveTo(
+      dirBack * (6 + capeLen * 0.55),
+      2 - lift + capeWave * 0.5,
+      dirBack * (5 + capeLen),
+      8 - lift + capeWave
+    );
+    ctx.lineTo(dirBack * (3 + capeLen * 0.85), 13 - lift + capeWave2);
+    ctx.quadraticCurveTo(dirBack * (4 + capeLen * 0.4), 9 - lift, dirBack * 2, 6 - lift);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
 
-    // Dash ghost afterimages
+    const sprite = getPlayerSprite(this.charDef, frame);
+
+    // Dash speed lines + ghost afterimages
     if (isDashing && sprite) {
-      for (let g = 2; g >= 1; g--) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 244, 214, 0.55)';
+      ctx.lineWidth = 1.6;
+      for (let s = -1; s <= 1; s++) {
+        const ox = -this.dashDirX * 14 + -this.dashDirY * s * 9;
+        const oy = -this.dashDirY * 14 + this.dashDirX * s * 9;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox - this.dashDirX * 22, oy - this.dashDirY * 22);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      for (let g = 3; g >= 1; g--) {
         ctx.save();
-        ctx.globalAlpha = g === 1 ? 0.36 : 0.18;
+        ctx.globalAlpha = 0.42 - g * 0.1;
         ctx.imageSmoothingEnabled = false;
-        ctx.translate(-this.dashDirX * g * 13, 18 - lift - this.dashDirY * g * 13);
-        ctx.scale(flipX * scaleX, scaleY);
+        ctx.translate(-this.dashDirX * g * 12, 18 - lift - this.dashDirY * g * 12);
+        ctx.scale(visualFlip * scaleX, scaleY);
         ctx.rotate(lean);
         ctx.drawImage(sprite, -sprite.width / 2, -sprite.height + 4);
         ctx.restore();
       }
     }
 
-    if (this.invulnTimer > 0 && Math.floor(time * 24) % 2 === 0) {
-      ctx.globalAlpha = 0.45;
+    if (this.invulnTimer > 0 && hurtT <= 0 && Math.floor(time * 24) % 2 === 0) {
+      ctx.globalAlpha = 0.48;
     }
 
     // Pivot transforms from the feet (y = 18) so boots stay planted while torso leans & bounces
@@ -382,23 +468,43 @@ export class Player {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.translate(0, 18 - lift);
-      ctx.scale(flipX * scaleX, scaleY);
+      ctx.scale(visualFlip * scaleX, scaleY);
       ctx.rotate(lean);
       ctx.drawImage(sprite, -sprite.width / 2, -sprite.height + 4);
+
+      // Pixel-exact crimson hurt flash overlay
+      if (hurtT > 0.15) {
+        const flashSp = getPlayerFlashSprite(this.charDef, frame, '#fda4af');
+        if (flashSp) {
+          ctx.globalAlpha = Math.min(0.78, hurtT * 0.85);
+          ctx.drawImage(flashSp, -flashSp.width / 2, -flashSp.height + 4);
+        }
+      }
       ctx.restore();
     }
 
     ctx.restore();
 
-    const barW = 40;
+    // Smooth HP + Delayed Damage Trail + Shield Bar
+    const barW = 42;
     const barH = 5;
     const bx = sx - barW / 2;
     const by = sy + 24;
-    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillStyle = 'rgba(0,0,0,0.78)';
     ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
-    const ratio = Math.max(0, this.hp / this.maxHp);
-    ctx.fillStyle = ratio > 0.35 ? '#ef4444' : '#fbbf24';
+    const ratio = Math.max(0, Math.min(1, this.hp / this.maxHp));
+    const trailRatio = Math.max(ratio, Math.min(1, this.displayHp / this.maxHp));
+    if (trailRatio > ratio + 0.005) {
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(bx, by, barW * trailRatio, barH);
+    }
+    ctx.fillStyle = ratio > 0.35 ? '#ef4444' : '#f59e0b';
     ctx.fillRect(bx, by, barW * ratio, barH);
+    if (this.shield > 0) {
+      const shieldRatio = Math.max(0, Math.min(1, this.shield / this.maxHp));
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(bx, by + barH - 2, barW * shieldRatio, 2);
+    }
   }
 }
 
@@ -427,6 +533,10 @@ export class Enemy {
   public knockY = 0;
   public orbHitCooldown = 0;
   public facingX = 1;
+  public facingVisual = 1;
+  public spawnAnim = 0;
+  public animTime = 0;
+  public castCharge = 0;
   public seed: number;
 
   constructor(typeDef: EnemyTypeDef, x: number, y: number, hpMult = 1, dmgMult = 1, speedMult = 1) {
@@ -443,17 +553,25 @@ export class Enemy {
     this.seed = Math.random() * 10;
   }
 
-  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, time: number): void {
+  draw(ctx: CanvasRenderingContext2D, camX: number, camY: number, time: number, isFrozen = false): void {
     const sx = this.x - camX;
     const sy = this.y - camY;
 
     const id = this.type.id;
-    const isFlyer = id === 'bat' || id === 'wraith' || id === 'banshee' || id === 'boss_dragon';
+    const isFlyer = id === 'bat' || id === 'wraith' || id === 'banshee' || id === 'boss_dragon' || id === 'gargoyle';
+    const isGhost = id === 'wraith' || id === 'banshee' || id === 'boss_reaper' || id === 'boss_eclipse';
     const isCrawler = id === 'spider' || id === 'leech' || id === 'hellhound';
+    const isZombie = id === 'zombie';
 
-    const stateRate = this.slowTimer > 0 ? 0.55 : this.enraged || this.affix === 'swift' ? 1.35 : 1;
-    const baseSpeed = isFlyer ? 7.2 : isCrawler ? 10.5 : this.isBoss ? 5.2 : 7.5;
-    const phase = time * baseSpeed * stateRate + this.seed;
+    const stateRate = isFrozen ? 0 : this.slowTimer > 0 ? 0.55 : this.enraged || this.affix === 'swift' ? 1.38 : 1;
+    const baseSpeed = isFlyer ? 7.4 : isCrawler ? 10.6 : this.isBoss ? 5.6 : isZombie ? 5.2 : 7.6;
+    const animClock = this.animTime > 0 || isFrozen ? this.animTime : time;
+    const phase = animClock * baseSpeed * (stateRate || 1) + this.seed;
+
+    // Elastic spawn-in emergence (0 -> 1 over ~0.3s)
+    const sp = this.spawnAnim >= 1 ? 1 : Math.max(0.01, this.spawnAnim);
+    const spawnEase = sp >= 1 ? 1 : 1 - Math.pow(1 - sp, 3);
+    const spawnPop = sp >= 1 ? 1 : 0.35 + spawnEase * 0.65 + Math.sin(sp * Math.PI) * 0.14;
 
     let bounceY = 0;
     let driftX = 0;
@@ -463,57 +581,90 @@ export class Enemy {
 
     if (isFlyer) {
       const hover = Math.sin(phase);
-      const wing = Math.sin(phase * 1.8);
-      bounceY = hover * 5.0 - 3;
-      driftX = Math.cos(phase * 0.65) * 2.0;
-      tilt = Math.sin(phase * 0.75) * 0.06;
-      scaleX = 1 + wing * 0.07;
-      scaleY = 1 - wing * 0.06;
+      const wing = Math.sin(phase * 1.9);
+      bounceY = hover * 5.2 - 3.5;
+      driftX = Math.cos(phase * 0.65) * 2.2;
+      tilt = Math.sin(phase * 0.75) * 0.065;
+      scaleX = 1 + wing * 0.085;
+      scaleY = 1 - wing * 0.065;
     } else if (isCrawler) {
-      const step = Math.sin(phase * 2);
-      bounceY = -(step * 0.5 + 0.5) * 2.2;
-      tilt = Math.sin(phase) * 0.045;
-      scaleX = 1 + step * 0.04;
-      scaleY = 1 - step * 0.04;
+      const step = Math.sin(phase * 2.1);
+      bounceY = -(step * 0.5 + 0.5) * 2.4;
+      tilt = Math.sin(phase) * 0.05;
+      scaleX = 1 + step * 0.055;
+      scaleY = 1 - step * 0.05;
+    } else if (isZombie) {
+      // Shambling lurch: uneven limp forward then heavy settle
+      const lurch = Math.sin(phase);
+      const drag = Math.sin(phase * 2 - 0.6) * 0.5 + 0.5;
+      bounceY = -drag * 2.4;
+      tilt = 0.06 * this.facingX + lurch * 0.095;
+      scaleX = 1 + (1 - drag) * 0.045;
+      scaleY = 1 - (1 - drag) * 0.04;
     } else {
       const stride = Math.sin(phase);
       const stepWave = Math.sin(phase * 2 - Math.PI / 2) * 0.5 + 0.5;
       const easedLift = stepWave * stepWave * (3 - 2 * stepWave);
-      const liftAmp = this.isBoss ? 4.0 : 3.4;
+      const liftAmp = this.isBoss ? 4.4 : 3.6;
       bounceY = -easedLift * liftAmp;
-      tilt = stride * (this.isBoss ? 0.035 : 0.055);
-      const squash = (1 - easedLift) * (this.isBoss ? 0.03 : 0.04);
+      tilt = stride * (this.isBoss ? 0.042 : 0.062);
+      const squash = (1 - easedLift) * (this.isBoss ? 0.04 : 0.048);
       scaleX = 1 + squash;
       scaleY = 1 - squash;
     }
 
     if (id === 'spider' || id === 'werewolf' || id === 'hellhound') {
-      const cycle = (time + this.seed) % 2.6;
+      const cycle = (animClock + this.seed) % 2.6;
       if (cycle < 0.35) {
         // Crouch wind-up before pounce
-        scaleX *= 1.12;
-        scaleY *= 0.86;
-        bounceY += 2.5;
+        scaleX *= 1.14;
+        scaleY *= 0.84;
+        bounceY += 2.6;
       } else if (cycle < 0.8) {
         // Lunge stretch
-        scaleX *= 1.08;
-        scaleY *= 0.94;
-        tilt += this.facingX * 0.1;
-        bounceY -= 3.5;
+        scaleX *= 1.1;
+        scaleY *= 0.92;
+        tilt += this.facingX * 0.12;
+        bounceY -= 4.0;
       }
     }
 
-    if (this.hitFlash > 0) {
-      const hitPulse = Math.min(1, this.hitFlash * 8);
-      scaleX *= 1 + 0.1 * hitPulse;
-      scaleY *= 1 - 0.08 * hitPulse;
-      tilt += (this.facingX >= 0 ? -0.06 : 0.06) * hitPulse;
+    // Attack cast wind-up anticipation tremor (bosses, mini-bosses, banshee)
+    let chargeJitterX = 0;
+    if (this.castCharge > 0 && !isFrozen) {
+      const c = this.castCharge;
+      chargeJitterX = Math.sin(time * 58 + this.seed) * 2.4 * c;
+      scaleX *= 1 - c * 0.07;
+      scaleY *= 1 + c * 0.1;
+      bounceY -= c * 2.5;
     }
 
-    const shadowScale = 1 - Math.min(0.24, Math.abs(bounceY) * 0.032);
+    if (this.hitFlash > 0) {
+      const hitPulse = Math.min(1, this.hitFlash * 9);
+      scaleX *= 1 + 0.13 * hitPulse;
+      scaleY *= 1 - 0.1 * hitPulse;
+      tilt += (this.facingX >= 0 ? -0.1 : 0.1) * hitPulse;
+    }
 
-    // Sombra no chão
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    scaleX *= spawnPop;
+    scaleY *= spawnPop;
+
+    const shadowScale = (1 - Math.min(0.24, Math.abs(bounceY) * 0.032)) * spawnEase;
+
+    // Ground emergence portal ring while spawning
+    if (sp < 1) {
+      ctx.save();
+      ctx.globalAlpha = (1 - sp) * 0.65;
+      ctx.strokeStyle = this.isBoss ? '#f43f5e' : '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + this.radius * 0.88, this.radius * (1.25 - sp * 0.3), this.radius * 0.42, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Ground contact shadow
+    ctx.fillStyle = `rgba(0,0,0,${(0.42 * spawnEase).toFixed(2)})`;
     ctx.beginPath();
     ctx.ellipse(
       sx,
@@ -526,15 +677,32 @@ export class Enemy {
     );
     ctx.fill();
 
+    // Boss & Enraged animated aura rings
     if (this.isBoss) {
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.75)';
-      ctx.lineWidth = 3;
+      ctx.save();
+      const bossColor = id === 'boss_eclipse' ? '#c084fc' : this.enraged ? '#fb923c' : '#f43f5e';
+      ctx.strokeStyle = bossColor;
+      ctx.globalAlpha = 0.72 + Math.sin(time * 6) * 0.2;
+      ctx.lineWidth = this.enraged ? 3.4 : 2.6;
       ctx.beginPath();
       ctx.arc(sx, sy, this.radius + 8 + Math.sin(time * 6) * 3, 0, Math.PI * 2);
       ctx.stroke();
+      if (this.enraged || id === 'boss_eclipse') {
+        const moteCount = 5;
+        for (let m = 0; m < moteCount; m++) {
+          const a = time * 3.2 + (m * Math.PI * 2) / moteCount;
+          const mx = sx + Math.cos(a) * (this.radius + 12);
+          const my = sy + Math.sin(a) * (this.radius + 12);
+          ctx.fillStyle = id === 'boss_eclipse' ? '#e879f9' : '#fde047';
+          ctx.beginPath();
+          ctx.arc(mx, my, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
     } else if (this.isMiniBoss) {
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(sx, sy + bounceY, this.radius + 6 + Math.sin(time * 5) * 2, 0, Math.PI * 2);
       ctx.stroke();
@@ -549,6 +717,18 @@ export class Enemy {
       ctx.fillRect(bx, by, bw * Math.max(0, this.hp / this.maxHp), bh);
     }
 
+    // Cast telegraph charge ring
+    if (this.castCharge > 0.05 && !isFrozen) {
+      ctx.save();
+      ctx.strokeStyle = id === 'banshee' ? '#67e8f9' : '#fb7185';
+      ctx.globalAlpha = 0.35 + this.castCharge * 0.55;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sx, sy + bounceY, this.radius + 16 * (1 - this.castCharge) + 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (this.type.id === 'treasure_goblin') {
       const gPulse = 1 + Math.sin(time * 10) * 0.15;
       ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
@@ -557,66 +737,119 @@ export class Enemy {
       ctx.fill();
     }
 
-    if (this.burnTimer > 0) {
-      ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(sx, sy + bounceY, this.radius + 3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    if (this.poisonTimer > 0) {
-      ctx.fillStyle = 'rgba(132, 204, 22, 0.24)';
-      ctx.strokeStyle = 'rgba(163, 230, 53, 0.8)';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(sx, sy + bounceY, this.radius + 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    if (this.hitFlash > 0) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      ctx.beginPath();
-      ctx.arc(sx, sy + bounceY, this.radius + 3, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (this.slowTimer > 0) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(sx, sy + bounceY, this.radius + 2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
     if (id === 'bomber') {
-      const fusePulse = 0.5 + 0.5 * Math.sin(time * 12 + this.seed);
-      ctx.fillStyle = `rgba(239, 68, 68, ${0.14 + fusePulse * 0.22})`;
+      const fusePulse = 0.5 + 0.5 * Math.sin(time * 14 + this.seed);
+      ctx.fillStyle = `rgba(239, 68, 68, ${0.14 + fusePulse * 0.25})`;
       ctx.beginPath();
-      ctx.arc(sx, sy + bounceY, this.radius + 4 + fusePulse * 4, 0, Math.PI * 2);
+      ctx.arc(sx, sy + bounceY, this.radius + 4 + fusePulse * 4.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const animFrame: 0 | 1 = Math.sin(phase) >= 0 ? 0 : 1;
+    // Smooth 4-frame enemy sprite selection (0 -> 1 -> 2 -> 3)
+    const rawStep = Math.floor(((phase / (Math.PI * 0.5)) % 4 + 4) % 4);
+    const animFrame = rawStep as EnemyAnimFrame;
     const sprite = getEnemySprite(this.type, animFrame);
+    const visualFlip =
+      Math.abs(this.facingVisual) < 0.25
+        ? (this.facingX >= 0 ? 0.25 : -0.25)
+        : this.facingVisual;
+
     if (sprite) {
       ctx.save();
       ctx.imageSmoothingEnabled = false;
-      if (isFlyer) {
-        ctx.translate(sx + driftX, sy + bounceY);
-        ctx.rotate(tilt);
-        ctx.scale(this.facingX * scaleX, scaleY);
+      const baseAlpha = spawnEase * (isGhost ? 0.8 + Math.sin(time * 4.5 + this.seed) * 0.14 : 1);
+
+      // Subtle trailing ghostly afterimage for ethereal enemies
+      if (isGhost && sp >= 1 && !isFrozen) {
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.translate(sx + driftX - this.facingX * 6, sy + bounceY + 2);
+        ctx.rotate(tilt * 0.7);
+        ctx.scale(visualFlip * scaleX, scaleY);
         ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+        ctx.restore();
+      }
+
+      ctx.globalAlpha = baseAlpha;
+      if (isFlyer || isGhost) {
+        ctx.translate(sx + driftX + chargeJitterX, sy + bounceY);
+        ctx.rotate(tilt);
+        ctx.scale(visualFlip * scaleX, scaleY);
+        ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+        if (this.hitFlash > 0) {
+          const flashSp = getEnemyFlashSprite(this.type, animFrame);
+          if (flashSp) {
+            ctx.globalAlpha = Math.min(0.88, this.hitFlash * 9.5);
+            ctx.drawImage(flashSp, -flashSp.width / 2, -flashSp.height / 2);
+          }
+        }
       } else {
         // Pivot from the feet so walking lean and squash look grounded
         const footY = sprite.height * 0.42;
-        ctx.translate(sx + driftX, sy + bounceY + footY);
+        ctx.translate(sx + driftX + chargeJitterX, sy + bounceY + footY);
         ctx.rotate(tilt);
-        ctx.scale(this.facingX * scaleX, scaleY);
+        ctx.scale(visualFlip * scaleX, scaleY);
         ctx.drawImage(sprite, -sprite.width / 2, -sprite.height / 2 - footY);
+        if (this.hitFlash > 0) {
+          const flashSp = getEnemyFlashSprite(this.type, animFrame);
+          if (flashSp) {
+            ctx.globalAlpha = Math.min(0.88, this.hitFlash * 9.5);
+            ctx.drawImage(flashSp, -flashSp.width / 2, -flashSp.height / 2 - footY);
+          }
+        }
       }
+      ctx.restore();
+    }
+
+    // Animated status effect overlays (burn embers, poison bubbles, frost glint)
+    if (this.burnTimer > 0) {
+      ctx.save();
+      for (let f = 0; f < 3; f++) {
+        const ft = (time * 3.4 + this.seed + f * 0.33) % 1;
+        const fx = sx + Math.sin(time * 9 + f * 2.1) * (this.radius * 0.55);
+        const fy = sy + bounceY + this.radius * 0.4 - ft * (this.radius * 1.45);
+        ctx.globalAlpha = (1 - ft) * 0.9;
+        ctx.fillStyle = f === 0 ? '#fef08a' : '#f97316';
+        ctx.beginPath();
+        ctx.arc(fx, fy, (1 - ft) * 3.2 + 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (this.poisonTimer > 0) {
+      ctx.save();
+      for (let b = 0; b < 3; b++) {
+        const bt = (time * 2.4 + this.seed + b * 0.33) % 1;
+        const bx = sx + Math.cos(time * 5 + b * 2.3) * (this.radius * 0.6);
+        const by = sy + bounceY + this.radius * 0.3 - bt * (this.radius * 1.3);
+        ctx.globalAlpha = (1 - bt) * 0.85;
+        ctx.strokeStyle = '#bef264';
+        ctx.fillStyle = 'rgba(132, 204, 22, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.2 + bt * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (this.slowTimer > 0 || isFrozen) {
+      ctx.save();
+      ctx.strokeStyle = isFrozen ? 'rgba(186, 230, 253, 0.9)' : 'rgba(125, 211, 252, 0.72)';
+      ctx.fillStyle = isFrozen ? 'rgba(56, 189, 248, 0.25)' : 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = isFrozen ? 1.8 : 1.4;
+      const r = this.radius + 3;
+      ctx.beginPath();
+      for (let s = 0; s < 6; s++) {
+        const a = (Math.PI / 3) * s + (isFrozen ? 0 : time * 0.9);
+        const ix = sx + Math.cos(a) * r;
+        const iy = sy + bounceY + Math.sin(a) * r;
+        if (s === 0) ctx.moveTo(ix, iy);
+        else ctx.lineTo(ix, iy);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
   }

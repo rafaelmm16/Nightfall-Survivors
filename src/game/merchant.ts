@@ -72,7 +72,7 @@ export function updateWanderingMerchant(
       };
       eng.bannerText = 'MERCADOR ERRANTE APARECEU NO MAPA';
       eng.bannerTimer = 3.0;
-      gameAudio.playGem();
+      gameAudio.playMerchantAppear();
     }
     return false;
   }
@@ -106,7 +106,7 @@ export function purchaseMerchantOffer(
   p.gold -= offer.cost;
   offer.bought = true;
   eng.relics = eng.relics ?? [];
-  gameAudio.playChest();
+  gameAudio.playBuy();
   spawnParticles(eng, p.x, p.y, '#fbbf24', 18, 200);
 
   if (offerId === 'explosive_crits') {

@@ -47,7 +47,8 @@ export function damageEclipsePillarsInRadius(
         spawnParticles(eng, pil.x, pil.y, '#fde047', 20, 220);
         eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 10);
         eng.floatingTexts.push(new FloatingText(pil.x, pil.y - 20, '💥 PILAR DESTRUÍDO!', '#fde047', 16));
-        gameAudio.playChest();
+        gameAudio.playBreakDestructible();
+        gameAudio.playReaction('overload');
       }
     }
   }
@@ -172,7 +173,8 @@ export function updateEclipseArena(
       spawnParticles(eng, pil.x, pil.y, '#fde047', 20, 220);
       eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 10);
       eng.floatingTexts.push(new FloatingText(pil.x, pil.y - 20, '💥 PILAR DESTRUÍDO!', '#fde047', 16));
-      gameAudio.playChest();
+      gameAudio.playBreakDestructible();
+      gameAudio.playReaction('overload');
     }
   }
 

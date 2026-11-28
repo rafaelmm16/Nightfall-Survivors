@@ -311,7 +311,8 @@ export default function SurvivorGame() {
   }, [clearInputs, syncHud]);
 
   const backToMenu = useCallback(() => {
-    gameAudio.stopMusic();
+    gameAudio.setMusicDucked(false);
+    gameAudio.startMenuMusic();
     const eng = engRef.current;
     eng.state = 'menu';
     eng.player = null;
@@ -343,7 +344,7 @@ export default function SurvivorGame() {
           }
           p.addWeapon(wId, true);
           p.evolveWeapon(wId);
-          gameAudio.playChest();
+          gameAudio.playFusion();
           incrementTotalEvos();
           confetti({
             particleCount: 75,
@@ -353,7 +354,7 @@ export default function SurvivorGame() {
           });
         } else if (choice.isEvolution) {
           p.evolveWeapon(wId);
-          gameAudio.playChest();
+          gameAudio.playEvolution();
           incrementTotalEvos();
           confetti({
             particleCount: 55,
@@ -363,9 +364,11 @@ export default function SurvivorGame() {
           });
         } else {
           p.addWeapon(wId, eng.mode === 'infinite' || Boolean(p.weapons[wId]?.evolved));
+          gameAudio.playUiClick();
         }
       } else {
         p.addPassive(choice.id as HudSnapshot['passives'][number]['id'], eng.mode === 'infinite');
+        gameAudio.playUiClick();
       }
 
       for (const e of eng.enemies) {
@@ -431,7 +434,7 @@ export default function SurvivorGame() {
     const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
     eng.upgradeChoices = shuffled;
     setUpgradeChoices(shuffled);
-    gameAudio.playGem();
+    gameAudio.playReroll();
   }, [syncHud]);
 
   const buyLevelUpPotion = useCallback(() => {
@@ -449,7 +452,7 @@ export default function SurvivorGame() {
     }
     p.gold -= cost;
     p.hp = Math.min(p.maxHp, p.hp + 35);
-    gameAudio.playGem();
+    gameAudio.playHeal();
     syncHud(null);
   }, [syncHud]);
 
@@ -478,7 +481,7 @@ export default function SurvivorGame() {
     const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
     eng.upgradeChoices = shuffled;
     setUpgradeChoices(shuffled);
-    gameAudio.playHit();
+    gameAudio.playBanish();
   }, [clearInputs, syncHud]);
 
   const handleTriggerDash = useCallback(() => {
@@ -588,6 +591,30 @@ export default function SurvivorGame() {
     onRetry: handleStartCurrentRun,
     onBackToMenu: backToMenu,
   });
+
+  useEffect(() => {
+    const ducked =
+      gameState === 'levelup' ||
+      gameState === 'chest' ||
+      gameState === 'merchant' ||
+      gameState === 'paused';
+    gameAudio.setMusicDucked(ducked);
+  }, [gameState]);
+
+  useEffect(() => {
+    if (gameState !== 'menu') return;
+    const unlockMenuMusic = () => {
+      if (engRef.current.state === 'menu' && !gameAudio.isMusicPlaying()) {
+        gameAudio.startMenuMusic();
+      }
+    };
+    window.addEventListener('pointerdown', unlockMenuMusic, { once: true });
+    window.addEventListener('keydown', unlockMenuMusic, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockMenuMusic);
+      window.removeEventListener('keydown', unlockMenuMusic);
+    };
+  }, [gameState]);
 
   useEffect(() => {
     const initialTouch =

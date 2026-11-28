@@ -54,7 +54,7 @@ export function applyPlayerHazardDamage(
       eng.parryHasteTimer = Math.max(eng.parryHasteTimer ?? 0, 4.0);
     }
     eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + (isPerfectParry ? 6 : 4));
-    gameAudio.playParry();
+    gameAudio.playParry(isPerfectParry);
     spawnParticles(eng, p.x, p.y, isPerfectParry ? "#fde047" : "#38bdf8", 20, 230);
     const shockR = isPerfectParry ? 175 : 145;
     eng.visualEffects.push({
@@ -198,7 +198,7 @@ export function applyPlayerHazardDamage(
         maxLife: 0.5,
       });
       spawnParticles(eng, p.x, p.y, "#fde047", 26, 260);
-      gameAudio.playChest();
+      gameAudio.playRevive();
       eng.bannerText = "RESSURREIÇÃO DA FÊNIX";
       eng.bannerTimer = 2.8;
       return false;
@@ -257,7 +257,7 @@ export function updateShrines(
       sh.progress += dt;
       if (sh.progress >= sh.duration) {
         eng.shrines.splice(i, 1);
-        gameAudio.playChest();
+        gameAudio.playShrine();
         if (eng.activeChallenge?.kind === "shrine") {
           eng.activeChallenge.progress += 1;
         }
@@ -394,6 +394,7 @@ export function updateBossHazards(
       }
       cb.onDailyProgress?.({ gold: 3 });
       eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 1.5);
+      gameAudio.playGraze();
       spawnParticles(eng, p.x, p.y, "#38bdf8", 5, 110);
       if (eng.floatingTexts.length < 40) {
         eng.floatingTexts.push(new FloatingText(p.x, p.y - 26, "⚡ ESQUIVA! +3🪙", "#7dd3fc", 13));
@@ -568,6 +569,7 @@ export function updateDestructibles(
     }
     if (broken) {
       eng.destructibles.splice(i, 1);
+      gameAudio.playBreakDestructible();
       if (eng.activeChallenge?.kind === "destructibles") {
         eng.activeChallenge.progress += 1;
       }
@@ -606,7 +608,7 @@ export function updateNightEvents(
       eng.nightEvent = { ...pick, timeLeft: pick.duration };
       eng.bannerText = `EVENTO · ${pick.title.toUpperCase()}`;
       eng.bannerTimer = 3.0;
-      gameAudio.playBossWarning();
+      gameAudio.playNightEvent();
 
       if (pick.kind === "swarm") {
         for (let k = 0; k < 14; k++) {

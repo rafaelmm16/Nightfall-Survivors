@@ -148,6 +148,7 @@ export function updateWeapons(
       continue;
     }
     wState.timer = (stats.cooldown ?? 1.0) * cdMult;
+    p.triggerAttackAnim(0.13);
 
     if (id === 'whip') {
       gameAudio.playShoot('whip');
@@ -256,7 +257,7 @@ export function updateWeapons(
         }
       }
     } else if (id === 'dagger') {
-      gameAudio.playShoot('wand');
+      gameAudio.playShoot('blade');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 560;
       const baseAngle = Math.atan2(p.facingY, p.facingX);
@@ -282,7 +283,7 @@ export function updateWeapons(
       }
     } else if (id === 'fireball') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('axe');
+      gameAudio.playShoot('fire');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 340;
       const aoeRadius = (stats.aoeRadius ?? 56) * p.areaMult;
@@ -375,7 +376,7 @@ export function updateWeapons(
       }
     } else if (id === 'scythe') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('axe');
+      gameAudio.playShoot('blade');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 380;
       const pierce = stats.pierce ?? 4;
@@ -411,7 +412,7 @@ export function updateWeapons(
       }
     } else if (id === 'frost') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('wand');
+      gameAudio.playShoot('frost');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 440;
       const pierce = stats.pierce ?? 2;
@@ -437,7 +438,7 @@ export function updateWeapons(
         );
       }
     } else if (id === 'boomerang') {
-      gameAudio.playShoot('axe');
+      gameAudio.playShoot('holy');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 440;
       const pierce = stats.pierce ?? 99;
@@ -481,7 +482,7 @@ export function updateWeapons(
       }
     } else if (id === 'poison') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('wand');
+      gameAudio.playShoot('poison');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 340;
       const aoeRadius = (stats.aoeRadius ?? 64) * p.areaMult;
@@ -507,7 +508,7 @@ export function updateWeapons(
         );
       }
     } else if (id === 'spear') {
-      gameAudio.playShoot('whip');
+      gameAudio.playShoot('holy');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 640;
       const pierce = stats.pierce ?? 5;
@@ -548,7 +549,7 @@ export function updateWeapons(
     } else if (id === 'meteor') {
       const candidates = visibleEnemies;
       if (candidates.length === 0) continue;
-      gameAudio.playShoot('lightning');
+      gameAudio.playShoot('fire');
       const count = stats.count ?? 1;
       const aoeRadius = (stats.aoeRadius ?? 68) * p.areaMult;
       for (let i = 0; i < count; i++) {
@@ -582,7 +583,7 @@ export function updateWeapons(
       }
     } else if (id === 'crossbow') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('wand');
+      gameAudio.playShoot('bow');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 580;
       const pierce = stats.pierce ?? 2;
@@ -644,7 +645,7 @@ export function updateWeapons(
       }
     } else if (id === 'thermo_orb') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('lightning');
+      gameAudio.playShoot('fire');
       const count = stats.count ?? 4;
       const speed = stats.speed ?? 470;
       const aoeRadius = (stats.aoeRadius ?? 105) * p.areaMult;
@@ -770,7 +771,7 @@ export function updateWeapons(
         );
       }
     } else if (id === 'eclipse_nova') {
-      gameAudio.playShoot('lightning');
+      gameAudio.playShoot('void');
       const aoeRadius = (stats.aoeRadius ?? 145) * p.areaMult;
       const count = stats.count ?? 3;
       eng.visualEffects.push({
@@ -814,7 +815,7 @@ export function updateWeapons(
       }
     } else if (id === 'chakram') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('axe');
+      gameAudio.playShoot('blade');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 440;
       const pierce = stats.pierce ?? 3;
@@ -842,7 +843,7 @@ export function updateWeapons(
     } else if (id === 'soul_vortex') {
       const alive = visibleEnemies;
       if (alive.length === 0) continue;
-      gameAudio.playShoot('lightning');
+      gameAudio.playShoot('void');
       const count = stats.count ?? 5;
       const speed = stats.speed ?? 540;
       const pierce = stats.pierce ?? 6;
@@ -951,7 +952,7 @@ export function updateWeapons(
       }
     } else if (id === 'blood_lance') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('whip');
+      gameAudio.playShoot('bow');
       const count = stats.count ?? 1;
       const speed = stats.speed ?? 580;
       const pierce = stats.pierce ?? 4;
@@ -984,7 +985,7 @@ export function updateWeapons(
       }
     } else if (id === 'celestial_lance') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('lightning');
+      gameAudio.playShoot('holy');
       const count = stats.count ?? 4;
       const speed = stats.speed ?? 660;
       const pierce = stats.pierce ?? 10;
@@ -1017,7 +1018,7 @@ export function updateWeapons(
         p.healWithShield(3);
       }
     } else if (id === 'holy_sword') {
-      gameAudio.playShoot('whip');
+      gameAudio.playShoot('holy');
       const count = stats.count ?? 1;
       const speed = (stats.speed ?? 440) * p.projSpeedMult;
       const pierce = stats.pierce ?? 3;
@@ -1047,7 +1048,7 @@ export function updateWeapons(
       }
     } else if (id === 'void_orb') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('axe');
+      gameAudio.playShoot('void');
       const count = stats.count ?? 1;
       const speed = (stats.speed ?? 220) * p.projSpeedMult;
       const aoeRadius = (stats.aoeRadius ?? 68) * p.areaMult;
@@ -1073,7 +1074,7 @@ export function updateWeapons(
         );
       }
     } else if (id === 'ember_fan') {
-      gameAudio.playShoot('wand');
+      gameAudio.playShoot('fire');
       const count = stats.count ?? 3;
       const speed = (stats.speed ?? 440) * p.projSpeedMult;
       const pierce = stats.pierce ?? 1;
@@ -1128,7 +1129,7 @@ export function updateWeapons(
         );
       }
     } else if (id === 'phantom_claw') {
-      gameAudio.playShoot('whip');
+      gameAudio.playShoot('blade');
       const count = stats.count ?? 1;
       const range = (stats.range ?? 95) * p.areaMult;
       const r2 = range * range;
@@ -1193,7 +1194,7 @@ export function updateWeapons(
         );
       }
     } else if (id === 'lunar_disc') {
-      gameAudio.playShoot('axe');
+      gameAudio.playShoot('frost');
       const count = stats.count ?? 1;
       const speed = (stats.speed ?? 340) * p.projSpeedMult;
       const pierce = stats.pierce ?? 5;
@@ -1222,7 +1223,7 @@ export function updateWeapons(
       }
     } else if (id === 'plague_flask') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('wand');
+      gameAudio.playShoot('poison');
       const count = stats.count ?? 1;
       const speed = (stats.speed ?? 320) * p.projSpeedMult;
       const aoeRadius = (stats.aoeRadius ?? 62) * p.areaMult;
@@ -1248,7 +1249,7 @@ export function updateWeapons(
         );
       }
     } else if (id === 'solar_eclipse') {
-      gameAudio.playShoot('whip');
+      gameAudio.playShoot('holy');
       const count = stats.count ?? 8;
       const speed = (stats.speed ?? 560) * p.projSpeedMult;
       const pierce = stats.pierce ?? 10;
@@ -1273,7 +1274,7 @@ export function updateWeapons(
       }
     } else if (id === 'abyssal_storm') {
       if (visibleEnemies.length === 0) continue;
-      gameAudio.playShoot('lightning');
+      gameAudio.playShoot('void');
       const count = stats.count ?? 5;
       const speed = (stats.speed ?? 680) * p.projSpeedMult;
       const pierce = stats.pierce ?? 8;
