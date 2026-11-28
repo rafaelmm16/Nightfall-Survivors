@@ -77,8 +77,11 @@ export default function SurvivorGame() {
     refundAllTalents,
     updateSettings,
     claimDailyChallenge,
+    claimDailyBonus,
+    rerollDailyChallenge,
     handleDailyProgress,
     claimAchievement,
+    claimAllRewards,
     recordRunEnd,
     handleExportSave,
     handleImportSave,
@@ -174,7 +177,7 @@ export default function SurvivorGame() {
       dashMaxCooldown: p.dashCooldownDuration,
       furyTimer: p.furyBuffTimer,
       freezeTimer: eng.freezeTimer,
-      revivalsLeft: Math.max(0, (p.passives.revival || 0) - p.revivalsUsed),
+      revivalsLeft: Math.max(0, (p.passives.revival || 0) + p.bonusRevivals - p.revivalsUsed),
       combo: eng.comboCount ?? 0,
       maxCombo: eng.maxCombo ?? 0,
       comboTimer: eng.comboTimer ?? 0,
@@ -226,7 +229,8 @@ export default function SurvivorGame() {
       fresh.player.expeditionBuffs = activeExpBuffs;
 
       // Apply Constellation Talents
-      const { bonusRerolls } = applyConstellationTalents(fresh.player, talents);
+      const { bonusRerolls, bonusBanishes, bonusStartGold } = applyConstellationTalents(fresh.player, talents);
+      if (bonusStartGold > 0) fresh.player.gold += bonusStartGold;
 
       // Apply Daily Seed Mutators
       if (fresh.dailyMutators.includes('turbo_speed')) fresh.player.baseSpeed *= 1.3;
@@ -243,7 +247,7 @@ export default function SurvivorGame() {
         fresh.player2 = p2;
       }
       fresh.rerollsLeft = (fresh.rerollsLeft ?? 3) + (metaRef.current.permUpgrades.rerollPerm || 0) + bonusRerolls;
-      fresh.banishesLeft = (fresh.banishesLeft ?? 2) + (metaRef.current.permUpgrades.banishPerm || 0);
+      fresh.banishesLeft = (fresh.banishesLeft ?? 2) + (metaRef.current.permUpgrades.banishPerm || 0) + bonusBanishes;
       if (activeExpBuffs.includes('iron_aegis')) {
         fresh.player.baseMaxHp += 40;
         fresh.player.maxHp += 40;
@@ -803,7 +807,10 @@ export default function SurvivorGame() {
             engRef.current.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings, ...patch };
           }}
           onClaimDaily={claimDailyChallenge}
+          onClaimDailyBonus={claimDailyBonus}
+          onRerollDaily={rerollDailyChallenge}
           onClaimAchievement={claimAchievement}
+          onClaimAllRewards={claimAllRewards}
           onExportSave={handleExportSave}
           onImportSave={handleImportSave}
           devMode={devMode}

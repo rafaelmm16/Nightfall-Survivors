@@ -247,10 +247,15 @@ export interface InGameChallenge {
   rewardXp: number;
 }
 
+export const DAILY_BONUS_GOLD = 250;
+
 export interface DailyProgress {
   dateKey: string;
   progress: Record<string, number>;
   claimed: string[];
+  customIds?: string[];
+  rerollsUsed?: number;
+  bonusClaimed?: boolean;
 }
 
 export interface AchievementProgress {
@@ -263,6 +268,8 @@ export interface AchievementProgress {
     maxCombo?: number;
     maxLevel?: number;
     curseSurvived?: number;
+    totalRuns?: number;
+    totalGoldEarned?: number;
   };
 }
 
@@ -312,19 +319,39 @@ export type TalentId =
   | 'carnage_1'
   | 'carnage_2'
   | 'carnage_2b'
+  | 'carnage_3'
+  | 'carnage_3b'
   | 'carnage_key'
   | 'bastion_1'
   | 'bastion_2'
   | 'bastion_2b'
+  | 'bastion_3'
+  | 'bastion_3b'
   | 'bastion_key'
   | 'arcane_1'
   | 'arcane_2'
   | 'arcane_2b'
+  | 'arcane_3'
+  | 'arcane_3b'
   | 'arcane_key'
   | 'shadow_1'
   | 'shadow_2'
   | 'shadow_2b'
-  | 'shadow_key';
+  | 'shadow_3'
+  | 'shadow_3b'
+  | 'shadow_key'
+  | 'blood_1'
+  | 'blood_2'
+  | 'blood_2b'
+  | 'blood_3'
+  | 'blood_3b'
+  | 'blood_key'
+  | 'tempest_1'
+  | 'tempest_2'
+  | 'tempest_2b'
+  | 'tempest_3'
+  | 'tempest_3b'
+  | 'tempest_key';
 
 export type MerchantOfferId =
   | 'explosive_crits'
@@ -462,6 +489,14 @@ export function formatTime(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+export function formatMissionValue(kind: string, value: number): string {
+  const safe = Math.max(0, Math.floor(value));
+  if (kind === 'survive_sec' || kind === 'maxElapsed' || kind === 'curseSurvived' || kind === 'elapsed') {
+    return formatTime(safe);
+  }
+  return safe.toLocaleString('pt-BR');
+}
+
 export function getAchievementValue(ach: AchievementDef, meta: MetaProgress): number {
   const stats = meta.achievements?.stats ?? {
     totalKills: 0,
@@ -482,13 +517,19 @@ export function getAchievementValue(ach: AchievementDef, meta: MetaProgress): nu
       return stats.maxCombo ?? 0;
     case 'unlockedWeapons':
       return meta.unlockedWeapons.length;
+    case 'unlockedChars':
+      return meta.unlockedChars.length;
+    case 'unlockedTalents':
+      return (meta.unlockedTalents ?? []).length;
+    case 'totalRuns':
+      return stats.totalRuns ?? 0;
     case 'maxLevel':
       return stats.maxLevel ?? 0;
     case 'curseSurvived':
       return stats.curseSurvived ?? 0;
     case 'totalGold':
     default:
-      return meta.totalGold;
+      return Math.max(meta.totalGold, stats.totalGoldEarned ?? 0);
   }
 }
 

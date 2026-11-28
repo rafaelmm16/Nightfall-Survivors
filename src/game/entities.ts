@@ -60,6 +60,10 @@ export class Player {
   public baseProjSpeedMult = 1;
   public baseLifestealChance = 0;
   public baseThornsDmg = 0;
+  public bonusRevivals = 0;
+  public bonusPierce = 0;
+  public bonusProjCount = 0;
+  public bloodPactEnabled = false;
 
   public weapons: Partial<Record<WeaponId, WeaponState>> = {};
   public passives: Partial<Record<PassiveId, number>> = {};
@@ -123,7 +127,8 @@ export class Player {
     const windArcana = this.arcanas.includes('wind_fury') ? 1.25 : 1;
     const expFury = this.expeditionBuffs.includes('fury_elixir') ? 1.2 : 1;
     const midasBonus = 1 + Math.min(0.3, Math.floor(this.gold / 100) * 0.03);
-    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana * expFury * midasBonus;
+    const bloodPact = this.bloodPactEnabled && this.hp < this.maxHp * 0.65 ? 1.22 : 1;
+    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana * expFury * midasBonus * bloodPact;
   }
 
   get cooldownMult(): number {

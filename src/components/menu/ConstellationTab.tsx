@@ -4,9 +4,11 @@ import React, { useMemo, useState } from 'react';
 import { Check, Crown, Lock, RotateCcw, Undo2 } from 'lucide-react';
 import {
   canRefundTalent,
+  isBranchMastered,
   isTalentReqMet,
   TALENT_BRANCHES,
   TALENT_NODES,
+  TalentBranchId,
   TalentNodeDef,
 } from '@/game/constellation';
 import { MetaProgress, TalentId } from '@/game/types';
@@ -21,14 +23,16 @@ interface ConstellationTabProps {
 }
 
 const NODE_POS: Record<string, { x: number; y: number }> = {
-  '1-center': { x: 130, y: 38 },
-  '2-left': { x: 58, y: 126 },
-  '2-right': { x: 202, y: 126 },
-  '3-center': { x: 130, y: 214 },
+  '1-center': { x: 140, y: 36 },
+  '2-left': { x: 68, y: 118 },
+  '2-right': { x: 212, y: 118 },
+  '3-left': { x: 68, y: 204 },
+  '3-right': { x: 212, y: 204 },
+  '4-center': { x: 140, y: 292 },
 };
 
 function getNodePos(node: TalentNodeDef): { x: number; y: number } {
-  return NODE_POS[`${node.tier}-${node.slot}`] ?? { x: 130, y: 126 };
+  return NODE_POS[`${node.tier}-${node.slot}`] ?? { x: 140, y: 160 };
 }
 
 export function ConstellationTab({
@@ -39,6 +43,7 @@ export function ConstellationTab({
 }: ConstellationTabProps) {
   const unlocked = useMemo(() => meta.unlockedTalents ?? [], [meta.unlockedTalents]);
   const [selectedId, setSelectedId] = useState<TalentId>('carnage_1');
+  const [branchFilter, setBranchFilter] = useState<'all' | TalentBranchId>('all');
 
   const selectedNode = useMemo(
     () => TALENT_NODES.find((n) => n.id === selectedId) ?? TALENT_NODES[0],
@@ -48,6 +53,14 @@ export function ConstellationTab({
   const selectedBranch = useMemo(
     () => TALENT_BRANCHES.find((b) => b.id === selectedNode.branch) ?? TALENT_BRANCHES[0],
     [selectedNode]
+  );
+
+  const visibleBranches = useMemo(
+    () =>
+      branchFilter === 'all'
+        ? TALENT_BRANCHES
+        : TALENT_BRANCHES.filter((b) => b.id === branchFilter),
+    [branchFilter]
   );
 
   const totalGoldSpent = useMemo(
@@ -60,14 +73,18 @@ export function ConstellationTab({
   );
 
   const keystonesUnlocked = useMemo(
-    () =>
-      TALENT_NODES.filter((n) => n.isKeystone && unlocked.includes(n.id)).length,
+    () => TALENT_NODES.filter((n) => n.isKeystone && unlocked.includes(n.id)).length,
     [unlocked]
   );
 
   const totalKeystones = useMemo(
     () => TALENT_NODES.filter((n) => n.isKeystone).length,
     []
+  );
+
+  const masteredBranches = useMemo(
+    () => TALENT_BRANCHES.filter((b) => isBranchMastered(b.id, unlocked)),
+    [unlocked]
   );
 
   const activeSummaryChips = useMemo(
@@ -78,7 +95,15 @@ export function ConstellationTab({
   const selOwned = unlocked.includes(selectedNode.id);
   const selReqMet = isTalentReqMet(selectedNode, unlocked);
   const selCanBuy = !selOwned && selReqMet && meta.totalGold >= selectedNode.cost;
-  const selCanRefund = selOwned && Boolean(onRefundTalent) && canRefundTalent(selectedNode.id, unlocked);
+  const selCanRefund =
+    selOwned && Boolean(onRefundTalent) && canRefundTalent(selectedNode.id, unlocked);
+
+  const selBranchNodes = useMemo(
+    () => TALENT_NODES.filter((n) => n.branch === selectedBranch.id),
+    [selectedBranch]
+  );
+  const selBranchUnlocked = selBranchNodes.filter((n) => unlocked.includes(n.id)).length;
+  const selBranchMastered = selBranchUnlocked === selBranchNodes.length;
 
   const reqNodes = useMemo(
     () =>
@@ -106,8 +131,9 @@ export function ConstellationTab({
         <div>
           <h2>Árvore de Talentos</h2>
           <p>
-            Trilhe especializações em <strong>4 Constelações</strong>, escolha ramificações e desperte{' '}
-            <strong>Pedras Angulares</strong> que transformam seu combate.
+            Trilhe especializações em <strong>6 Constelações</strong>, desperte{' '}
+            <strong>Pedras Angulares</strong> e complete os 6 nós de uma constelação para ativar seu{' '}
+            <strong>Bônus de Domínio</strong>.
           </p>
         </div>
         <div className="mm-shop-actions">
@@ -123,8 +149,8 @@ export function ConstellationTab({
         </div>
       </div>
 
-      {/* Live Constellation Stats & Active Build Strip */}
-      <div className="talent-overview-bar">
+      {/* Live Constellation Stats */}
+      <div className="talent-overview-bar five-cols">
         <div className="talent-stat-pill">
           <span>Talentos Ativos</span>
           <strong>
@@ -135,6 +161,12 @@ export function ConstellationTab({
           <span>Pedras Angulares</span>
           <strong>
             {keystonesUnlocked} / {totalKeystones}
+          </strong>
+        </div>
+        <div className="talent-stat-pill">
+          <span>Domínios</span>
+          <strong className={masteredBranches.length > 0 ? 'gold-highlight' : ''}>
+            <Crown size={12} /> {masteredBranches.length} / {TALENT_BRANCHES.length}
           </strong>
         </div>
         <div className="talent-stat-pill">
@@ -151,9 +183,62 @@ export function ConstellationTab({
         </div>
       </div>
 
-      {activeSummaryChips.length > 0 && (
+      {/* Branch Filter Bar */}
+      <div className="mm-filter-bar talent-filter-bar">
+        <button
+          type="button"
+          className={`mm-filter-pill ${branchFilter === 'all' ? 'active' : ''}`}
+          onClick={() => setBranchFilter('all')}
+        >
+          Todas ({TALENT_BRANCHES.length})
+        </button>
+        {TALENT_BRANCHES.map((branch) => {
+          const bNodes = TALENT_NODES.filter((n) => n.branch === branch.id);
+          const count = bNodes.filter((n) => unlocked.includes(n.id)).length;
+          const mastered = count === bNodes.length;
+          return (
+            <button
+              key={branch.id}
+              type="button"
+              className={`mm-filter-pill talent-branch-filter ${branchFilter === branch.id ? 'active' : ''}`}
+              style={{ '--branch-color': branch.color } as React.CSSProperties}
+              onClick={() => {
+                setBranchFilter(branch.id);
+                const firstNode = bNodes[0];
+                if (firstNode) setSelectedId(firstNode.id);
+              }}
+            >
+              <TalentBranchIcon id={branch.id} size={12} />
+              <span>{branch.name}</span>
+              <small className={mastered ? 'mastered' : ''}>
+                {count}/{bNodes.length}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+
+      {(activeSummaryChips.length > 0 || masteredBranches.length > 0) && (
         <div className="talent-active-chips">
           <span className="talent-active-label">Bônus Ativos:</span>
+          {masteredBranches.map((br) => (
+            <button
+              key={`mastery-${br.id}`}
+              type="button"
+              className="talent-bonus-chip mastery"
+              style={{ '--branch-color': br.color } as React.CSSProperties}
+              onClick={() => {
+                setBranchFilter(br.id);
+                const keyNode = TALENT_NODES.find((n) => n.branch === br.id && n.isKeystone);
+                if (keyNode) setSelectedId(keyNode.id);
+              }}
+            >
+              <Crown size={10} />
+              <span>
+                {br.name}: {br.masteryBonus}
+              </span>
+            </button>
+          ))}
           {activeSummaryChips.map((n) => {
             const br = TALENT_BRANCHES.find((b) => b.id === n.branch);
             return (
@@ -173,14 +258,13 @@ export function ConstellationTab({
       )}
 
       <div className="talent-workspace">
-        {/* 2x2 Visual Diamond Constellation Trees */}
-        <div className="constellation-grid">
-          {TALENT_BRANCHES.map((branch) => {
+        {/* Visual 4-Tier Diamond Constellation Trees */}
+        <div className={`constellation-grid ${branchFilter !== 'all' ? 'single-focus' : ''}`}>
+          {visibleBranches.map((branch) => {
             const nodes = TALENT_NODES.filter((n) => n.branch === branch.id);
             const branchUnlockedCount = nodes.filter((n) => unlocked.includes(n.id)).length;
             const branchMastered = branchUnlockedCount === nodes.length;
 
-            // Build SVG edges from each node's prerequisites
             const edges: Array<{
               key: string;
               x1: number;
@@ -241,11 +325,11 @@ export function ConstellationTab({
                   <div className="constellation-branch-sub">{branch.subtitle}</div>
                 </div>
 
-                {/* Diamond Constellation Graph */}
+                {/* 4-Tier Constellation Graph */}
                 <div className="constellation-canvas">
                   <svg
                     className="constellation-svg"
-                    viewBox="0 0 260 264"
+                    viewBox="0 0 280 340"
                     preserveAspectRatio="none"
                     aria-hidden="true"
                   >
@@ -283,14 +367,14 @@ export function ConstellationTab({
                           isSelected ? 'selected' : ''
                         }`}
                         style={{
-                          left: `${(pos.x / 260) * 100}%`,
-                          top: `${(pos.y / 264) * 100}%`,
+                          left: `${(pos.x / 280) * 100}%`,
+                          top: `${(pos.y / 340) * 100}%`,
                         }}
                         onClick={() => handleNodeClick(node)}
                         title={`${node.name} — ${node.description}`}
                       >
                         <span className="talent-node-medallion">
-                          <TalentNodeIcon id={node.id} size={node.isKeystone ? 22 : 18} />
+                          <TalentNodeIcon id={node.id} size={node.isKeystone ? 21 : 17} />
                           {isOwned && (
                             <span className="talent-node-check" aria-hidden="true">
                               <Check size={9} strokeWidth={3} />
@@ -309,6 +393,17 @@ export function ConstellationTab({
                       </button>
                     );
                   })}
+                </div>
+
+                {/* Real Branch Mastery Plaque */}
+                <div className={`constellation-mastery-box ${branchMastered ? 'unlocked' : ''}`}>
+                  <div className="constellation-mastery-head">
+                    <Crown size={11} />
+                    <span>
+                      {branchMastered ? `${branch.masteryLabel} Ativo` : `Domínio (${branchUnlockedCount}/${nodes.length})`}
+                    </span>
+                  </div>
+                  <div className="constellation-mastery-text">{branch.masteryBonus}</div>
                 </div>
               </div>
             );
@@ -417,6 +512,16 @@ export function ConstellationTab({
                 )}
               </button>
             )}
+          </div>
+
+          <div className={`constellation-mastery-box inspector ${selBranchMastered ? 'unlocked' : ''}`}>
+            <div className="constellation-mastery-head">
+              <Crown size={11} />
+              <span>
+                {selectedBranch.masteryLabel} ({selBranchUnlocked}/{selBranchNodes.length})
+              </span>
+            </div>
+            <div className="constellation-mastery-text">{selectedBranch.masteryBonus}</div>
           </div>
 
           <p className="talent-inspector-hint">

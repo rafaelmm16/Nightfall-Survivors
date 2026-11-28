@@ -69,16 +69,21 @@ export function updateWeapons(
   const dailyHasteCd = (eng.dailyMutators ?? []).includes('arcane_haste') ? 0.7 : 1;
   const cdMult = (p.cooldownMult * hyperCd * echoCd * parryHasteCd * dailyHasteCd) / (1 + comboBonus);
 
-  const bonusCount = p.arcanas.includes('multishot') ? 1 : 0;
+  const bonusCount = (p.arcanas.includes('multishot') ? 1 : 0) + p.bonusProjCount;
 
   for (const [id, wState] of Object.entries(p.weapons) as Array<
     [WeaponId, NonNullable<(typeof p.weapons)[WeaponId]>]
   >) {
     const rawStats = getWeaponStats(id, wState.level, wState.evolved);
-    const stats =
-      bonusCount > 0 && rawStats.count !== undefined && id !== 'orbs'
-        ? { ...rawStats, count: rawStats.count + bonusCount }
-        : rawStats;
+    const stats = {
+      ...rawStats,
+      ...(bonusCount > 0 && rawStats.count !== undefined && id !== 'orbs'
+        ? { count: rawStats.count + bonusCount }
+        : {}),
+      ...(p.bonusPierce > 0 && rawStats.pierce !== undefined
+        ? { pierce: rawStats.pierce + p.bonusPierce }
+        : {}),
+    };
 
     if (id === 'orbs') {
       eng.orbAngle += (stats.rotSpeed ?? 2.6) * dt;

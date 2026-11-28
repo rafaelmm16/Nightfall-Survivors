@@ -11,8 +11,23 @@ import {
   WEAPONS,
 } from '../data';
 import { getDailySeedConfig } from '../dailySeed';
-import { applyConstellationTalents, canRefundTalent, canUnlockTalent, TALENT_NODES } from '../constellation';
-import { buildChestReward, buildUpgradePool, createInitialEngineState, pickBestAutoUpgradeIndex, purchaseMerchantOffer, triggerUltimate } from '../engine';
+import {
+  applyConstellationTalents,
+  canRefundTalent,
+  canUnlockTalent,
+  isBranchMastered,
+  TALENT_BRANCHES,
+  TALENT_NODES,
+} from '../constellation';
+import {
+  buildChestReward,
+  buildUpgradePool,
+  createInitialEngineState,
+  pickBestAutoUpgradeIndex,
+  purchaseMerchantOffer,
+  triggerDash,
+  triggerUltimate,
+} from '../engine';
 import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
 import { applyPlayerHazardDamage, updateBossHazards } from '../engineHelpers';
 import { Enemy, Pickup, Player, Projectile } from '../entities';
@@ -26,7 +41,7 @@ import { CHARACTER_ANIM_SPRITES, CHARACTER_SPRITES } from '../icons/characterSpr
 import { ENEMY_SPRITES } from '../icons/enemySprites';
 import { PASSIVE_SPRITES, UPGRADE_SPRITES } from '../icons/itemSprites';
 import { EVOLVED_WEAPON_SPRITES, PROJECTILE_SPRITES, WEAPON_SPRITES } from '../icons/weaponSprites';
-import { getAchievementValue } from '../types';
+import { formatMissionValue, getAchievementValue } from '../types';
 
 describe('Survivor Game Core Logic', () => {
   it('scales weapon stats beyond max level in infinite mode', () => {
@@ -64,11 +79,16 @@ describe('Survivor Game Core Logic', () => {
     expect(pool.some((c) => c.kind === 'weapon' && c.id === 'wand')).toBe(false);
   });
 
-  it('generates deterministic daily challenges for a given date', () => {
+  it('generates deterministic daily challenges with 3 distinct kinds and supports custom reroll IDs', () => {
     const a = getDailyChallengesForDate('2026-11-16');
     const b = getDailyChallengesForDate('2026-11-16');
     expect(a).toHaveLength(3);
     expect(a.map((c) => c.id)).toEqual(b.map((c) => c.id));
+    expect(new Set(a.map((c) => c.kind)).size).toBe(3);
+
+    const custom = getDailyChallengesForDate('2026-11-16', ['d_kills_150', 'd_boss_1', 'd_evo_1']);
+    expect(custom.map((c) => c.id)).toEqual(['d_kills_150', 'd_boss_1', 'd_evo_1']);
+    expect(formatMissionValue('survive_sec', 185)).toBe('03:05');
   });
 
   it('rejects invalid save JSON and accepts valid save JSON', () => {
@@ -162,17 +182,31 @@ describe('Survivor Game Core Logic', () => {
     }
   });
 
-  it('computes achievement progress via getAchievementValue', () => {
+  it('computes achievement progress via getAchievementValue including cumulative gold, runs, and talents', () => {
+    expect(ACHIEVEMENTS.length).toBe(24);
     const meta = getDefaultMeta();
-    meta.totalGold = 500;
+    meta.totalGold = 200;
+    meta.unlockedTalents = ['carnage_1', 'carnage_2', 'bastion_1', 'arcane_1', 'shadow_1', 'blood_1'];
     meta.achievements = {
       claimed: [],
-      stats: { totalKills: 300, totalBosses: 2, totalEvos: 1, maxElapsed: 120, maxCombo: 210 },
+      stats: {
+        totalKills: 300,
+        totalBosses: 2,
+        totalEvos: 1,
+        maxElapsed: 120,
+        maxCombo: 210,
+        totalRuns: 6,
+        totalGoldEarned: 1250,
+      },
     };
     const comboAch = ACHIEVEMENTS.find((a) => a.id === 'ach_combo_200')!;
     const goldAch = ACHIEVEMENTS.find((a) => a.id === 'ach_gold_1000')!;
+    const runsAch = ACHIEVEMENTS.find((a) => a.id === 'ach_runs_5')!;
+    const talentsAch = ACHIEVEMENTS.find((a) => a.id === 'ach_talents_6')!;
     expect(getAchievementValue(comboAch, meta)).toBe(210);
-    expect(getAchievementValue(goldAch, meta)).toBe(500);
+    expect(getAchievementValue(goldAch, meta)).toBe(1250); // never drops when gold is spent
+    expect(getAchievementValue(runsAch, meta)).toBe(6);
+    expect(getAchievementValue(talentsAch, meta)).toBe(6);
   });
 
   it('scales xpToNext steeply on level up and stores selected curses', () => {
@@ -472,35 +506,76 @@ describe('Survivor Game Core Logic', () => {
     expect(eng.projectiles.some((pr) => pr.weaponId === 'spear' && pr.evolved)).toBe(true);
   });
 
-  it('enforces branching talent prerequisites, safe node refunds, and applies new talent bonuses', () => {
-    expect(TALENT_NODES.length).toBe(16);
+  it('enforces 6-branch 4-tier talent prerequisites, safe node refunds, mastery bonuses, and dash daggers', () => {
+    expect(TALENT_BRANCHES.length).toBe(6);
+    expect(TALENT_NODES.length).toBe(36);
 
-    // Branching diamond unlock: either tier-2 fork satisfies the Keystone
-    expect(canUnlockTalent('carnage_key', ['carnage_1'])).toBe(false);
-    expect(canUnlockTalent('carnage_key', ['carnage_1', 'carnage_2b'])).toBe(true);
+    // 4-tier diamond unlock: tier 3 required before Keystone, either fork satisfies Keystone
+    expect(canUnlockTalent('carnage_key', ['carnage_1', 'carnage_2'])).toBe(false);
+    expect(canUnlockTalent('carnage_key', ['carnage_1', 'carnage_2b', 'carnage_3b'])).toBe(true);
 
-    // Safe single-node refund: cannot orphan a Keystone, CAN refund one fork if the other fork keeps Keystone satisfied
-    expect(canRefundTalent('carnage_2', ['carnage_1', 'carnage_2', 'carnage_key'])).toBe(false);
-    expect(canRefundTalent('carnage_2', ['carnage_1', 'carnage_2', 'carnage_2b', 'carnage_key'])).toBe(true);
-    expect(canRefundTalent('carnage_key', ['carnage_1', 'carnage_2', 'carnage_key'])).toBe(true);
+    // Safe single-node refund: cannot orphan a Keystone, CAN refund one tier-3 fork if the other keeps Keystone valid
+    expect(
+      canRefundTalent('carnage_3', ['carnage_1', 'carnage_2', 'carnage_3', 'carnage_key']),
+    ).toBe(false);
+    expect(
+      canRefundTalent('carnage_3', [
+        'carnage_1',
+        'carnage_2',
+        'carnage_2b',
+        'carnage_3',
+        'carnage_3b',
+        'carnage_key',
+      ]),
+    ).toBe(true);
+    expect(
+      canRefundTalent('carnage_key', ['carnage_1', 'carnage_2', 'carnage_3', 'carnage_key']),
+    ).toBe(true);
 
-    // Apply all stat-modifying talents and verify bonuses + Shadow reroll
+    // Branch mastery detection & real bonuses across Arcane, Tempest, Blood, Shadow
+    const arcaneFull = TALENT_NODES.filter((n) => n.branch === 'arcane').map((n) => n.id);
+    const tempestFull = TALENT_NODES.filter((n) => n.branch === 'tempest').map((n) => n.id);
+    expect(isBranchMastered('arcane', arcaneFull)).toBe(true);
+    expect(isBranchMastered('carnage', arcaneFull)).toBe(false);
+
     const player = new Player(CHARACTERS[0], {});
     const baseSpeed = player.baseSpeed;
     const baseArea = player.baseAreaMult;
     const baseGold = player.baseGoldMult;
-    const { bonusRerolls } = applyConstellationTalents(player, [
+    const { bonusRerolls, bonusBanishes, bonusStartGold } = applyConstellationTalents(player, [
+      ...arcaneFull,
+      ...tempestFull,
       'bastion_2b',
-      'arcane_2b',
       'shadow_1',
       'shadow_2',
       'shadow_2b',
+      'shadow_3',
+      'blood_2',
+      'blood_3b',
     ]);
     expect(bonusRerolls).toBe(1);
+    expect(bonusBanishes).toBe(1);
+    expect(bonusStartGold).toBe(80);
+    expect(player.bonusProjCount).toBe(1); // Arcane Mastery
+    expect(player.bonusPierce).toBe(2); // tempest_2 (+1) + Tempest Mastery (+1)
+    expect(player.bonusRevivals).toBe(1); // blood_3b
     expect(player.baseSpeed).toBeCloseTo(baseSpeed * 1.1);
-    expect(player.baseAreaMult).toBeCloseTo(baseArea * 1.15);
+    expect(player.baseAreaMult).toBeGreaterThan(baseArea * 1.25);
     expect(player.baseGoldMult).toBeCloseTo(baseGold * 1.2);
     expect(player.baseParryChance).toBeGreaterThanOrEqual(0.1);
+
+    // Blood Pact (+22% damage below 65% HP)
+    const fullHpDmg = player.damageMult;
+    player.hp = Math.floor(player.maxHp * 0.5);
+    expect(player.damageMult).toBeCloseTo(fullHpDmg * 1.22);
+
+    // Shadow 3b (Passo Espectral): Dash fires 3 homing shadow daggers
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.state = 'playing';
+    eng.player = player;
+    eng.unlockedTalents = ['shadow_3b'];
+    expect(triggerDash(eng, 1, 0)).toBe(true);
+    expect(eng.projectiles.filter((pr) => pr.weaponId === 'dagger' && pr.evolved).length).toBe(3);
   });
 
   it('defines valid 16x16 multi-frame animation sprites (idle, idle2, walk1, walk2) for every character', () => {

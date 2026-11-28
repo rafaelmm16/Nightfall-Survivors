@@ -141,6 +141,10 @@ export function TalentBranchIcon({ id, size = 15 }: { id: string; size?: number 
       return <Shield size={size} strokeWidth={2} />;
     case 'shadow':
       return <Wind size={size} strokeWidth={2} />;
+    case 'blood':
+      return <Droplets size={size} strokeWidth={2} />;
+    case 'tempest':
+      return <Zap size={size} strokeWidth={2} />;
     default:
       return <Sparkles size={size} strokeWidth={2} />;
   }
@@ -154,6 +158,10 @@ export function TalentNodeIcon({ id, size = 20 }: { id: string; size?: number })
       return <Crosshair size={size} strokeWidth={1.8} />;
     case 'carnage_2b':
       return <Skull size={size} strokeWidth={1.8} />;
+    case 'carnage_3':
+      return <Target size={size} strokeWidth={1.8} />;
+    case 'carnage_3b':
+      return <Trophy size={size} strokeWidth={1.8} />;
     case 'carnage_key':
       return <Flame size={size} strokeWidth={1.8} />;
     case 'bastion_1':
@@ -162,6 +170,10 @@ export function TalentNodeIcon({ id, size = 20 }: { id: string; size?: number })
       return <Mountain size={size} strokeWidth={1.8} />;
     case 'bastion_2b':
       return <Heart size={size} strokeWidth={1.8} />;
+    case 'bastion_3':
+      return <Layers size={size} strokeWidth={1.8} />;
+    case 'bastion_3b':
+      return <Activity size={size} strokeWidth={1.8} />;
     case 'bastion_key':
       return <Award size={size} strokeWidth={1.8} />;
     case 'arcane_1':
@@ -170,6 +182,10 @@ export function TalentNodeIcon({ id, size = 20 }: { id: string; size?: number })
       return <Zap size={size} strokeWidth={1.8} />;
     case 'arcane_2b':
       return <Target size={size} strokeWidth={1.8} />;
+    case 'arcane_3':
+      return <Gem size={size} strokeWidth={1.8} />;
+    case 'arcane_3b':
+      return <Clock size={size} strokeWidth={1.8} />;
     case 'arcane_key':
       return <Sparkles size={size} strokeWidth={1.8} />;
     case 'shadow_1':
@@ -178,8 +194,36 @@ export function TalentNodeIcon({ id, size = 20 }: { id: string; size?: number })
       return <Coins size={size} strokeWidth={1.8} />;
     case 'shadow_2b':
       return <Magnet size={size} strokeWidth={1.8} />;
+    case 'shadow_3':
+      return <Crown size={size} strokeWidth={1.8} />;
+    case 'shadow_3b':
+      return <Wind size={size} strokeWidth={1.8} />;
     case 'shadow_key':
       return <Moon size={size} strokeWidth={1.8} />;
+    case 'blood_1':
+      return <Droplets size={size} strokeWidth={1.8} />;
+    case 'blood_2':
+      return <Swords size={size} strokeWidth={1.8} />;
+    case 'blood_2b':
+      return <FlaskConical size={size} strokeWidth={1.8} />;
+    case 'blood_3':
+      return <Flame size={size} strokeWidth={1.8} />;
+    case 'blood_3b':
+      return <Heart size={size} strokeWidth={1.8} />;
+    case 'blood_key':
+      return <Skull size={size} strokeWidth={1.8} />;
+    case 'tempest_1':
+      return <Wind size={size} strokeWidth={1.8} />;
+    case 'tempest_2':
+      return <Crosshair size={size} strokeWidth={1.8} />;
+    case 'tempest_2b':
+      return <Snowflake size={size} strokeWidth={1.8} />;
+    case 'tempest_3':
+      return <Activity size={size} strokeWidth={1.8} />;
+    case 'tempest_3b':
+      return <Flame size={size} strokeWidth={1.8} />;
+    case 'tempest_key':
+      return <Zap size={size} strokeWidth={1.8} />;
     default:
       return <Sparkles size={size} strokeWidth={1.8} />;
   }
@@ -245,6 +289,7 @@ export function ChallengeKindIcon({ kind, size = 15 }: { kind: string; size?: nu
     case 'maxLevel':
       return <Award size={size} strokeWidth={2} />;
     case 'totalEvos':
+    case 'evos':
       return <Zap size={size} strokeWidth={2} />;
     case 'maxCombo':
       return <Flame size={size} strokeWidth={2} />;
@@ -252,6 +297,12 @@ export function ChallengeKindIcon({ kind, size = 15 }: { kind: string; size?: nu
       return <Droplets size={size} strokeWidth={2} />;
     case 'unlockedWeapons':
       return <Swords size={size} strokeWidth={2} />;
+    case 'unlockedChars':
+      return <Trophy size={size} strokeWidth={2} />;
+    case 'unlockedTalents':
+      return <Sparkles size={size} strokeWidth={2} />;
+    case 'totalRuns':
+      return <Clock size={size} strokeWidth={2} />;
     case 'no_hit':
       return <Shield size={size} strokeWidth={2} />;
     case 'shrine':

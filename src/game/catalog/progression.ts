@@ -592,25 +592,45 @@ export const DIFFICULTIES: DifficultyDef[] = [
 ];
 
 export const DAILY_CHALLENGES_POOL: DailyChallengeDef[] = [
-  { id: 'd_kills_150', title: 'Extermínio Noturno: Abata 150 inimigos', icon: '💀', kind: 'kills', target: 150, rewardGold: 90 },
-  { id: 'd_kills_400', title: 'Ceifa Implácavel: Abata 400 inimigos', icon: '⚔️', kind: 'kills', target: 400, rewardGold: 180 },
-  { id: 'd_survive_180', title: 'Resistência: Sobreviva 3 minutos em uma partida', icon: '⏳', kind: 'survive_sec', target: 180, rewardGold: 110 },
-  { id: 'd_survive_360', title: 'Guardião da Madrugada: Sobreviva 6 minutos', icon: '🌙', kind: 'survive_sec', target: 360, rewardGold: 200 },
-  { id: 'd_boss_2', title: 'Caçador de Chefes: Derrote 2 Chefes hoje', icon: '👹', kind: 'bosses', target: 2, rewardGold: 160 },
-  { id: 'd_gold_150', title: 'Saqueador: Colete 150 de Ouro nas partidas', icon: '🪙', kind: 'gold', target: 150, rewardGold: 100 },
-  { id: 'd_level_10', title: 'Ascensão Arcana: Alcance o Nível 10', icon: '✨', kind: 'level', target: 10, rewardGold: 130 },
+  { id: 'd_kills_150', title: 'Extermínio Noturno: Abata 150 inimigos', icon: '💀', kind: 'kills', target: 150, rewardGold: 100, tier: 'common' },
+  { id: 'd_kills_400', title: 'Ceifa Implacável: Abata 400 inimigos', icon: '⚔️', kind: 'kills', target: 400, rewardGold: 190, tier: 'rare' },
+  { id: 'd_kills_750', title: 'Purgatório da Horda: Abata 750 inimigos', icon: '🔥', kind: 'kills', target: 750, rewardGold: 290, tier: 'epic' },
+  { id: 'd_survive_180', title: 'Resistência: Sobreviva 03:00 em uma partida', icon: '⏳', kind: 'survive_sec', target: 180, rewardGold: 120, tier: 'common' },
+  { id: 'd_survive_360', title: 'Guardião da Madrugada: Sobreviva 06:00', icon: '🌙', kind: 'survive_sec', target: 360, rewardGold: 220, tier: 'rare' },
+  { id: 'd_boss_1', title: 'Sangue de Titã: Derrote 1 Chefe hoje', icon: '👹', kind: 'bosses', target: 1, rewardGold: 120, tier: 'common' },
+  { id: 'd_boss_2', title: 'Caçador de Chefes: Derrote 2 Chefes hoje', icon: '👑', kind: 'bosses', target: 2, rewardGold: 200, tier: 'rare' },
+  { id: 'd_gold_150', title: 'Saqueador: Colete 150 de Ouro nas partidas', icon: '🪙', kind: 'gold', target: 150, rewardGold: 110, tier: 'common' },
+  { id: 'd_gold_350', title: 'Tesouro Amaldiçoado: Colete 350 de Ouro', icon: '💰', kind: 'gold', target: 350, rewardGold: 210, tier: 'rare' },
+  { id: 'd_level_10', title: 'Ascensão Arcana: Alcance o Nível 10', icon: '✨', kind: 'level', target: 10, rewardGold: 140, tier: 'common' },
+  { id: 'd_level_18', title: 'Poder Desperto: Alcance o Nível 18', icon: '🌟', kind: 'level', target: 18, rewardGold: 230, tier: 'epic' },
+  { id: 'd_evo_1', title: 'Alquimia Bélica: Evolua 1 arma hoje', icon: '⚡', kind: 'evos', target: 1, rewardGold: 180, tier: 'rare' },
 ];
 
-export function getDailyChallengesForDate(dateKey: string): DailyChallengeDef[] {
+export function getDailyChallengesForDate(dateKey: string, customIds?: string[]): DailyChallengeDef[] {
+  if (customIds && customIds.length > 0) {
+    const resolved = customIds
+      .map((id) => DAILY_CHALLENGES_POOL.find((c) => c.id === id))
+      .filter((c): c is DailyChallengeDef => Boolean(c));
+    if (resolved.length === 3) return resolved;
+  }
+
   let hash = 0;
   for (let i = 0; i < dateKey.length; i++) {
     hash = (hash * 31 + dateKey.charCodeAt(i)) >>> 0;
   }
   const pool = [...DAILY_CHALLENGES_POOL];
   const picked: DailyChallengeDef[] = [];
+  const usedKinds = new Set<string>();
+
   for (let i = 0; i < 3 && pool.length > 0; i++) {
-    const idx = (hash + i * 7) % pool.length;
-    picked.push(pool.splice(idx, 1)[0]);
+    const distinctCandidates = pool.filter((c) => !usedKinds.has(c.kind));
+    const source = distinctCandidates.length > 0 ? distinctCandidates : pool;
+    const idx = (hash + i * 7) % source.length;
+    const chosen = source[idx];
+    picked.push(chosen);
+    usedKinds.add(chosen.kind);
+    const poolIdx = pool.findIndex((c) => c.id === chosen.id);
+    if (poolIdx >= 0) pool.splice(poolIdx, 1);
   }
   return picked;
 }
@@ -675,18 +695,37 @@ export const MAPS: MapDef[] = [
 ];
 
 export const ACHIEVEMENTS: AchievementDef[] = [
-  { id: 'ach_kills_250', title: 'Primeiro Banho de Sangue: 250 abates totais', icon: '🩸', kind: 'totalKills', target: 250, rewardGold: 120 },
-  { id: 'ach_kills_1500', title: 'Lenda da Madrugada: 1.500 abates totais', icon: '💀', kind: 'totalKills', target: 1500, rewardGold: 350 },
-  { id: 'ach_boss_5', title: 'Caçador de Titãs: Derrote 5 Chefes', icon: '👑', kind: 'totalBosses', target: 5, rewardGold: 260 },
-  { id: 'ach_evo_3', title: 'Mestre da Forja: Evolua 3 armas', icon: '⚡', kind: 'totalEvos', target: 3, rewardGold: 220 },
-  { id: 'ach_time_600', title: 'Sobrevivente Supremo: Chegue a 10:00 em uma partida', icon: '⏳', kind: 'maxElapsed', target: 600, rewardGold: 300 },
-  { id: 'ach_gold_1000', title: 'Cofre Real: Acumule 1.000 de Ouro na conta', icon: '🪙', kind: 'totalGold', target: 1000, rewardGold: 250 },
-  { id: 'ach_combo_200', title: 'Combo Lendário: Atingir 200x de combo', icon: '🔥', kind: 'maxCombo', target: 200, rewardGold: 280 },
-  { id: 'ach_curse_300', title: 'Sem Medo da Morte: Sobreviva 5:00 com Maldição', icon: '☠️', kind: 'curseSurvived', target: 300, rewardGold: 320 },
-  { id: 'ach_weapons_10', title: 'Colecionador: Desbloqueie 10 armas', icon: '🗡️', kind: 'unlockedWeapons', target: 10, rewardGold: 300 },
-  { id: 'ach_weapons_20', title: 'Arsenal Lendário: Desbloqueie 20 armas', icon: '⚔️', kind: 'unlockedWeapons', target: 20, rewardGold: 450 },
-  { id: 'ach_evo_8', title: 'Arquimago da Forja: Evolua 8 armas', icon: '✨', kind: 'totalEvos', target: 8, rewardGold: 400 },
-  { id: 'ach_level_25', title: 'Ascensão Arcana: Alcance o Nível 25', icon: '🌟', kind: 'maxLevel', target: 25, rewardGold: 260 },
+  // Combat
+  { id: 'ach_kills_250', title: 'Primeiro Banho de Sangue', description: 'Abata 250 inimigos no total.', icon: '🩸', category: 'combat', tier: 'bronze', kind: 'totalKills', target: 250, rewardGold: 120 },
+  { id: 'ach_kills_1500', title: 'Lenda da Madrugada', description: 'Abata 1.500 inimigos acumulados.', icon: '💀', category: 'combat', tier: 'silver', kind: 'totalKills', target: 1500, rewardGold: 350 },
+  { id: 'ach_kills_5000', title: 'Anjo do Extermínio', description: 'Abata 5.000 inimigos ao longo das caçadas.', icon: '⚔️', category: 'combat', tier: 'gold', kind: 'totalKills', target: 5000, rewardGold: 650 },
+  { id: 'ach_boss_5', title: 'Caçador de Titãs', description: 'Derrote 5 Chefes nas expedições.', icon: '👑', category: 'combat', tier: 'silver', kind: 'totalBosses', target: 5, rewardGold: 260 },
+  { id: 'ach_boss_15', title: 'Flagelo dos Soberanos', description: 'Derrote 15 Chefes no total.', icon: '👹', category: 'combat', tier: 'gold', kind: 'totalBosses', target: 15, rewardGold: 520 },
+  { id: 'ach_combo_200', title: 'Combo Lendário', description: 'Atinja 200 abates em sequência.', icon: '🔥', category: 'combat', tier: 'silver', kind: 'maxCombo', target: 200, rewardGold: 280 },
+  { id: 'ach_combo_400', title: 'Tempestade Incessante', description: 'Atinja 400 abates em sequência.', icon: '⚡', category: 'combat', tier: 'mythic', kind: 'maxCombo', target: 400, rewardGold: 600 },
+
+  // Survival
+  { id: 'ach_runs_5', title: 'Caçador Persistente', description: 'Conclua 5 expedições completas.', icon: '🧭', category: 'survival', tier: 'bronze', kind: 'totalRuns', target: 5, rewardGold: 150 },
+  { id: 'ach_runs_20', title: 'Veterano do Crepúsculo', description: 'Conclua 20 expedições completas.', icon: '🛡️', category: 'survival', tier: 'gold', kind: 'totalRuns', target: 20, rewardGold: 420 },
+  { id: 'ach_time_300', title: 'Guardião da Meia-Noite', description: 'Sobreviva por 05:00 em uma partida.', icon: '⏳', category: 'survival', tier: 'bronze', kind: 'maxElapsed', target: 300, rewardGold: 160 },
+  { id: 'ach_time_600', title: 'Sobrevivente Supremo', description: 'Chegue a 10:00 em uma partida.', icon: '⏳', category: 'survival', tier: 'gold', kind: 'maxElapsed', target: 600, rewardGold: 360 },
+  { id: 'ach_curse_300', title: 'Sem Medo da Morte', description: 'Sobreviva 05:00 sob efeito de Maldição.', icon: '☠️', category: 'survival', tier: 'gold', kind: 'curseSurvived', target: 300, rewardGold: 380 },
+  { id: 'ach_level_25', title: 'Ascensão Arcana', description: 'Alcance o Nível 25 em uma caçada.', icon: '🌟', category: 'survival', tier: 'silver', kind: 'maxLevel', target: 25, rewardGold: 260 },
+  { id: 'ach_level_40', title: 'Apoteose do Eclipse', description: 'Alcance o Nível 40 em uma caçada.', icon: '✨', category: 'survival', tier: 'mythic', kind: 'maxLevel', target: 40, rewardGold: 550 },
+
+  // Arsenal
+  { id: 'ach_evo_3', title: 'Mestre da Forja', description: 'Evolua 3 armas no total.', icon: '⚡', category: 'arsenal', tier: 'bronze', kind: 'totalEvos', target: 3, rewardGold: 220 },
+  { id: 'ach_evo_8', title: 'Arquimago da Forja', description: 'Evolua 8 armas no total.', icon: '✨', category: 'arsenal', tier: 'silver', kind: 'totalEvos', target: 8, rewardGold: 400 },
+  { id: 'ach_evo_20', title: 'Ferreiro Imortal', description: 'Evolua 20 armas ao longo das partidas.', icon: '🔥', category: 'arsenal', tier: 'mythic', kind: 'totalEvos', target: 20, rewardGold: 720 },
+  { id: 'ach_weapons_10', title: 'Colecionador de Relíquias', description: 'Desbloqueie 10 armas no arsenal.', icon: '🗡️', category: 'arsenal', tier: 'bronze', kind: 'unlockedWeapons', target: 10, rewardGold: 300 },
+  { id: 'ach_weapons_20', title: 'Arsenal Lendário', description: 'Desbloqueie 20 armas no arsenal.', icon: '⚔️', category: 'arsenal', tier: 'gold', kind: 'unlockedWeapons', target: 20, rewardGold: 480 },
+  { id: 'ach_chars_6', title: 'Irmandade da Noite', description: 'Recrute ou desbloqueie 6 caçadores.', icon: '🧙', category: 'arsenal', tier: 'silver', kind: 'unlockedChars', target: 6, rewardGold: 340 },
+
+  // Mastery
+  { id: 'ach_gold_1000', title: 'Cofre Real', description: 'Acumule 1.000 de Ouro obtidos.', icon: '🪙', category: 'mastery', tier: 'bronze', kind: 'totalGold', target: 1000, rewardGold: 250 },
+  { id: 'ach_gold_5000', title: 'Fortuna do Eclipse', description: 'Acumule 5.000 de Ouro obtidos.', icon: '💰', category: 'mastery', tier: 'gold', kind: 'totalGold', target: 5000, rewardGold: 550 },
+  { id: 'ach_talents_6', title: 'Despertar Astral', description: 'Desbloqueie 6 nós na Árvore de Talentos.', icon: '✨', category: 'mastery', tier: 'silver', kind: 'unlockedTalents', target: 6, rewardGold: 300 },
+  { id: 'ach_talents_18', title: 'Arquiteto das Constelações', description: 'Desbloqueie 18 nós na Árvore de Talentos.', icon: '🌌', category: 'mastery', tier: 'mythic', kind: 'unlockedTalents', target: 18, rewardGold: 700 },
 ];
 
 export const AURA_SKINS: AuraSkinDef[] = [

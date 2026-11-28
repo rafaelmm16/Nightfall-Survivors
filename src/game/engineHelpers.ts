@@ -143,6 +143,11 @@ export function applyPlayerHazardDamage(
       new FloatingText(p.x, p.y - 22, `ESCUDO -${shieldLost}`, "#6e99ab", 14),
     );
   }
+  if (hpLost > 0 || shieldLost > 0) {
+    if ((eng.unlockedTalents ?? []).includes("blood_3")) {
+      p.furyBuffTimer = Math.max(p.furyBuffTimer, 3.5);
+    }
+  }
   const thornsLvl = p.passives.thorns || 0;
   if (thornsLvl > 0 || p.baseThornsDmg > 0) {
     const thornDmg = Math.round((38 * thornsLvl + p.baseThornsDmg) * p.damageMult);
@@ -178,7 +183,7 @@ export function applyPlayerHazardDamage(
     eng.bannerTimer = 2.0;
   }
   if (p.hp <= 0) {
-    if (p.revivalsUsed < (p.passives.revival || 0)) {
+    if (p.revivalsUsed < (p.passives.revival || 0) + p.bonusRevivals) {
       p.revivalsUsed += 1;
       p.hp = Math.max(1, Math.round(p.maxHp * 0.5));
       p.invulnTimer = 2.5;

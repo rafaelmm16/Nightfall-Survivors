@@ -7,6 +7,7 @@ import {
   ACHIEVEMENTS,
   AURA_SKINS,
   CHARACTERS,
+  DAILY_CHALLENGES_POOL,
   DAMAGE_STYLES,
   getDailyChallengesForDate,
   PERM_UPGRADES,
@@ -33,6 +34,7 @@ import {
 import { canRefundTalent, canUnlockTalent, TALENT_NODES } from '@/game/constellation';
 import {
   AuraSkinId,
+  DAILY_BONUS_GOLD,
   DamageStyleId,
   DEFAULT_SETTINGS,
   EXPEDITION_BUFFS,
@@ -157,12 +159,25 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
 
   const incrementTotalEvos = useCallback(() => {
     const cur = metaRef.current;
+    const today = getTodayKey();
+    const daily =
+      cur.daily && cur.daily.dateKey === today
+        ? cur.daily
+        : { dateKey: today, progress: {}, claimed: [] };
+    const challenges = getDailyChallengesForDate(today, daily.customIds);
+    const nextProgress = { ...daily.progress };
+    for (const ch of challenges) {
+      if (ch.kind === 'evos' && !daily.claimed.includes(ch.id)) {
+        nextProgress[ch.id] = Math.min(ch.target, (nextProgress[ch.id] || 0) + 1);
+      }
+    }
     const prevAch = cur.achievements ?? {
       claimed: [],
       stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
     };
     commitMeta({
       ...cur,
+      daily: { ...daily, progress: nextProgress },
       achievements: {
         ...prevAch,
         stats: { ...prevAch.stats, totalEvos: prevAch.stats.totalEvos + 1 },
@@ -254,24 +269,106 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     (challengeId: string) => {
       gameAudio.init();
       const today = getTodayKey();
-      const def = getDailyChallengesForDate(today).find((c) => c.id === challengeId);
-      if (!def) return;
       const current = metaRef.current;
       const daily =
         current.daily && current.daily.dateKey === today
           ? current.daily
           : { dateKey: today, progress: {}, claimed: [] };
+      const def = getDailyChallengesForDate(today, daily.customIds).find((c) => c.id === challengeId);
+      if (!def) return;
       if (daily.claimed.includes(challengeId) || (daily.progress[challengeId] || 0) < def.target) return;
 
+      const prevAch = current.achievements ?? {
+        claimed: [],
+        stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+      };
+      const nextTotalEarned = Math.max(current.totalGold, prevAch.stats.totalGoldEarned ?? 0) + def.rewardGold;
       commitMeta({
         ...current,
         totalGold: current.totalGold + def.rewardGold,
         daily: { ...daily, claimed: [...daily.claimed, challengeId] },
+        achievements: { ...prevAch, stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned } },
       });
       gameAudio.playChest();
+      toast.success(`Missão concluída! +${def.rewardGold} Ouro.`);
     },
     [commitMeta]
   );
+
+  const rerollDailyChallenge = useCallback(
+    (challengeId: string) => {
+      gameAudio.init();
+      const today = getTodayKey();
+      const current = metaRef.current;
+      const daily =
+        current.daily && current.daily.dateKey === today
+          ? current.daily
+          : { dateKey: today, progress: {}, claimed: [] };
+      if ((daily.rerollsUsed ?? 0) >= 1) return;
+      if (daily.claimed.includes(challengeId)) return;
+
+      const activeList = getDailyChallengesForDate(today, daily.customIds);
+      const slotIdx = activeList.findIndex((c) => c.id === challengeId);
+      if (slotIdx < 0) return;
+
+      const activeIds = new Set(activeList.map((c) => c.id));
+      const otherKinds = new Set(activeList.filter((c) => c.id !== challengeId).map((c) => c.kind));
+      const candidates = DAILY_CHALLENGES_POOL.filter(
+        (c) => !activeIds.has(c.id) && !otherKinds.has(c.kind)
+      );
+      const fallback = DAILY_CHALLENGES_POOL.filter((c) => !activeIds.has(c.id));
+      const pool = candidates.length > 0 ? candidates : fallback;
+      if (pool.length === 0) return;
+
+      const replacement = pool[Math.floor(Math.random() * pool.length)];
+      const nextIds = activeList.map((c, idx) => (idx === slotIdx ? replacement.id : c.id));
+      const nextProgress = { ...daily.progress };
+      delete nextProgress[challengeId];
+
+      commitMeta({
+        ...current,
+        daily: {
+          ...daily,
+          customIds: nextIds,
+          progress: nextProgress,
+          rerollsUsed: (daily.rerollsUsed ?? 0) + 1,
+        },
+      });
+      gameAudio.playGem();
+      toast.success(`Nova missão diária: ${replacement.title}`);
+    },
+    [commitMeta]
+  );
+
+  const claimDailyBonus = useCallback(() => {
+    gameAudio.init();
+    const today = getTodayKey();
+    const current = metaRef.current;
+    const daily =
+      current.daily && current.daily.dateKey === today
+        ? current.daily
+        : { dateKey: today, progress: {}, claimed: [] };
+    if (daily.bonusClaimed) return;
+    const activeList = getDailyChallengesForDate(today, daily.customIds);
+    const allDone = activeList.every(
+      (ch) => daily.claimed.includes(ch.id) || (daily.progress[ch.id] || 0) >= ch.target
+    );
+    if (!allDone) return;
+
+    const prevAch = current.achievements ?? {
+      claimed: [],
+      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+    };
+    const nextTotalEarned = Math.max(current.totalGold, prevAch.stats.totalGoldEarned ?? 0) + DAILY_BONUS_GOLD;
+    commitMeta({
+      ...current,
+      totalGold: current.totalGold + DAILY_BONUS_GOLD,
+      daily: { ...daily, bonusClaimed: true },
+      achievements: { ...prevAch, stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned } },
+    });
+    gameAudio.playChest();
+    toast.success(`Baú Diário aberto! +${DAILY_BONUS_GOLD} Ouro.`);
+  }, [commitMeta]);
 
   const flushPendingDailyProgress = useCallback(() => {
     if (progressFlushTimerRef.current) {
@@ -283,12 +380,12 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     pendingProgressRef.current = null;
 
     const today = getTodayKey();
-    const challenges = getDailyChallengesForDate(today);
     const current = metaRef.current;
     const daily =
       current.daily && current.daily.dateKey === today
         ? current.daily
         : { dateKey: today, progress: {}, claimed: [] };
+    const challenges = getDailyChallengesForDate(today, daily.customIds);
     const prevAch = current.achievements ?? {
       claimed: [],
       stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
@@ -333,7 +430,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     if (!changed) return;
     commitMeta({
       ...current,
-      daily: { dateKey: today, progress: nextProgress, claimed: daily.claimed },
+      daily: { ...daily, dateKey: today, progress: nextProgress },
       achievements: { claimed: prevAch.claimed, stats: nextStats },
     });
   }, [commitMeta]);
@@ -377,15 +474,81 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       const rawVal = getAchievementValue(def, current);
       if (rawVal < def.target) return;
 
+      const nextTotalEarned = Math.max(current.totalGold, prevAch.stats.totalGoldEarned ?? 0) + def.rewardGold;
       commitMeta({
         ...current,
         totalGold: current.totalGold + def.rewardGold,
-        achievements: { ...prevAch, claimed: [...prevAch.claimed, achId] },
+        achievements: {
+          claimed: [...prevAch.claimed, achId],
+          stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned },
+        },
       });
       gameAudio.playChest();
+      toast.success(`Conquista "${def.title}" resgatada! +${def.rewardGold} Ouro.`);
     },
     [commitMeta]
   );
+
+  const claimAllRewards = useCallback(() => {
+    gameAudio.init();
+    const today = getTodayKey();
+    const current = metaRef.current;
+    const daily =
+      current.daily && current.daily.dateKey === today
+        ? current.daily
+        : { dateKey: today, progress: {}, claimed: [] };
+    const prevAch = current.achievements ?? {
+      claimed: [],
+      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+    };
+
+    let goldGained = 0;
+    let itemsClaimed = 0;
+
+    const activeDaily = getDailyChallengesForDate(today, daily.customIds);
+    const nextDailyClaimed = [...daily.claimed];
+    for (const ch of activeDaily) {
+      if (!nextDailyClaimed.includes(ch.id) && (daily.progress[ch.id] || 0) >= ch.target) {
+        nextDailyClaimed.push(ch.id);
+        goldGained += ch.rewardGold;
+        itemsClaimed++;
+      }
+    }
+
+    let nextBonusClaimed = Boolean(daily.bonusClaimed);
+    const allDailyDone = activeDaily.every(
+      (ch) => nextDailyClaimed.includes(ch.id) || (daily.progress[ch.id] || 0) >= ch.target
+    );
+    if (allDailyDone && !nextBonusClaimed) {
+      nextBonusClaimed = true;
+      goldGained += DAILY_BONUS_GOLD;
+      itemsClaimed++;
+    }
+
+    const nextAchClaimed = [...prevAch.claimed];
+    for (const ach of ACHIEVEMENTS) {
+      if (!nextAchClaimed.includes(ach.id) && getAchievementValue(ach, current) >= ach.target) {
+        nextAchClaimed.push(ach.id);
+        goldGained += ach.rewardGold;
+        itemsClaimed++;
+      }
+    }
+
+    if (itemsClaimed === 0) return;
+
+    const nextTotalEarned = Math.max(current.totalGold, prevAch.stats.totalGoldEarned ?? 0) + goldGained;
+    commitMeta({
+      ...current,
+      totalGold: current.totalGold + goldGained,
+      daily: { ...daily, claimed: nextDailyClaimed, bonusClaimed: nextBonusClaimed },
+      achievements: {
+        claimed: nextAchClaimed,
+        stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned },
+      },
+    });
+    gameAudio.playChest();
+    toast.success(`${itemsClaimed} recompensa(s) resgatada(s)! +${goldGained.toLocaleString('pt-BR')} Ouro.`);
+  }, [commitMeta]);
 
   const updateSettings = useCallback(
     (patch: Partial<GameSettings>) => {
@@ -481,6 +644,22 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         claimed: [],
         stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
       };
+      const today = getTodayKey();
+      const daily =
+        cur.daily && cur.daily.dateKey === today
+          ? cur.daily
+          : { dateKey: today, progress: {}, claimed: [] };
+      const challenges = getDailyChallengesForDate(today, daily.customIds);
+      const nextDailyProgress = { ...daily.progress };
+      for (const ch of challenges) {
+        if (daily.claimed.includes(ch.id)) continue;
+        const prevVal = nextDailyProgress[ch.id] || 0;
+        if (ch.kind === 'survive_sec') {
+          nextDailyProgress[ch.id] = Math.min(ch.target, Math.max(prevVal, Math.floor(entry.elapsed)));
+        } else if (ch.kind === 'level') {
+          nextDailyProgress[ch.id] = Math.min(ch.target, Math.max(prevVal, entry.level));
+        }
+      }
       const nextStats = {
         ...prevAch.stats,
         maxElapsed: Math.max(prevAch.stats.maxElapsed ?? 0, Math.floor(entry.elapsed)),
@@ -489,10 +668,14 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         curseSurvived: extra?.hasCurse
           ? Math.max(prevAch.stats.curseSurvived ?? 0, Math.floor(entry.elapsed))
           : prevAch.stats.curseSurvived ?? 0,
+        totalRuns: (prevAch.stats.totalRuns ?? 0) + 1,
+        totalGoldEarned:
+          Math.max(cur.totalGold, prevAch.stats.totalGoldEarned ?? 0) + Math.max(0, entry.gold),
       };
       commitMeta({
         ...cur,
         totalGold: cur.totalGold + Math.max(0, entry.gold),
+        daily: { ...daily, dateKey: today, progress: nextDailyProgress },
         achievements: { ...prevAch, stats: nextStats },
       });
     },
@@ -692,8 +875,11 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     refundAllTalents,
     updateSettings,
     claimDailyChallenge,
+    claimDailyBonus,
+    rerollDailyChallenge,
     handleDailyProgress,
     claimAchievement,
+    claimAllRewards,
     recordRunEnd,
     handleExportSave,
     handleImportSave,

@@ -1,4 +1,5 @@
 import { gameAudio } from "./audio";
+import { isBranchMastered } from "./constellation";
 import {
   ArcanaId,
   CurseId,
@@ -141,6 +142,29 @@ export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boo
       const len = d || 1;
       e.knockX += (ex / len) * 210;
       e.knockY += (ey / len) * 210;
+    }
+  }
+  if ((eng.unlockedTalents ?? []).includes("shadow_3b") && eng.projectiles.length < 110) {
+    const baseAng = Math.atan2(dy, dx);
+    for (let k = -1; k <= 1; k++) {
+      const ang = baseAng + k * 0.42;
+      eng.projectiles.push(
+        new Projectile({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(ang) * 560 * p.projSpeedMult,
+          vy: Math.sin(ang) * 560 * p.projSpeedMult,
+          radius: 7,
+          damage: 34,
+          pierce: 2 + p.bonusPierce,
+          life: 0.9,
+          color: "#c084fc",
+          weaponId: "dagger",
+          angle: ang,
+          homing: true,
+          evolved: true,
+        }),
+      );
     }
   }
   gameAudio.playShoot("axe");
@@ -499,6 +523,9 @@ export function updateEngine(
     p.kills++;
 
     // ❄️ Elemental Shatter on slowed enemy death
+    const talents = eng.unlockedTalents ?? [];
+    const hasOverload = talents.includes("tempest_3b");
+    const elemMult = hasOverload ? 1.6 : 1;
     if (enemy.slowTimer > 0 && eng.projectiles.length < 85) {
       for (let sh = 0; sh < 3; sh++) {
         const ang = (Math.PI * 2 * sh) / 3 + Math.random() * 0.4;
@@ -506,14 +533,15 @@ export function updateEngine(
           new Projectile({
             x: enemy.x,
             y: enemy.y,
-            vx: Math.cos(ang) * 390,
-            vy: Math.sin(ang) * 390,
-            radius: 5,
-            damage: 28,
-            pierce: 2,
-            life: 0.55,
+            vx: Math.cos(ang) * 390 * p.projSpeedMult,
+            vy: Math.sin(ang) * 390 * p.projSpeedMult,
+            radius: hasOverload ? 7 : 5,
+            damage: Math.round(28 * elemMult),
+            pierce: (hasOverload ? 3 : 2) + p.bonusPierce,
+            life: hasOverload ? 0.72 : 0.55,
             color: "#bae6fd",
             weaponId: "frost",
+            evolved: hasOverload,
           }),
         );
       }
@@ -521,24 +549,101 @@ export function updateEngine(
 
     // 🔥 Elemental Ignite Spread on burning enemy death
     if (enemy.burnTimer > 0) {
+      const igniteR = (hasOverload ? 102 : 76) * p.areaMult;
       eng.visualEffects.push({
         kind: "explosion",
         x: enemy.x,
         y: enemy.y,
-        radius: 76,
+        radius: igniteR,
+        evolved: hasOverload,
         life: 0.22,
         maxLife: 0.22,
       });
+      const igniteR2 = (igniteR + 2) * (igniteR + 2);
       for (const other of eng.enemies) {
         if (other === enemy || other.hp <= 0) continue;
         const bdx = other.x - enemy.x;
         const bdy = other.y - enemy.y;
-        if (bdx * bdx + bdy * bdy <= 78 * 78) {
+        if (bdx * bdx + bdy * bdy <= igniteR2) {
           other.burnTimer = Math.max(other.burnTimer, 2.5);
-          other.hp -= Math.round(22 * p.damageMult);
+          other.hp -= Math.round(22 * elemMult * p.damageMult);
           other.hitFlash = 0.08;
         }
       }
+    }
+    if (talents.includes("carnage_3b") && (enemy.isBoss || enemy.isMiniBoss)) {
+      p.furyBuffTimer = Math.max(p.furyBuffTimer, 6.0);
+      eng.floatingTexts.push(
+        new FloatingText(p.x, p.y - 40, "FRENESI DE ABATE!", "#f97316", 16),
+      );
+    }
+    if (
+      talents.includes("tempest_key") &&
+      (enemy.burnTimer > 0 || enemy.slowTimer > 0 || enemy.poisonTimer > 0) &&
+      eng.visualEffects.length < 28 &&
+      Math.random() < 0.3
+    ) {
+      let stormTarget: Enemy | null = null;
+      let bestStormD2 = 280 * 280;
+      for (const other of eng.enemies) {
+        if (other === enemy || other.hp <= 0) continue;
+        const d2 = (other.x - enemy.x) ** 2 + (other.y - enemy.y) ** 2;
+        if (d2 < bestStormD2) {
+          bestStormD2 = d2;
+          stormTarget = other;
+        }
+      }
+      if (stormTarget) {
+        const boltR = 52 * p.areaMult;
+        eng.visualEffects.push({
+          kind: "lightning",
+          x: stormTarget.x,
+          y: stormTarget.y,
+          radius: boltR,
+          evolved: true,
+          life: 0.22,
+          maxLife: 0.22,
+        });
+        const boltDmg = Math.round(45 * p.damageMult);
+        for (const cand of eng.enemies) {
+          if (cand.hp <= 0) continue;
+          const ldx = cand.x - stormTarget.x;
+          const ldy = cand.y - stormTarget.y;
+          if (ldx * ldx + ldy * ldy <= boltR * boltR) {
+            cand.hp -= boltDmg;
+            cand.hitFlash = 0.08;
+          }
+        }
+      }
+    }
+    if (talents.includes("blood_key") && p.kills > 0 && p.kills % 15 === 0) {
+      const pulseR = 110 * p.areaMult;
+      eng.visualEffects.push({
+        kind: "explosion",
+        x: p.x,
+        y: p.y,
+        radius: pulseR,
+        style: "blood",
+        evolved: true,
+        life: 0.28,
+        maxLife: 0.28,
+      });
+      const pulseDmg = Math.round(35 * p.damageMult);
+      for (const other of eng.enemies) {
+        if (other.hp <= 0) continue;
+        const pdx = other.x - p.x;
+        const pdy = other.y - p.y;
+        if (pdx * pdx + pdy * pdy <= pulseR * pulseR) {
+          other.hp -= pulseDmg;
+          other.hitFlash = 0.09;
+        }
+      }
+      if (!noHeal) {
+        p.healWithShield(6);
+      }
+      eng.floatingTexts.push(
+        new FloatingText(p.x, p.y - 34, "SENHOR DA NOITE +6", "#fb7185", 14),
+      );
     }
     if (p.arcanas.includes("harvest") && p.kills % 30 === 0) {
       if (!noHeal) {
@@ -580,8 +685,13 @@ export function updateEngine(
     }
     const vampLvl = p.passives.vampirism || 0;
     const vampChance = vampLvl * 0.06 + p.baseLifestealChance;
-    if (!noHeal && vampChance > 0 && p.hp < p.maxHp && Math.random() < vampChance) {
-      p.hp = Math.min(p.maxHp, p.hp + 1);
+    const hasBloodChalice = talents.includes("blood_2b");
+    if (!noHeal && vampChance > 0 && (p.hp < p.maxHp || hasBloodChalice) && Math.random() < vampChance) {
+      if (hasBloodChalice) {
+        p.healWithShield(1);
+      } else {
+        p.hp = Math.min(p.maxHp, p.hp + 1);
+      }
     }
     if (
       eng.comboCount === 50 ||
@@ -736,12 +846,25 @@ export function updateEngine(
   ) => {
     if (enemy.dead) return;
     const isCrit = Math.random() < p.critChance;
-    const hasSuperCrit = (eng.unlockedTalents ?? []).includes("carnage_key");
+    const talents = eng.unlockedTalents ?? [];
+    const hasSuperCrit = talents.includes("carnage_key");
     const critMult = isCrit ? p.critDmgMult + (hasSuperCrit ? 0.5 : 0) : 1;
-    const hasExecutioner = (eng.unlockedTalents ?? []).includes("carnage_2b");
+    const hasExecutioner = talents.includes("carnage_2b");
     const execMult =
       hasExecutioner && (enemy.isBoss || enemy.isMiniBoss || enemy.hp <= enemy.maxHp * 0.4)
         ? 1.2
+        : 1;
+    if (talents.includes("tempest_2b") && Math.random() < 0.22) {
+      if (Math.random() < 0.5) {
+        enemy.burnTimer = Math.max(enemy.burnTimer, 2.5);
+      } else {
+        enemy.slowTimer = Math.max(enemy.slowTimer, 2.0);
+      }
+    }
+    const statusBonusMult =
+      talents.includes("tempest_3") &&
+      (enemy.burnTimer > 0 || enemy.slowTimer > 0 || enemy.poisonTimer > 0)
+        ? 1.1
         : 1;
     const armorMult = enemy.type.id === "knight" ? 0.72 : 1;
     const pillarShieldMult =
@@ -769,13 +892,15 @@ export function updateEngine(
           comboDmgMult *
           critMult *
           execMult *
+          statusBonusMult *
           armorMult *
           pillarShieldMult *
           cataclysmDmgMult,
       ),
     );
     if (isCrit && (hasSuperCrit || (eng.relics ?? []).includes("explosive_crits"))) {
-      const blastR = ((eng.relics ?? []).includes("explosive_crits") ? 65 : 55) * p.areaMult;
+      const carnageMasteryMult = isBranchMastered("carnage", talents) ? 1.15 : 1;
+      const blastR = ((eng.relics ?? []).includes("explosive_crits") ? 65 : 55) * p.areaMult * carnageMasteryMult;
       const blastDmgMult = p.arcanas.includes("cataclysm") ? 0.51 : 0.4;
       eng.visualEffects.push({
         kind: "explosion",
@@ -791,6 +916,28 @@ export function updateEngine(
         const cdy = other.y - enemy.y;
         if (cdx * cdx + cdy * cdy <= blastR * blastR) {
           other.hp -= Math.round(dmg * blastDmgMult);
+          other.hitFlash = 0.07;
+        }
+      }
+    }
+    if (isCrit && talents.includes("tempest_key") && eng.visualEffects.length < 24 && Math.random() < 0.3) {
+      const boltR = 48 * p.areaMult;
+      eng.visualEffects.push({
+        kind: "lightning",
+        x: enemy.x,
+        y: enemy.y,
+        radius: boltR,
+        evolved: true,
+        life: 0.2,
+        maxLife: 0.2,
+      });
+      const boltDmg = Math.round(rawDamage * 1.2 * p.damageMult);
+      for (const other of eng.enemies) {
+        if (other === enemy || other.hp <= 0) continue;
+        const ldx = other.x - enemy.x;
+        const ldy = other.y - enemy.y;
+        if (ldx * ldx + ldy * ldy <= boltR * boltR) {
+          other.hp -= boltDmg;
           other.hitFlash = 0.07;
         }
       }
@@ -1070,6 +1217,10 @@ export function updateEngine(
         if (lvls > 0) {
           eng.pendingLevelUps = (eng.pendingLevelUps ?? 0) + lvls;
           leveledUp = true;
+          if ((eng.unlockedTalents ?? []).includes("bastion_3b")) {
+            const maxAegis = Math.round(p.maxHp * 0.6);
+            p.shield = Math.max(p.shield, Math.min(maxAegis, p.shield + 20 * lvls));
+          }
         }
       } else if (pk.kind === "heal") {
         if (!noHeal) {

@@ -223,9 +223,10 @@ export interface DailyChallengeDef {
   id: string;
   title: string;
   icon: string;
-  kind: 'kills' | 'bosses' | 'gold' | 'elapsed' | 'level' | 'survive_sec';
+  kind: 'kills' | 'bosses' | 'gold' | 'elapsed' | 'level' | 'survive_sec' | 'evos';
   target: number;
   rewardGold: number;
+  tier?: 'common' | 'rare' | 'epic';
 }
 
 export interface MapDef {
@@ -243,10 +244,16 @@ export interface MapDef {
   enemySpeedMult: number;
 }
 
+export type AchievementCategory = 'combat' | 'survival' | 'arsenal' | 'mastery';
+export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'mythic';
+
 export interface AchievementDef {
   id: string;
   title: string;
+  description?: string;
   icon: string;
+  category: AchievementCategory;
+  tier: AchievementTier;
   kind:
     | 'totalKills'
     | 'totalBosses'
@@ -256,7 +263,10 @@ export interface AchievementDef {
     | 'maxCombo'
     | 'unlockedWeapons'
     | 'maxLevel'
-    | 'curseSurvived';
+    | 'curseSurvived'
+    | 'totalRuns'
+    | 'unlockedChars'
+    | 'unlockedTalents';
   target: number;
   rewardGold: number;
 }

@@ -67,6 +67,9 @@ const MetaProgressSchema = z.object({
       dateKey: z.string().catch(""),
       progress: z.record(z.string(), z.number()).catch({}),
       claimed: z.array(z.string()).catch([]),
+      customIds: z.array(z.string()).optional().catch(undefined),
+      rerollsUsed: z.number().int().nonnegative().optional().catch(undefined),
+      bonusClaimed: z.boolean().optional().catch(undefined),
     })
     .optional()
     .catch(undefined),
@@ -82,6 +85,8 @@ const MetaProgressSchema = z.object({
           maxCombo: z.number().nonnegative().optional().catch(undefined),
           maxLevel: z.number().nonnegative().optional().catch(undefined),
           curseSurvived: z.number().nonnegative().optional().catch(undefined),
+          totalRuns: z.number().nonnegative().optional().catch(undefined),
+          totalGoldEarned: z.number().nonnegative().optional().catch(undefined),
         })
         .catch({ totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 }),
     })
