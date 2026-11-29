@@ -12,8 +12,10 @@ import {
   buildChestReward,
   buildUpgradePool,
   createInitialEngineState,
+  getMerchantRerollCost,
   pickBestAutoUpgradeIndex,
   purchaseMerchantOffer,
+  rerollMerchantOffers,
   spawnEnemy,
   spawnScatteredItems,
   triggerDash,
@@ -132,6 +134,18 @@ export default function SurvivorGame() {
   const clearInputs = useCallback(() => {
     const eng = engRef.current;
     eng.keys = {};
+    eng.joyVec = { x: 0, y: 0, active: false };
+  }, []);
+
+  // Clear one-shot action keys & touch joystick on modal transitions without
+  // dropping physically held WASD / Arrow movement keys.
+  const clearTransientInputs = useCallback(() => {
+    const eng = engRef.current;
+    delete eng.keys['Space'];
+    delete eng.keys['ShiftLeft'];
+    delete eng.keys['ShiftRight'];
+    delete eng.keys['KeyQ'];
+    delete eng.keys['KeyE'];
     eng.joyVec = { x: 0, y: 0, active: false };
   }, []);
 
@@ -299,16 +313,16 @@ export default function SurvivorGame() {
     const eng = engRef.current;
     if (eng.state === 'playing') {
       eng.state = 'paused';
-      clearInputs();
+      clearTransientInputs();
       setGameState('paused');
       syncHud(null);
     } else if (eng.state === 'paused') {
       eng.state = 'playing';
-      clearInputs();
+      clearTransientInputs();
       setGameState('playing');
       syncHud(null);
     }
-  }, [clearInputs, syncHud]);
+  }, [clearTransientInputs, syncHud]);
 
   const backToMenu = useCallback(() => {
     gameAudio.setMusicDucked(false);
@@ -327,7 +341,7 @@ export default function SurvivorGame() {
   }, [clearInputs]);
 
   const applyUpgradeChoice = useCallback(
-    (index: number) => {
+    (index: number, preserveJoystick = false) => {
       const eng = engRef.current;
       const p = eng.player;
       if (eng.state !== 'levelup' || !p) return;
@@ -391,11 +405,11 @@ export default function SurvivorGame() {
       });
 
       eng.state = 'playing';
-      clearInputs();
+      if (!preserveJoystick) clearTransientInputs();
       setGameState('playing');
       syncHud(null);
     },
-    [clearInputs, incrementTotalEvos, syncHud]
+    [clearTransientInputs, incrementTotalEvos, syncHud]
   );
   const applyUpgradeChoiceRef = useRef(applyUpgradeChoice);
   applyUpgradeChoiceRef.current = applyUpgradeChoice;
@@ -472,7 +486,7 @@ export default function SurvivorGame() {
         eng.player.gold += 25;
       }
       eng.state = 'playing';
-      clearInputs();
+      clearTransientInputs();
       setUpgradeChoices([]);
       setGameState('playing');
       syncHud(null);
@@ -482,7 +496,7 @@ export default function SurvivorGame() {
     eng.upgradeChoices = shuffled;
     setUpgradeChoices(shuffled);
     gameAudio.playBanish();
-  }, [clearInputs, syncHud]);
+  }, [clearTransientInputs, syncHud]);
 
   const handleTriggerDash = useCallback(() => {
     if (triggerDash(engRef.current)) syncHud(null);
@@ -523,19 +537,19 @@ export default function SurvivorGame() {
       gameAudio.playLevelUp();
     }
     setChestReward(null);
-    clearInputs();
+    clearTransientInputs();
     setGameState('playing');
     syncHud(null);
-  }, [chestReward, clearInputs, handleDailyProgress, incrementTotalEvos, syncHud]);
+  }, [chestReward, clearTransientInputs, handleDailyProgress, incrementTotalEvos, syncHud]);
 
   const skipChestModal = useCallback(() => {
     if (engRef.current.state !== 'chest') return;
     setChestReward(null);
     engRef.current.state = 'playing';
-    clearInputs();
+    clearTransientInputs();
     setGameState('playing');
     syncHud(null);
-  }, [clearInputs, syncHud]);
+  }, [clearTransientInputs, syncHud]);
 
   const handleBuyMerchantOffer = useCallback(
     (offerId: MerchantOfferId) => {
@@ -558,15 +572,24 @@ export default function SurvivorGame() {
     [syncHud]
   );
 
+  const handleRerollMerchantOffers = useCallback(() => {
+    const eng = engRef.current;
+    if (!rerollMerchantOffers(eng)) return;
+    if (eng.merchant) {
+      setMerchantOffers([...eng.merchant.offers]);
+    }
+    syncHud(null);
+  }, [syncHud]);
+
   const closeMerchantModal = useCallback(() => {
     const eng = engRef.current;
     if (eng.state !== 'merchant') return;
     eng.merchant = null;
     eng.state = 'playing';
-    clearInputs();
+    clearTransientInputs();
     setGameState('playing');
     syncHud(null);
-  }, [clearInputs, syncHud]);
+  }, [clearTransientInputs, syncHud]);
 
   const handleStartCurrentRun = useCallback(() => {
     startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId);
@@ -662,7 +685,7 @@ export default function SurvivorGame() {
         updateEngine(eng, dt * timeScaleRef.current, viewW, viewH, {
           unlockedWeapons: metaRef.current.unlockedWeapons,
           onUnlock: grantUnlock,
-          onClearInputs: clearInputs,
+          onClearInputs: clearTransientInputs,
           onSyncHud: syncHud,
           onDailyProgress: handleDailyProgress,
           onLevelUp: (choices) => {
@@ -675,7 +698,7 @@ export default function SurvivorGame() {
             if (engNow.settings?.autoPickFullSlots && fullSlots && choices.length > 0) {
               const bestIdx = pickBestAutoUpgradeIndex(choices);
               const picked = choices[bestIdx];
-              applyUpgradeChoiceRef.current(bestIdx);
+              applyUpgradeChoiceRef.current(bestIdx, true);
               if (pl && engNow.floatingTexts.length < 40) {
                 engNow.floatingTexts.push(
                   new FloatingText(pl.x, pl.y - 34, `⚡ AUTO: ${picked.name}`, '#fde047', 14)
@@ -683,6 +706,7 @@ export default function SurvivorGame() {
               }
               return;
             }
+            clearTransientInputs();
             setUpgradeChoices(choices);
             setGameState('levelup');
           },
@@ -750,7 +774,7 @@ export default function SurvivorGame() {
       window.removeEventListener('resize', handleResize);
       window.visualViewport?.removeEventListener('resize', handleResize);
     };
-  }, [clearInputs, grantUnlock, handleDailyProgress, recordRunEnd, syncHud]);
+  }, [clearTransientInputs, grantUnlock, handleDailyProgress, recordRunEnd, syncHud]);
 
   return (
     <div
@@ -903,8 +927,13 @@ export default function SurvivorGame() {
       {gameState === 'merchant' && (
         <MerchantModal
           gold={hud.gold}
+          hp={hud.hp}
+          maxHp={hud.maxHp}
+          shield={hud.shield ?? 0}
           offers={merchantOffers}
+          rerollCost={getMerchantRerollCost(engRef.current.merchant)}
           onBuyOffer={handleBuyMerchantOffer}
+          onReroll={handleRerollMerchantOffers}
           onClose={closeMerchantModal}
         />
       )}

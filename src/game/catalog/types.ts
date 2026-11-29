@@ -99,7 +99,7 @@ export type EnemyId =
   | 'boss_eclipse';
 
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'nightmare';
-export type MapId = 'graveyard' | 'volcano' | 'glacier' | 'swamp';
+export type MapId = 'graveyard' | 'volcano' | 'glacier' | 'swamp' | 'cathedral' | 'abyss';
 export type PermUpgradeId =
   | 'might'
   | 'vitality'
@@ -244,6 +244,8 @@ export interface MapDef {
   name: string;
   icon: string;
   subtitle: string;
+  atmosphere?: string;
+  hazardLabel?: string;
   bgBase: string;
   bgAlt: string;
   gridColor: string;

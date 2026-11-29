@@ -246,9 +246,19 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
   const borderTint =
     eng.nightEvent?.kind === 'blood_moon'
       ? '#c42b39'
-      : eng.eclipseArena
-        ? '#9c78b8'
-        : '#52473f';
+      : eng.nightEvent?.kind === 'meteor_rain'
+        ? '#ea580c'
+        : eng.nightEvent?.kind === 'treasure_rush'
+          ? '#d9a940'
+          : eng.nightEvent?.kind === 'arcane_storm'
+            ? '#38bdf8'
+            : eng.nightEvent?.kind === 'eclipse_rift'
+              ? '#a855f7'
+              : eng.nightEvent?.kind === 'swarm'
+                ? '#c2410c'
+                : eng.eclipseArena
+                  ? '#9c78b8'
+                  : '#52473f';
   ctx.strokeStyle = borderTint;
   ctx.lineWidth = 1.6;
   ctx.strokeRect(x0 + 0.5, y0 + 0.5, size - 1, size - 1);
@@ -300,7 +310,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
         ? 'rgba(110, 153, 171, 0.32)'
         : eng.mapId === 'swamp'
           ? 'rgba(140, 122, 82, 0.34)'
-          : 'rgba(125, 112, 97, 0.24)';
+          : eng.mapId === 'cathedral'
+            ? 'rgba(190, 24, 93, 0.38)'
+            : eng.mapId === 'abyss'
+              ? 'rgba(168, 85, 247, 0.38)'
+              : 'rgba(125, 112, 97, 0.24)';
 
   const landmarkColor =
     eng.mapId === 'volcano'
@@ -309,7 +323,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
         ? 'rgba(110, 153, 171, 0.8)'
         : eng.mapId === 'swamp'
           ? 'rgba(86, 156, 104, 0.8)'
-          : 'rgba(156, 122, 67, 0.65)';
+          : eng.mapId === 'cathedral'
+            ? 'rgba(214, 171, 82, 0.85)'
+            : eng.mapId === 'abyss'
+              ? 'rgba(192, 132, 252, 0.85)'
+              : 'rgba(156, 122, 67, 0.65)';
 
   for (let r = minRow; r <= maxRow; r++) {
     const roadR = isRoadRow(r, eng.mapId);
@@ -352,7 +370,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
           ? 'rgba(108, 169, 194, 0.28)'
           : z.kind === 'acid'
             ? 'rgba(102, 168, 68, 0.28)'
-            : 'rgba(166, 124, 196, 0.32)';
+            : z.kind === 'sanctified'
+              ? 'rgba(225, 29, 72, 0.32)'
+              : z.kind === 'void_well'
+                ? 'rgba(168, 85, 247, 0.34)'
+                : 'rgba(166, 124, 196, 0.32)';
     ctx.beginPath();
     ctx.arc(mx, my, mr, 0, Math.PI * 2);
     ctx.fill();

@@ -18,12 +18,34 @@ function biomeValue(c: number, r: number): number {
 }
 
 export function isRoadCol(c: number, mapId: MapId = 'graveyard'): boolean {
-  const step = mapId === 'volcano' ? 13 : mapId === 'glacier' ? 9 : mapId === 'swamp' ? 10 : 11;
+  const step =
+    mapId === 'volcano'
+      ? 13
+      : mapId === 'glacier'
+        ? 9
+        : mapId === 'swamp'
+          ? 10
+          : mapId === 'cathedral'
+            ? 8
+            : mapId === 'abyss'
+              ? 12
+              : 11;
   return Math.abs(c) % step === 0;
 }
 
 export function isRoadRow(r: number, mapId: MapId = 'graveyard'): boolean {
-  const step = mapId === 'volcano' ? 8 : mapId === 'glacier' ? 12 : mapId === 'swamp' ? 10 : 9;
+  const step =
+    mapId === 'volcano'
+      ? 8
+      : mapId === 'glacier'
+        ? 12
+        : mapId === 'swamp'
+          ? 10
+          : mapId === 'cathedral'
+            ? 8
+            : mapId === 'abyss'
+              ? 10
+              : 9;
   return Math.abs(r) % step === 0;
 }
 
@@ -35,12 +57,14 @@ const propCanvasCache = new Map<string, HTMLCanvasElement>();
 const groundTileCache = new Map<string, HTMLCanvasElement>();
 const glowCanvasCache = new Map<string, HTMLCanvasElement>();
 
-function getGlowCanvas(kind: 'fire' | 'frost' | 'mire'): HTMLCanvasElement | null {
+type GlowKind = 'fire' | 'frost' | 'mire' | 'candle' | 'crimson' | 'void';
+
+function getGlowCanvas(kind: GlowKind): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const cached = glowCanvasCache.get(kind);
   if (cached) return cached;
 
-  const r = kind === 'fire' ? 62 : kind === 'frost' ? 52 : 44;
+  const r = kind === 'fire' || kind === 'crimson' ? 66 : kind === 'void' ? 60 : kind === 'frost' ? 54 : 48;
   const size = r * 2;
   const c = document.createElement('canvas');
   c.width = size;
@@ -50,14 +74,26 @@ function getGlowCanvas(kind: 'fire' | 'frost' | 'mire'): HTMLCanvasElement | nul
 
   const grad = gctx.createRadialGradient(r, r, 2, r, r, r);
   if (kind === 'fire') {
-    grad.addColorStop(0, 'rgba(251, 146, 60, 0.32)');
-    grad.addColorStop(0.5, 'rgba(234, 88, 12, 0.12)');
+    grad.addColorStop(0, 'rgba(251, 146, 60, 0.34)');
+    grad.addColorStop(0.5, 'rgba(234, 88, 12, 0.13)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else if (kind === 'candle') {
+    grad.addColorStop(0, 'rgba(253, 224, 71, 0.32)');
+    grad.addColorStop(0.45, 'rgba(217, 119, 6, 0.12)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else if (kind === 'crimson') {
+    grad.addColorStop(0, 'rgba(244, 63, 94, 0.3)');
+    grad.addColorStop(0.5, 'rgba(159, 18, 57, 0.12)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else if (kind === 'void') {
+    grad.addColorStop(0, 'rgba(192, 132, 252, 0.32)');
+    grad.addColorStop(0.52, 'rgba(107, 33, 168, 0.14)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   } else if (kind === 'frost') {
-    grad.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+    grad.addColorStop(0, 'rgba(56, 189, 248, 0.27)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   } else {
-    grad.addColorStop(0, 'rgba(132, 204, 22, 0.24)');
+    grad.addColorStop(0, 'rgba(132, 204, 22, 0.26)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   }
   gctx.fillStyle = grad;
@@ -198,6 +234,64 @@ function getGroundTileCanvas(
       alt2 = '#08120d';
       detail = '#166534';
     }
+  } else if (mapId === 'cathedral') {
+    curbColor = '#d6ab52';
+    borderAccent = 'rgba(214, 171, 82, 0.4)';
+    if (kind === 'sanctuary') {
+      base = '#26141d';
+      alt1 = '#361b29';
+      alt2 = '#1a0c13';
+      detail = '#d6ab52';
+    } else if (kind.startsWith('road')) {
+      base = '#261d24';
+      alt1 = '#332730';
+      alt2 = '#191318';
+      detail = '#9f1239';
+    } else if (kind === 'forest') {
+      base = '#1f151c';
+      alt1 = '#291c25';
+      alt2 = '#150e13';
+      detail = '#be123c';
+    } else if (kind === 'blood') {
+      base = '#2b1019';
+      alt1 = '#3d1623';
+      alt2 = '#1c0910';
+      detail = '#f43f5e';
+    } else {
+      base = '#1a1419';
+      alt1 = '#241c23';
+      alt2 = '#120e12';
+      detail = '#4c3a44';
+    }
+  } else if (mapId === 'abyss') {
+    curbColor = '#a855f7';
+    borderAccent = 'rgba(192, 132, 252, 0.4)';
+    if (kind === 'sanctuary') {
+      base = '#191030';
+      alt1 = '#241745';
+      alt2 = '#100a21';
+      detail = '#c084fc';
+    } else if (kind.startsWith('road')) {
+      base = '#1c1530';
+      alt1 = '#291f45';
+      alt2 = '#120d21';
+      detail = '#67e8f9';
+    } else if (kind === 'forest') {
+      base = '#110c24';
+      alt1 = '#191236';
+      alt2 = '#0a0717';
+      detail = '#8b5cf6';
+    } else if (kind === 'blood') {
+      base = '#1c0c2b';
+      alt1 = '#2a1240';
+      alt2 = '#12071c';
+      detail = '#e879f9';
+    } else {
+      base = '#0c091a';
+      alt1 = '#140f29';
+      alt2 = '#070510';
+      detail = '#4c1d95';
+    }
   } else {
     if (kind === 'sanctuary') {
       base = '#231d36';
@@ -230,12 +324,52 @@ function getGroundTileCanvas(
       const h = tileHash(gx + variant * 31, gy + variant * 17, 3);
       if (kind.startsWith('road')) {
         if (mapId === 'swamp') {
-          // Wooden boardwalk planks
           const isPlankGap = gy % 3 === 0 || gx % 12 === 0;
           if (isPlankGap) {
             ctx.fillStyle = alt2;
             ctx.fillRect(gx * px, gy * px, px, px);
           } else if (h > 0.65) {
+            ctx.fillStyle = alt1;
+            ctx.fillRect(gx * px, gy * px, px, px);
+          }
+        } else if (mapId === 'cathedral') {
+          // Gothic stone with plush crimson velvet carpet runner + antique brass trim
+          const inCarpetH = kind === 'road_h' && gy >= 6 && gy <= 17;
+          const inCarpetV = kind === 'road_v' && gx >= 6 && gx <= 17;
+          const inCarpetCross = kind === 'road_cross' && (gx >= 6 && gx <= 17 || gy >= 6 && gy <= 17);
+          const isTrimH = kind === 'road_h' && (gy === 6 || gy === 17);
+          const isTrimV = kind === 'road_v' && (gx === 6 || gx === 17);
+          const isTrimCross =
+            kind === 'road_cross' &&
+            (((gx === 6 || gx === 17) && (gy <= 6 || gy >= 17)) ||
+              ((gy === 6 || gy === 17) && (gx <= 6 || gx >= 17)));
+          if (isTrimH || isTrimV || isTrimCross) {
+            ctx.fillStyle = '#c59b49';
+            ctx.fillRect(gx * px, gy * px, px, px);
+          } else if (inCarpetH || inCarpetV || inCarpetCross) {
+            ctx.fillStyle = (gx + gy) % 4 === 0 ? '#881337' : '#6c102d';
+            ctx.fillRect(gx * px, gy * px, px, px);
+          } else if ((gx % 6 === 0) || (gy % 6 === 0)) {
+            ctx.fillStyle = alt2;
+            ctx.fillRect(gx * px, gy * px, px, px);
+          } else if (h > 0.72) {
+            ctx.fillStyle = alt1;
+            ctx.fillRect(gx * px, gy * px, px, px);
+          }
+        } else if (mapId === 'abyss') {
+          // Runic astral causeway with cyan-violet glowing seams
+          const isSlabEdge = gx % 8 === 0 || gy % 8 === 0;
+          const isCenterRune =
+            (kind === 'road_h' && (gy === 11 || gy === 12) && gx % 4 === 0) ||
+            (kind === 'road_v' && (gx === 11 || gx === 12) && gy % 4 === 0) ||
+            (kind === 'road_cross' && gx >= 10 && gx <= 13 && gy >= 10 && gy <= 13);
+          if (isCenterRune) {
+            ctx.fillStyle = '#a855f7';
+            ctx.fillRect(gx * px, gy * px, px, px);
+          } else if (isSlabEdge) {
+            ctx.fillStyle = alt2;
+            ctx.fillRect(gx * px, gy * px, px, px);
+          } else if (h > 0.7) {
             ctx.fillStyle = alt1;
             ctx.fillRect(gx * px, gy * px, px, px);
           }
@@ -262,6 +396,35 @@ function getGroundTileCanvas(
         } else if ((gx + gy) % 6 === 0 && h > 0.4) {
           ctx.fillStyle = alt1;
           ctx.fillRect(gx * px, gy * px, px, px);
+        }
+      } else if (mapId === 'cathedral') {
+        // Checkered gothic marble tiles
+        const checker = (Math.floor(gx / 6) + Math.floor(gy / 6)) % 2 === 0;
+        const seam = gx % 6 === 0 || gy % 6 === 0;
+        if (seam) {
+          ctx.fillStyle = alt2;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (checker && h > 0.25) {
+          ctx.fillStyle = alt1;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h > 0.94) {
+          ctx.fillStyle = detail;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        }
+      } else if (mapId === 'abyss') {
+        // Obsidian void slate with pinpoint starlight specks
+        if (h > 0.978) {
+          ctx.fillStyle = h > 0.99 ? '#e9d5ff' : '#67e8f9';
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h > 0.78) {
+          ctx.fillStyle = alt1;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h < 0.16) {
+          ctx.fillStyle = alt2;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h > 0.49 && h < 0.51) {
+          ctx.fillStyle = detail;
+          ctx.fillRect(gx * px, gy * px, px * 2, px);
         }
       } else {
         if (h > 0.78) {
@@ -298,17 +461,103 @@ function getGroundTileCanvas(
           ? '#e0f2fe66'
           : mapId === 'swamp'
             ? '#84cc1666'
-            : kind === 'forest'
-              ? '#22c55e44'
-              : kind === 'blood'
-                ? '#f43f5e38'
-                : '#64748b44';
+            : mapId === 'cathedral'
+              ? '#f43f5e44'
+              : mapId === 'abyss'
+                ? '#c084fc55'
+                : kind === 'forest'
+                  ? '#22c55e44'
+                  : kind === 'blood'
+                    ? '#f43f5e38'
+                    : '#64748b44';
     ctx.fillRect(tuftX, tuftY, px * 2, px * 2);
     ctx.fillRect(tuftX + px * 2, tuftY + px, px, px);
   }
 
   groundTileCache.set(key, c);
   return c;
+}
+
+function drawSanctuaryMedallion(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  time: number,
+  mapId: MapId
+): void {
+  const accent =
+    mapId === 'volcano'
+      ? '#f97316'
+      : mapId === 'glacier'
+        ? '#38bdf8'
+        : mapId === 'swamp'
+          ? '#4ade80'
+          : mapId === 'cathedral'
+            ? '#e11d48'
+            : mapId === 'abyss'
+              ? '#c084fc'
+              : '#cfa34e';
+  const secondary =
+    mapId === 'cathedral'
+      ? '#d6ab52'
+      : mapId === 'abyss'
+        ? '#67e8f9'
+        : accent;
+
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  // Outer engraved sanctuary ring
+  const pulse = 0.24 + Math.sin(time * 1.8) * 0.06;
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = pulse;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 126, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = secondary;
+  ctx.globalAlpha = pulse * 0.72;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 108, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Cardinal runes & rotating geometry per biome
+  ctx.save();
+  ctx.rotate(mapId === 'abyss' ? time * 0.14 : mapId === 'glacier' ? -time * 0.06 : 0);
+  const spokes = mapId === 'cathedral' ? 12 : mapId === 'glacier' ? 6 : 8;
+  for (let i = 0; i < spokes; i++) {
+    const a = (Math.PI * 2 * i) / spokes;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 56, Math.sin(a) * 56);
+    ctx.lineTo(Math.cos(a) * 122, Math.sin(a) * 122);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Inner emblem ring
+  ctx.globalAlpha = pulse * 0.9;
+  ctx.strokeStyle = secondary;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Central diamond / rose crest
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI * i) / 4;
+    const rad = i % 2 === 0 ? 34 : 15;
+    const px = Math.cos(a) * rad;
+    const py = Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 export function drawBackground(
@@ -318,7 +567,8 @@ export function drawBackground(
   camX: number,
   camY: number,
   time = 0,
-  mapId: MapId = 'graveyard'
+  mapId: MapId = 'graveyard',
+  reducedParticles = false
 ): void {
   ctx.fillStyle =
     mapId === 'volcano'
@@ -327,7 +577,11 @@ export function drawBackground(
         ? '#081424'
         : mapId === 'swamp'
           ? '#07140d'
-          : '#120f1d';
+          : mapId === 'cathedral'
+            ? '#13090e'
+            : mapId === 'abyss'
+              ? '#070512'
+              : '#120f1d';
   ctx.fillRect(0, 0, width, height);
 
   const tile = 96;
@@ -370,6 +624,13 @@ export function drawBackground(
     }
   }
 
+  // Pass 1.5: Starting Sanctuary Engraved Floor Medallion at world (0, 0)
+  const originX = 48 - camX;
+  const originY = 48 - camY;
+  if (originX >= -180 && originX <= width + 180 && originY >= -180 && originY <= height + 180) {
+    drawSanctuaryMedallion(ctx, originX, originY, time, mapId);
+  }
+
   // Pass 2: Environmental Props, Torchlight & Landmarks per Biome
   for (let r = startRow; r <= endRow; r++) {
     const roadR = isRoadRow(r, mapId);
@@ -385,13 +646,24 @@ export function drawBackground(
       const cy = Math.round(sy + tile * 0.5 + (hash - 0.5) * 18);
 
       const isSanctuaryCorner = Math.abs(c) === 2 && Math.abs(r) === 2;
-      const isRoadLamp = (roadR && !roadC && Math.abs(c) % 4 === 0 && hash > 0.45) || isSanctuaryCorner;
+      const isRoadLamp = (roadR && !roadC && Math.abs(c) % 4 === 0 && hash > 0.42) || isSanctuaryCorner;
 
       let propId: string | null = null;
       let propSize = 44;
 
       if (isRoadLamp) {
-        propId = mapId === 'glacier' ? 'ice_crystal' : mapId === 'swamp' ? 'cauldron_mire' : 'brazier';
+        propId =
+          mapId === 'glacier'
+            ? 'ice_crystal'
+            : mapId === 'swamp'
+              ? 'cauldron_mire'
+              : mapId === 'cathedral'
+                ? 'candelabra'
+                : mapId === 'abyss'
+                  ? 'void_crystal'
+                  : mapId === 'volcano'
+                    ? 'brazier'
+                    : 'iron_lantern';
         propSize = 42;
       } else if (!roadR && !roadC && !isSanctuaryTile(c, r)) {
         if (mapId === 'volcano') {
@@ -436,17 +708,45 @@ export function drawBackground(
             propId = 'bones';
             propSize = 36;
           }
+        } else if (mapId === 'cathedral') {
+          if (hash > 0.952) {
+            propId = 'stained_arch';
+            propSize = 54;
+          } else if (hash > 0.915) {
+            propId = 'gargoyle_statue';
+            propSize = 48;
+          } else if (hash > 0.88) {
+            propId = 'pillar';
+            propSize = 50;
+          } else if (hash < 0.045) {
+            propId = 'candelabra';
+            propSize = 42;
+          }
+        } else if (mapId === 'abyss') {
+          if (hash > 0.945) {
+            propId = 'astral_monolith';
+            propSize = 54;
+          } else if (hash > 0.902) {
+            propId = 'void_crystal';
+            propSize = 48;
+          } else if (hash > 0.87) {
+            propId = 'obelisk';
+            propSize = 50;
+          }
         } else {
-          if (hash > 0.965) {
+          if (hash > 0.968) {
+            propId = 'gargoyle_statue';
+            propSize = 46;
+          } else if (hash > 0.942) {
             propId = 'obelisk';
             propSize = 52;
-          } else if (hash > 0.935) {
+          } else if (hash > 0.918) {
             propId = 'pillar';
             propSize = 48;
-          } else if (hash > 0.9) {
+          } else if (hash > 0.885) {
             propId = 'tombstone';
             propSize = 42;
-          } else if (hash > 0.865) {
+          } else if (hash > 0.855) {
             propId = 'tree';
             propSize = 52;
           } else if (hash < 0.032) {
@@ -468,9 +768,28 @@ export function drawBackground(
         if (propId === 'brazier' || propId === 'lava_vent') {
           const glow = getGlowCanvas('fire');
           if (glow) {
-            const flicker = Math.sin(time * 9 + c * 3.1 + r * 5.7) * 4;
+            const flicker = Math.sin(time * 9 + c * 3.1 + r * 5.7) * 5;
             const drawSz = glow.width + flicker;
             ctx.drawImage(glow, cx - drawSz / 2, cy - 4 - drawSz / 2, drawSz, drawSz);
+          }
+        } else if (propId === 'iron_lantern' || propId === 'candelabra') {
+          const glow = getGlowCanvas('candle');
+          if (glow) {
+            const flicker = Math.sin(time * 7.5 + c * 2.3 + r * 4.1) * 4;
+            const drawSz = glow.width + flicker;
+            ctx.drawImage(glow, cx - drawSz / 2, cy - 6 - drawSz / 2, drawSz, drawSz);
+          }
+        } else if (propId === 'stained_arch') {
+          const glow = getGlowCanvas('crimson');
+          if (glow) {
+            ctx.drawImage(glow, cx - glow.width / 2, cy - glow.height / 2);
+          }
+        } else if (propId === 'void_crystal' || propId === 'astral_monolith') {
+          const glow = getGlowCanvas('void');
+          if (glow) {
+            const pulse = Math.sin(time * 3.8 + c * 2.1 + r * 3.3) * 5;
+            const drawSz = glow.width + pulse;
+            ctx.drawImage(glow, cx - drawSz / 2, cy - drawSz / 2, drawSz, drawSz);
           }
         } else if (propId === 'obelisk' || propId === 'ice_crystal') {
           const glow = getGlowCanvas('frost');
@@ -486,13 +805,58 @@ export function drawBackground(
 
         const sp = getPropCanvas(propId, propSize);
         if (sp) {
-          ctx.drawImage(sp, Math.round(cx - sp.width / 2), Math.round(cy - sp.height / 2));
+          const floatOffset =
+            propId === 'void_crystal' || propId === 'astral_monolith'
+              ? Math.sin(time * 2.6 + c + r) * 2.2
+              : 0;
+          ctx.drawImage(sp, Math.round(cx - sp.width / 2), Math.round(cy - sp.height / 2 + floatOffset));
         }
       }
     }
   }
 
-  // Pass 3: Ambient Biome Weather Motes (Embers / Snowflakes / Swamp Spores / Mist)
+  // Pass 3: Layered Biome Atmosphere (Fog Bands / Stained-Glass Shafts / Weather Motes)
+  const posMod = (v: number, m: number) => ((v % m) + m) % m;
+
+  // 3A) Soft environmental light shafts or low-lying fog ribbons
+  if (!reducedParticles) {
+    if (mapId === 'cathedral') {
+      // Diagonal stained-glass ruby/gold sunbeam shafts
+      ctx.save();
+      for (let s = 0; s < 3; s++) {
+        const beamX = posMod(s * (width * 0.38) - camX * 0.14 + 120, width + 320) - 160;
+        const breathe = 0.045 + Math.sin(time * 0.9 + s * 1.7) * 0.015;
+        ctx.fillStyle = s % 2 === 0 ? `rgba(225, 29, 72, ${breathe.toFixed(3)})` : `rgba(214, 171, 82, ${breathe.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(beamX, 0);
+        ctx.lineTo(beamX + 110, 0);
+        ctx.lineTo(beamX - 90, height);
+        ctx.lineTo(beamX - 200, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (mapId === 'graveyard' || mapId === 'swamp' || mapId === 'abyss') {
+      // Slow parallax mist / cosmic nebula bands
+      const mistColor =
+        mapId === 'swamp'
+          ? 'rgba(74, 222, 128, 0.045)'
+          : mapId === 'abyss'
+            ? 'rgba(168, 85, 247, 0.055)'
+            : 'rgba(180, 176, 210, 0.042)';
+      ctx.fillStyle = mistColor;
+      for (let f = 0; f < 4; f++) {
+        const fy = posMod(f * (height * 0.27) + Math.sin(time * 0.35 + f) * 26, height + 120) - 60;
+        const fx = posMod(f * 310 + time * (11 + f * 3) - camX * 0.12, width + 420) - 210;
+        ctx.beginPath();
+        ctx.ellipse(fx, fy, 190 + f * 24, 34 + (f % 2) * 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 3B) Animated biome weather motes (Embers / 2-layer Snow / Spores / Candle Dust / Stars)
+  const moteCount = reducedParticles ? 10 : mapId === 'glacier' || mapId === 'abyss' ? 36 : 26;
   const moteColor =
     mapId === 'volcano'
       ? '#fb923c'
@@ -500,23 +864,58 @@ export function drawBackground(
         ? '#e0f2fe'
         : mapId === 'swamp'
           ? '#a3e635'
-          : '#c084fc';
-  ctx.fillStyle = moteColor;
-  const posMod = (v: number, m: number) => ((v % m) + m) % m;
-  for (let m = 0; m < 22; m++) {
+          : mapId === 'cathedral'
+            ? '#fde68a'
+            : mapId === 'abyss'
+              ? '#e9d5ff'
+              : '#c4b5fd';
+
+  for (let m = 0; m < moteCount; m++) {
     const seedX = tileHash(m, 11, 7) * width;
     const seedY = tileHash(m, 23, 9) * height;
-    const driftX =
-      mapId === 'glacier'
-        ? posMod(seedX + time * (18 + (m % 5) * 4) + Math.sin(time * 2 + m) * 20, width)
-        : posMod(seedX + Math.sin(time * 1.5 + m) * 28, width);
-    const driftY =
-      mapId === 'glacier'
-        ? posMod(seedY + time * (32 + (m % 4) * 7), height)
-        : posMod(seedY - time * (22 + (m % 5) * 6), height);
-    ctx.globalAlpha = 0.25 + Math.sin(time * 3 + m) * 0.15;
-    const sz = m % 3 === 0 ? 3 : 2;
+    const isNear = m % 3 === 0;
+    const parallax = isNear ? 0.24 : 0.1;
+
+    let driftX: number;
+    let driftY: number;
+
+    if (mapId === 'glacier') {
+      const wind = isNear ? 34 : 18;
+      const fall = isNear ? 56 : 30;
+      driftX = posMod(seedX + time * wind - camX * parallax + Math.sin(time * 1.9 + m) * 14, width);
+      driftY = posMod(seedY + time * fall - camY * parallax, height);
+    } else if (mapId === 'volcano') {
+      const rise = isNear ? 48 : 26;
+      driftX = posMod(seedX + Math.sin(time * 2.4 + m) * 24 - camX * parallax, width);
+      driftY = posMod(seedY - time * rise - camY * parallax, height);
+    } else if (mapId === 'abyss') {
+      driftX = posMod(seedX - camX * parallax + Math.sin(time * 0.7 + m) * 10, width);
+      driftY = posMod(seedY - camY * parallax + Math.cos(time * 0.6 + m) * 10, height);
+    } else {
+      driftX = posMod(seedX + Math.sin(time * 1.4 + m) * 26 - camX * parallax, width);
+      driftY = posMod(seedY - time * (16 + (m % 5) * 5) - camY * parallax, height);
+    }
+
+    const alpha =
+      mapId === 'abyss'
+        ? 0.25 + Math.abs(Math.sin(time * 2.8 + m * 1.3)) * 0.55
+        : 0.22 + Math.sin(time * 3 + m) * 0.16;
+    ctx.globalAlpha = Math.max(0.08, alpha);
+    ctx.fillStyle =
+      mapId === 'cathedral' && m % 3 === 0
+        ? '#fb7185'
+        : mapId === 'abyss' && m % 4 === 0
+          ? '#67e8f9'
+          : mapId === 'volcano' && isNear
+            ? '#fde047'
+            : moteColor;
+
+    const sz = isNear ? 3 : 2;
     ctx.fillRect(Math.round(driftX), Math.round(driftY), sz, sz);
+    if (mapId === 'volcano' && isNear) {
+      ctx.globalAlpha = alpha * 0.35;
+      ctx.fillRect(Math.round(driftX), Math.round(driftY + 3), 2, 4);
+    }
   }
   ctx.globalAlpha = 1;
 

@@ -138,7 +138,11 @@ export function renderWorldEntities(
             ? { primary: '#6ca9c2', light: '#cce8f4', dark: 'rgba(14, 34, 48, 0.4)', label: 'GEADA' }
             : z.kind === 'acid'
               ? { primary: '#66a844', light: '#bce39a', dark: 'rgba(18, 40, 14, 0.42)', label: 'MIASMA' }
-              : { primary: '#a67cc4', light: '#dec8f0', dark: 'rgba(34, 20, 48, 0.4)', label: 'SANTUÁRIO (+FÚRIA)' };
+              : z.kind === 'sanctified'
+                ? { primary: '#e11d48', light: '#fde68a', dark: 'rgba(58, 12, 26, 0.42)', label: 'CÍRCULO SAGRADO' }
+                : z.kind === 'void_well'
+                  ? { primary: '#a855f7', light: '#67e8f9', dark: 'rgba(26, 10, 48, 0.46)', label: 'POÇO DO VAZIO' }
+                  : { primary: '#a67cc4', light: '#dec8f0', dark: 'rgba(34, 20, 48, 0.4)', label: 'SANTUÁRIO (+FÚRIA)' };
 
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -215,6 +219,46 @@ export function renderWorldEntities(
           ctx.stroke();
         }
         ctx.globalAlpha = alpha;
+      } else if (z.kind === 'sanctified') {
+        // Gothic cathedral rose-window cross + radiant brass arcs
+        ctx.save();
+        ctx.translate(zx, zy);
+        ctx.rotate(t * 0.22);
+        ctx.strokeStyle = `${theme.light}aa`;
+        ctx.lineWidth = 1.6;
+        for (let k = 0; k < 4; k++) {
+          const a = (Math.PI * k) / 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (r * 0.22), Math.sin(a) * (r * 0.22));
+          ctx.lineTo(Math.cos(a) * (r * 0.78), Math.sin(a) * (r * 0.78));
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (z.kind === 'void_well') {
+        // Swirling gravity spiral arms pulling inward
+        ctx.save();
+        ctx.translate(zx, zy);
+        ctx.rotate(-t * 1.15);
+        ctx.strokeStyle = `${theme.light}88`;
+        ctx.lineWidth = 1.5;
+        for (let arm = 0; arm < 3; arm++) {
+          const baseA = (Math.PI * 2 * arm) / 3;
+          ctx.beginPath();
+          for (let step = 0; step <= 14; step++) {
+            const frac = step / 14;
+            const rad = r * 0.14 + frac * r * 0.72;
+            const ang = baseA + frac * 2.1;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad;
+            if (step === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
       } else {
         // Spirit sanctuary: rotating runic ticks + center emblem
         ctx.save();

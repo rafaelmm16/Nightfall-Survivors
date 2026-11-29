@@ -6,6 +6,8 @@ export type MusicTrackId =
   | 'volcano'
   | 'glacier'
   | 'swamp'
+  | 'cathedral'
+  | 'abyss'
   | 'boss'
   | 'eclipse_boss';
 
@@ -256,6 +258,88 @@ export const MUSIC_TRACKS: Record<MusicTrackId, TrackDef> = {
     kickMask: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0],
     snareMask: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0],
     hatMask: [1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0],
+  },
+
+  cathedral: {
+    id: 'cathedral',
+    label: 'Catedral Carmesim',
+    stepMs: 225,
+    leadWave: 'sawtooth',
+    leadFilterHz: 1950,
+    bassWave: 'triangle',
+    bassFilterHz: 420,
+    padWave: 'triangle',
+    padVol: 0.048,
+    drumIntensity: 0.9,
+    // Grand G minor gothic pipe-organ & Baroque countermelody
+    melody: [
+      N.G4, 0, N.As4, N.D5, N.C5, 0, N.As4, N.A4,
+      N.As4, 0, N.G4, N.Fs4, N.G4, 0, N.D4, 0,
+      N.Ds4, 0, N.G4, N.C5, N.As4, 0, N.A4, N.G4,
+      N.Fs4, 0, N.A4, N.D5, N.A4, 0, N.Fs4, 0,
+    ],
+    counter: [
+      0, N.D4, 0, 0, N.G4, 0, 0, N.D4,
+      0, N.D4, 0, 0, N.As3, 0, 0, N.G3,
+      0, N.C4, 0, 0, N.G3, 0, 0, N.Ds3,
+      0, N.D4, 0, 0, N.Fs3, 0, N.D3, 0,
+    ],
+    bass: [
+      N.G2, 0, N.D3, 0, N.G2, 0, N.Fs2, 0,
+      N.G2, 0, N.As2, 0, N.D3, 0, N.G2, 0,
+      N.Ds2, 0, N.As2, 0, N.C2, 0, N.G2, 0,
+      N.D2, 0, N.A2, 0, N.D2, 0, N.Fs2, 0,
+    ],
+    chords: [
+      [N.G3, N.As3, N.D4],
+      [N.G3, N.As3, N.D4],
+      [N.Ds3, N.G3, N.As3],
+      [N.D3, N.Fs3, N.A3],
+    ],
+    kickMask: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0],
+    snareMask: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    hatMask: [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1],
+  },
+
+  abyss: {
+    id: 'abyss',
+    label: 'Abismo Astral',
+    stepMs: 215,
+    leadWave: 'triangle',
+    leadFilterHz: 2350,
+    bassWave: 'sawtooth',
+    bassFilterHz: 390,
+    padWave: 'sine',
+    padVol: 0.052,
+    drumIntensity: 0.95,
+    // Ethereal F# minor cosmic arpeggio & deep synth pulse
+    melody: [
+      N.Fs4, N.A4, N.Cs5, 0, N.E5, 0, N.Cs5, N.B4,
+      N.A4, 0, N.Gs4, N.Fs4, N.E4, 0, N.Fs4, 0,
+      N.D4, N.Fs4, N.A4, 0, N.Cs5, 0, N.B4, N.A4,
+      N.Gs4, 0, N.B4, N.Cs5, N.E5, 0, N.Cs5, 0,
+    ],
+    counter: [
+      0, N.Cs4, 0, N.Fs4, 0, N.A4, 0, 0,
+      0, N.Cs4, 0, N.E4, 0, N.Gs4, 0, 0,
+      0, N.A3, 0, N.D4, 0, N.Fs4, 0, 0,
+      0, N.Gs3, 0, N.Cs4, 0, N.E4, 0, 0,
+    ],
+    bass: [
+      N.Fs2, 0, N.Fs2, 0, N.Cs3, 0, N.Fs2, 0,
+      N.E2, 0, N.E2, 0, N.B2, 0, N.E2, 0,
+      N.D2, 0, N.D2, 0, N.A2, 0, N.D2, 0,
+      N.Cs2, 0, N.Cs2, 0, N.Gs2, 0, N.Cs2, 0,
+    ],
+    chords: [
+      [N.Fs3, N.A3, N.Cs4],
+      [N.E3, N.Gs3, N.B3],
+      [N.D3, N.Fs3, N.A3],
+      [N.Cs3, N.F3, N.Gs3],
+    ],
+    kickMask: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+    snareMask: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+    hatMask: [1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1],
   },
 
   boss: {
@@ -576,8 +660,8 @@ export class SoundEngine {
         filterHz: track.leadFilterHz,
         volume: 0.085,
       });
-      // Subtle octave bell shimmer on strong beats for Glacier & Menu
-      if ((track.id === 'glacier' || track.id === 'menu') && step % 4 === 0) {
+      // Subtle octave bell shimmer on strong beats for Glacier, Abyss & Menu
+      if ((track.id === 'glacier' || track.id === 'abyss' || track.id === 'menu') && step % 4 === 0) {
         this.playSynthNote({
           bus: 'music',
           freq: melFreq * 2,

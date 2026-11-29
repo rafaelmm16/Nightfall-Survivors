@@ -231,12 +231,22 @@ export interface HudSnapshot {
   goldMult?: number;
 }
 
+export type NightEventKind =
+  | 'blood_moon'
+  | 'swarm'
+  | 'arcane_storm'
+  | 'meteor_rain'
+  | 'treasure_rush'
+  | 'eclipse_rift';
+
 export interface NightEvent {
-  kind: 'blood_moon' | 'swarm' | 'arcane_storm';
+  kind: NightEventKind;
   title: string;
+  subtitle?: string;
   icon: string;
   timeLeft: number;
   duration: number;
+  midWaveTriggered?: boolean;
 }
 
 export interface Destructible {
@@ -260,7 +270,7 @@ export interface MapShrine {
 
 export interface BiomeZone {
   id: string;
-  kind: 'magma' | 'frost' | 'acid' | 'spirit';
+  kind: 'magma' | 'frost' | 'acid' | 'spirit' | 'sanctified' | 'void_well';
   x: number;
   y: number;
   radius: number;
@@ -403,13 +413,24 @@ export type MerchantOfferId =
   | 'cosmic_magnet'
   | 'blood_pact'
   | 'guaranteed_chest'
-  | 'supreme_elixir';
+  | 'supreme_elixir'
+  | 'weapon_forge'
+  | 'ult_overcharge'
+  | 'xp_tome'
+  | 'vampiric_edge'
+  | 'haste_hourglass';
+
+export type MerchantOfferRarity = 'common' | 'rare' | 'mythic' | 'pact';
 
 export interface MerchantOffer {
   id: MerchantOfferId;
   name: string;
   icon: string;
   cost: number;
+  originalCost?: number;
+  discountPercent?: number;
+  rarity?: MerchantOfferRarity;
+  category?: string;
   description: string;
   bought?: boolean;
 }
@@ -421,6 +442,7 @@ export interface WanderingMerchant {
   life: number;
   maxLife: number;
   offers: MerchantOffer[];
+  rerollsUsed?: number;
 }
 
 export interface EclipsePillar {
@@ -520,6 +542,7 @@ export interface EngineState {
   destructibles?: Destructible[];
   nightEvent?: NightEvent | null;
   nextNightEventTime?: number;
+  lastNightEventKind?: NightEventKind;
   comboCount?: number;
   comboTimer?: number;
   ultCharge?: number;

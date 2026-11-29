@@ -16,7 +16,7 @@ import {
 import { CHARACTERS, DIFFICULTIES, MAPS, PASSIVES, WEAPONS } from '@/game/data';
 import { formatTime, HudSnapshot, HYPER_MODE_DURATION, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
-import { BiomeIcon, ChallengeKindIcon, CurseIcon, ModeIcon, UltimateIcon } from './UiGlyph';
+import { BiomeIcon, ChallengeKindIcon, CurseIcon, ModeIcon, NightEventIcon, UltimateIcon } from './UiGlyph';
 
 interface HudProps {
   hud: HudSnapshot;
@@ -45,13 +45,13 @@ export function Hud({
   const joyKnobRef = useRef<HTMLDivElement | null>(null);
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
+  const resetDragRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (!isPlaying) {
-      if (joyBaseRef.current) joyBaseRef.current.style.opacity = '0';
-      onJoystickMove(0, 0, false);
+      resetDragRef.current();
     }
-  }, [isPlaying, onJoystickMove]);
+  }, [isPlaying]);
 
   useEffect(() => {
     let activeTouchId: number | null = null;
@@ -107,6 +107,7 @@ export function Hud({
       hideJoyVisual();
       onJoystickMove(0, 0, false);
     };
+    resetDragRef.current = resetDrag;
 
     const handleTouchStart = (e: TouchEvent) => {
       if (!isPlayingRef.current || isInteractiveTarget(e.target)) return;
@@ -199,7 +200,6 @@ export function Hud({
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
     window.addEventListener('blur', resetDrag);
-    window.addEventListener('contextmenu', resetDrag);
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
@@ -212,7 +212,6 @@ export function Hud({
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
       window.removeEventListener('blur', resetDrag);
-      window.removeEventListener('contextmenu', resetDrag);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [onJoystickMove]);
@@ -382,33 +381,57 @@ export function Hud({
           </div>
         </div>
 
-        <div id="timer-panel">
-          <div id="timer-display">
-            <ModeIcon id={hud.mode} size={15} />
-            <span>
-              {hud.mode === 'timed' || hud.mode === 'daily_seed'
-                ? formatTime(Math.max(0, TIMED_MODE_DURATION - hud.elapsed))
-                : hud.mode === 'hyper'
-                  ? formatTime(Math.max(0, HYPER_MODE_DURATION - hud.elapsed))
-                  : formatTime(hud.elapsed)}
-            </span>
+        <div className="hud-center-stack">
+          <div id="timer-panel">
+            <div id="timer-display">
+              <ModeIcon id={hud.mode} size={15} />
+              <span>
+                {hud.mode === 'timed' || hud.mode === 'daily_seed'
+                  ? formatTime(Math.max(0, TIMED_MODE_DURATION - hud.elapsed))
+                  : hud.mode === 'hyper'
+                    ? formatTime(Math.max(0, HYPER_MODE_DURATION - hud.elapsed))
+                    : formatTime(hud.elapsed)}
+              </span>
+            </div>
+            <div id="wave-display">
+              <BiomeIcon id={activeMap.id} size={11} />
+              <span>
+                Horda {Math.floor(hud.elapsed / 30) + 1} · {activeDiff.name}
+              </span>
+            </div>
           </div>
-          <div id="wave-display">
-            <BiomeIcon id={activeMap.id} size={11} />
-            <span>
-              Horda {Math.floor(hud.elapsed / 30) + 1} · {activeDiff.name}
-            </span>
-          </div>
+
+          {hud.nightEvent && (
+            <div
+              className={`hud-event-banner event-${hud.nightEvent.kind}`}
+              title={hud.nightEvent.subtitle ?? hud.nightEvent.title}
+            >
+              <div className="hud-event-row">
+                <span className="hud-event-icon">
+                  <NightEventIcon kind={hud.nightEvent.kind} size={13} />
+                </span>
+                <div className="hud-event-copy">
+                  <span className="hud-event-title">{hud.nightEvent.title}</span>
+                  {hud.nightEvent.subtitle && (
+                    <span className="hud-event-sub">{hud.nightEvent.subtitle}</span>
+                  )}
+                </div>
+                <span className="hud-event-timer">{Math.ceil(hud.nightEvent.timeLeft)}s</span>
+              </div>
+              <div className="hud-event-bar-track">
+                <div
+                  className="hud-event-bar-fill"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (hud.nightEvent.timeLeft / Math.max(1, hud.nightEvent.duration)) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div id="stats-panel">
           <div className="hud-status-pills">
-            {hud.nightEvent && (
-              <div className="stat-pill status-crimson" title={hud.nightEvent.title}>
-                <Flame size={12} />
-                {Math.ceil(hud.nightEvent.timeLeft)}s
-              </div>
-            )}
             {(hud.revivalsLeft ?? 0) > 0 && (
               <div className="stat-pill status-crimson" title="Ressurreições restantes">
                 <Flame size={12} />x{hud.revivalsLeft}

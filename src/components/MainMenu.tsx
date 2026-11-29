@@ -155,6 +155,8 @@ const MAP_SHORT_LABELS: Record<MapId, { label: string; tag: string }> = {
   volcano: { label: 'Cripta Vulcânica', tag: '+25% Ouro' },
   glacier: { label: 'Picos Glaciais', tag: '+20% XP' },
   swamp: { label: 'Pântano Maldito', tag: '+30% XP · +15% Ouro' },
+  cathedral: { label: 'Catedral Carmesim', tag: '+25% XP · +20% Ouro' },
+  abyss: { label: 'Abismo Astral', tag: '+35% XP · +30% Ouro' },
 };
 
 type MenuTabId =
@@ -1065,6 +1067,25 @@ export function MainMenu({
                             );
                           })}
                         </div>
+                        {(activeMap.atmosphere || activeMap.hazardLabel) && (
+                          <div
+                            className="mm-biome-brief"
+                            style={{ '--accent-color': activeMap.accentColor } as React.CSSProperties}
+                          >
+                            {activeMap.atmosphere && (
+                              <div className="mm-biome-brief-row">
+                                <span>Ambiente</span>
+                                <strong>{activeMap.atmosphere}</strong>
+                              </div>
+                            )}
+                            {activeMap.hazardLabel && (
+                              <div className="mm-biome-brief-row">
+                                <span>Fenômeno</span>
+                                <strong>{activeMap.hazardLabel}</strong>
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="mm-exp-group">

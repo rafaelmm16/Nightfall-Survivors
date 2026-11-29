@@ -3,6 +3,7 @@
 import {
   Activity,
   Award,
+  BookOpen,
   Clock,
   Coins,
   Crosshair,
@@ -12,6 +13,7 @@ import {
   FlaskConical,
   Footprints,
   Gem,
+  Hammer,
   Heart,
   Hourglass,
   Infinity as InfinityIcon,
@@ -40,6 +42,10 @@ export function BiomeIcon({ id, size = 14 }: { id: string; size?: number }) {
       return <Snowflake size={size} strokeWidth={2} />;
     case 'swamp':
       return <FlaskConical size={size} strokeWidth={2} />;
+    case 'cathedral':
+      return <Crown size={size} strokeWidth={2} />;
+    case 'abyss':
+      return <Sparkles size={size} strokeWidth={2} />;
     default:
       return <Moon size={size} strokeWidth={2} />;
   }
@@ -255,16 +261,45 @@ export function MerchantOfferIcon({ id, size = 18 }: { id: string; size?: number
   switch (id) {
     case 'explosive_crits':
       return <Flame size={size} strokeWidth={1.8} />;
+    case 'vampiric_edge':
+      return <Heart size={size} strokeWidth={1.8} />;
+    case 'haste_hourglass':
+      return <Hourglass size={size} strokeWidth={1.8} />;
     case 'cosmic_magnet':
       return <Magnet size={size} strokeWidth={1.8} />;
     case 'blood_pact':
       return <Droplets size={size} strokeWidth={1.8} />;
     case 'guaranteed_chest':
       return <GameIcon kind="pickup" id="chest" size={size} />;
+    case 'weapon_forge':
+      return <Hammer size={size} strokeWidth={1.8} />;
+    case 'xp_tome':
+      return <BookOpen size={size} strokeWidth={1.8} />;
+    case 'ult_overcharge':
+      return <Zap size={size} strokeWidth={1.8} />;
     case 'supreme_elixir':
       return <FlaskConical size={size} strokeWidth={1.8} />;
     default:
       return <Coins size={size} strokeWidth={1.8} />;
+  }
+}
+
+export function NightEventIcon({ kind, size = 14 }: { kind: string; size?: number }) {
+  switch (kind) {
+    case 'blood_moon':
+      return <Droplets size={size} strokeWidth={2} />;
+    case 'swarm':
+      return <Skull size={size} strokeWidth={2} />;
+    case 'arcane_storm':
+      return <Zap size={size} strokeWidth={2} />;
+    case 'meteor_rain':
+      return <Flame size={size} strokeWidth={2} />;
+    case 'treasure_rush':
+      return <Coins size={size} strokeWidth={2} />;
+    case 'eclipse_rift':
+      return <Moon size={size} strokeWidth={2} />;
+    default:
+      return <Sparkles size={size} strokeWidth={2} />;
   }
 }
 

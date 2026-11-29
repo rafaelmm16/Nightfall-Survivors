@@ -24,7 +24,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       performance.now() * 0.02,
       performance.now() * 0.01,
       performance.now() * 0.001,
-      eng.mapId
+      eng.mapId,
+      Boolean(eng.settings?.reducedParticles)
     );
     return;
   }
@@ -34,18 +35,40 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   const camX = p.x - viewW / 2 + shakeX;
   const camY = p.y - viewH / 2 + shakeY;
 
-  drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed, eng.mapId);
+  drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed, eng.mapId, Boolean(eng.settings?.reducedParticles));
 
+  // Subtle biome atmospheric color grading & rim lighting
+  ctx.save();
+  const atmGrad = ctx.createRadialGradient(
+    viewW / 2,
+    viewH / 2,
+    Math.min(viewW, viewH) * 0.22,
+    viewW / 2,
+    viewH / 2,
+    Math.max(viewW, viewH) * 0.76
+  );
   if (eng.mapId === 'volcano') {
-    ctx.fillStyle = 'rgba(185, 28, 28, 0.14)';
-    ctx.fillRect(0, 0, viewW, viewH);
+    atmGrad.addColorStop(0, 'rgba(234, 88, 12, 0.05)');
+    atmGrad.addColorStop(1, 'rgba(153, 27, 27, 0.22)');
   } else if (eng.mapId === 'glacier') {
-    ctx.fillStyle = 'rgba(14, 116, 144, 0.16)';
-    ctx.fillRect(0, 0, viewW, viewH);
+    atmGrad.addColorStop(0, 'rgba(186, 230, 253, 0.04)');
+    atmGrad.addColorStop(1, 'rgba(12, 74, 110, 0.24)');
   } else if (eng.mapId === 'swamp') {
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
-    ctx.fillRect(0, 0, viewW, viewH);
+    atmGrad.addColorStop(0, 'rgba(74, 222, 128, 0.04)');
+    atmGrad.addColorStop(1, 'rgba(6, 78, 59, 0.22)');
+  } else if (eng.mapId === 'cathedral') {
+    atmGrad.addColorStop(0, 'rgba(214, 171, 82, 0.05)');
+    atmGrad.addColorStop(1, 'rgba(136, 19, 55, 0.24)');
+  } else if (eng.mapId === 'abyss') {
+    atmGrad.addColorStop(0, 'rgba(103, 232, 249, 0.04)');
+    atmGrad.addColorStop(1, 'rgba(76, 29, 149, 0.26)');
+  } else {
+    atmGrad.addColorStop(0, 'rgba(167, 139, 250, 0.03)');
+    atmGrad.addColorStop(1, 'rgba(22, 16, 38, 0.22)');
   }
+  ctx.fillStyle = atmGrad;
+  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.restore();
 
   if (eng.nightEvent) {
     const ev = eng.nightEvent;
@@ -612,6 +635,36 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   }
   ctx.fillStyle = cachedVignetteGrad;
   ctx.fillRect(0, 0, viewW, viewH);
+
+  // Active Random Map Event atmospheric border aura
+  if (eng.nightEvent && eng.state !== 'menu') {
+    const ev = eng.nightEvent;
+    const pulse = 0.09 + Math.abs(Math.sin(eng.elapsed * 3.1)) * 0.08;
+    const rgb =
+      ev.kind === 'blood_moon'
+        ? '196, 43, 57'
+        : ev.kind === 'meteor_rain'
+          ? '234, 88, 12'
+          : ev.kind === 'treasure_rush'
+            ? '217, 169, 64'
+            : ev.kind === 'arcane_storm'
+              ? '56, 189, 248'
+              : ev.kind === 'eclipse_rift'
+                ? '168, 85, 247'
+                : '185, 76, 52';
+    const evGrad = ctx.createRadialGradient(
+      viewW / 2,
+      viewH / 2,
+      Math.min(viewW, viewH) * 0.38,
+      viewW / 2,
+      viewH / 2,
+      Math.max(viewW, viewH) * 0.74
+    );
+    evGrad.addColorStop(0, `rgba(${rgb}, 0)`);
+    evGrad.addColorStop(1, `rgba(${rgb}, ${pulse.toFixed(2)})`);
+    ctx.fillStyle = evGrad;
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
 
   // Impact / Ultimate / Parry Screen Flash
   if (eng.screenFlash && eng.screenFlash.alpha > 0.01) {

@@ -1,7 +1,7 @@
 import { gameAudio } from "./audio";
 import { EnemyId, WEAPONS, WeaponId } from "./data";
 import { Enemy, FloatingText, Pickup, Player, Projectile } from "./entities";
-import { EngineState } from "./types";
+import { EngineState, NightEventKind } from "./types";
 
 export interface HazardCallbacks {
   onClearInputs: () => void;
@@ -588,6 +588,151 @@ export function updateDestructibles(
   }
 }
 
+const NIGHT_EVENT_DEFS: Array<{
+  kind: NightEventKind;
+  title: string;
+  subtitle: string;
+  icon: string;
+  duration: number;
+}> = [
+  {
+    kind: "blood_moon",
+    title: "Lua de Sangue",
+    subtitle: "2x XP & Ouro · Inimigos +20% vel.",
+    icon: "🩸",
+    duration: 25,
+  },
+  {
+    kind: "swarm",
+    title: "Cerco do Enxame",
+    subtitle: "Duas ondas de morcegos e aranhas",
+    icon: "🦇",
+    duration: 18,
+  },
+  {
+    kind: "arcane_storm",
+    title: "Tempestade Arcana",
+    subtitle: "Raios fulminam inimigos no campo",
+    icon: "⚡",
+    duration: 22,
+  },
+  {
+    kind: "meteor_rain",
+    title: "Chuva de Meteoros",
+    subtitle: "Meteoros incineram hordas e soltam ouro",
+    icon: "☄️",
+    duration: 20,
+  },
+  {
+    kind: "treasure_rush",
+    title: "Corrida dos Goblins",
+    subtitle: "Goblins do Tesouro e moedas pelo mapa",
+    icon: "🪙",
+    duration: 18,
+  },
+  {
+    kind: "eclipse_rift",
+    title: "Fenda do Eclipse",
+    subtitle: "Elites com orbe raro · +50% XP",
+    icon: "🌑",
+    duration: 22,
+  },
+];
+
+function spawnSwarmRing(
+  eng: EngineState,
+  p: Player,
+  count: number,
+  viewW: number,
+  viewH: number,
+  spawnEnemyFn: (eng: EngineState, viewW: number, viewH: number, forceType?: EnemyId) => Enemy,
+): void {
+  const dist = Math.min(viewW, viewH) * 0.48 + 44;
+  for (let k = 0; k < count; k++) {
+    const ang = (Math.PI * 2 * k) / count;
+    const mob = spawnEnemyFn(eng, viewW, viewH, k % 2 === 0 ? "bat" : "spider");
+    mob.x = p.x + Math.cos(ang) * dist;
+    mob.y = p.y + Math.sin(ang) * dist;
+  }
+}
+
+export function triggerNightEvent(
+  eng: EngineState,
+  p: Player,
+  viewW: number,
+  viewH: number,
+  spawnParticles: SpawnParticlesFn,
+  spawnEnemyFn: (eng: EngineState, viewW: number, viewH: number, forceType?: EnemyId) => Enemy,
+  forcedKind?: NightEventKind,
+): void {
+  const candidates = forcedKind
+    ? NIGHT_EVENT_DEFS.filter((d) => d.kind === forcedKind)
+    : NIGHT_EVENT_DEFS.filter((d) => d.kind !== eng.lastNightEventKind);
+  const pool = candidates.length > 0 ? candidates : NIGHT_EVENT_DEFS;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+
+  eng.lastNightEventKind = pick.kind;
+  eng.nightEvent = {
+    kind: pick.kind,
+    title: pick.title,
+    subtitle: pick.subtitle,
+    icon: pick.icon,
+    duration: pick.duration,
+    timeLeft: pick.duration,
+    midWaveTriggered: false,
+  };
+  eng.bannerText = `EVENTO · ${pick.title.toUpperCase()}`;
+  eng.bannerTimer = 3.2;
+  gameAudio.playNightEvent();
+
+  if (pick.kind === "blood_moon") {
+    eng.screenFlash = { color: "#991b1b", alpha: 0.22 };
+  } else if (pick.kind === "swarm") {
+    spawnSwarmRing(eng, p, 14, viewW, viewH, spawnEnemyFn);
+    eng.screenFlash = { color: "#7f1d1d", alpha: 0.16 };
+  } else if (pick.kind === "arcane_storm") {
+    eng.screenFlash = { color: "#0284c7", alpha: 0.18 };
+  } else if (pick.kind === "meteor_rain") {
+    eng.screenFlash = { color: "#ea580c", alpha: 0.2 };
+  } else if (pick.kind === "treasure_rush") {
+    eng.screenFlash = { color: "#ca8a04", alpha: 0.2 };
+    for (let g = 0; g < 3; g++) {
+      const ang = (Math.PI * 2 * g) / 3 + Math.random() * 0.4;
+      const dist = 230 + Math.random() * 70;
+      const gob = spawnEnemyFn(eng, viewW, viewH, "treasure_goblin");
+      gob.x = p.x + Math.cos(ang) * dist;
+      gob.y = p.y + Math.sin(ang) * dist;
+      spawnParticles(eng, gob.x, gob.y, "#fbbf24", 12, 160);
+    }
+    for (let c = 0; c < 10; c++) {
+      const ang = (Math.PI * 2 * c) / 10 + Math.random() * 0.2;
+      const dist = 140 + Math.random() * 140;
+      eng.pickups.push(new Pickup(p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist, "gold", 10));
+    }
+  } else if (pick.kind === "eclipse_rift") {
+    eng.screenFlash = { color: "#6b21a8", alpha: 0.24 };
+    const eliteKinds: EnemyId[] = ["werewolf", "knight", "wraith"];
+    for (let k = 0; k < 2; k++) {
+      const ang = Math.PI * k + Math.random() * 0.6;
+      const dist = 260 + Math.random() * 60;
+      const eliteType = eliteKinds[Math.floor(Math.random() * eliteKinds.length)];
+      const elite = spawnEnemyFn(eng, viewW, viewH, eliteType);
+      elite.x = p.x + Math.cos(ang) * dist;
+      elite.y = p.y + Math.sin(ang) * dist;
+      elite.isMiniBoss = true;
+      elite.maxHp = Math.round(elite.maxHp * 3.4);
+      elite.hp = elite.maxHp;
+      elite.radius = Math.round(elite.radius * 1.25);
+      elite.xp *= 4;
+      spawnParticles(eng, elite.x, elite.y, "#c084fc", 18, 190);
+    }
+    const orbKinds = ["overdrive_orb", "shield_orb", "frenzy_orb"] as const;
+    const orbKind = orbKinds[Math.floor(Math.random() * orbKinds.length)];
+    const orbAng = Math.random() * Math.PI * 2;
+    eng.pickups.push(new Pickup(p.x + Math.cos(orbAng) * 145, p.y + Math.sin(orbAng) * 145, orbKind, 1));
+  }
+}
+
 export function updateNightEvents(
   eng: EngineState,
   p: Player,
@@ -599,47 +744,91 @@ export function updateNightEvents(
   damageEnemyFn: (e: Enemy, dmg: number, wId: WeaponId) => void,
 ): void {
   if (!eng.nightEvent) {
-    if (!eng.eclipseArena && eng.elapsed >= (eng.nextNightEventTime ?? 90)) {
-      eng.nextNightEventTime = eng.elapsed + 95;
-      const kinds = [
-        { kind: "blood_moon" as const, title: "Lua de Sangue (2x XP/Ouro)", icon: "🩸", duration: 25 },
-        { kind: "swarm" as const, title: "Cerco do Enxame!", icon: "🦇", duration: 18 },
-        { kind: "arcane_storm" as const, title: "Tempestade Arcana!", icon: "⚡", duration: 22 },
-      ];
-      const pick = kinds[Math.floor(Math.random() * kinds.length)];
-      eng.nightEvent = { ...pick, timeLeft: pick.duration };
-      eng.bannerText = `EVENTO · ${pick.title.toUpperCase()}`;
-      eng.bannerTimer = 3.0;
-      gameAudio.playNightEvent();
-
-      if (pick.kind === "swarm") {
-        for (let k = 0; k < 14; k++) {
-          const ang = (Math.PI * 2 * k) / 14;
-          const dist = Math.min(viewW, viewH) * 0.48 + 40;
-          const mob = spawnEnemyFn(eng, viewW, viewH, k % 2 === 0 ? "bat" : "spider");
-          mob.x = p.x + Math.cos(ang) * dist;
-          mob.y = p.y + Math.sin(ang) * dist;
-        }
-      }
+    if (!eng.eclipseArena && eng.elapsed >= (eng.nextNightEventTime ?? 70)) {
+      eng.nextNightEventTime = eng.elapsed + 85;
+      triggerNightEvent(eng, p, viewW, viewH, spawnParticles, spawnEnemyFn);
     }
   } else {
-    eng.nightEvent.timeLeft -= dt;
-    if (eng.nightEvent.kind === "arcane_storm" && Math.random() < dt * 1.4 && eng.enemies.length > 0) {
+    const ev = eng.nightEvent;
+    ev.timeLeft -= dt;
+
+    // Mid-event ambush / bonus triggers
+    if (!ev.midWaveTriggered && ev.timeLeft <= ev.duration * 0.5) {
+      ev.midWaveTriggered = true;
+      if (ev.kind === "swarm") {
+        spawnSwarmRing(eng, p, 10, viewW, viewH, spawnEnemyFn);
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 34, "SEGUNDA ONDA DO ENXAME!", "#f97316", 15));
+      } else if (ev.kind === "treasure_rush") {
+        const ang = Math.random() * Math.PI * 2;
+        const gob = spawnEnemyFn(eng, viewW, viewH, "treasure_goblin");
+        gob.x = p.x + Math.cos(ang) * 250;
+        gob.y = p.y + Math.sin(ang) * 250;
+        spawnParticles(eng, gob.x, gob.y, "#fde047", 14, 170);
+        eng.floatingTexts.push(new FloatingText(p.x, p.y - 34, "GOBLIN EXTRA APARECEU!", "#fbbf24", 15));
+      }
+    }
+
+    if (ev.kind === "arcane_storm" && Math.random() < dt * 1.65 && eng.enemies.length > 0) {
       const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
       if (target && target.hp > 0) {
         eng.visualEffects.push({
           kind: "lightning",
           x: target.x,
           y: target.y,
-          radius: 56,
+          radius: 58,
+          style: "arcane",
           life: 0.25,
           maxLife: 0.25,
         });
-        spawnParticles(eng, target.x, target.y, "#fde047", 8, 170);
-        damageEnemyFn(target, 75, "lightning");
+        spawnParticles(eng, target.x, target.y, "#38bdf8", 10, 180);
+        damageEnemyFn(target, 75 + p.level * 3, "lightning");
+      }
+    } else if (ev.kind === "meteor_rain" && Math.random() < dt * 1.15) {
+      const target =
+        eng.enemies.length > 0 ? eng.enemies[Math.floor(Math.random() * eng.enemies.length)] : null;
+      const mx = target ? target.x + (Math.random() - 0.5) * 40 : p.x + (Math.random() - 0.5) * 380;
+      const my = target ? target.y + (Math.random() - 0.5) * 40 : p.y + (Math.random() - 0.5) * 280;
+      const blastR = 92;
+      eng.visualEffects.push({
+        kind: "explosion",
+        x: mx,
+        y: my,
+        radius: blastR,
+        style: "fire",
+        evolved: true,
+        life: 0.34,
+        maxLife: 0.34,
+      });
+      spawnParticles(eng, mx, my, "#fb923c", 14, 210);
+      eng.screenShake = Math.max(eng.screenShake, 3.5);
+      const dmg = 95 + p.level * 4;
+      for (const e of eng.enemies) {
+        if (e.hp > 0 && Math.hypot(e.x - mx, e.y - my) <= blastR + e.radius) {
+          damageEnemyFn(e, dmg, "meteor");
+        }
+      }
+      if (Math.random() < 0.38) {
+        eng.pickups.push(new Pickup(mx, my, Math.random() < 0.65 ? "gold" : "xp_green", 8));
+      }
+    } else if (ev.kind === "eclipse_rift" && Math.random() < dt * 0.7 && eng.enemies.length > 0) {
+      // Arcane void pulse hurting random nearby enemies during eclipse rift
+      const target = eng.enemies[Math.floor(Math.random() * eng.enemies.length)];
+      if (target && target.hp > 0) {
+        eng.visualEffects.push({
+          kind: "aura",
+          x: target.x,
+          y: target.y,
+          radius: 64,
+          style: "arcane",
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        spawnParticles(eng, target.x, target.y, "#c084fc", 9, 150);
+        damageEnemyFn(target, 50 + p.level * 2, "void_orb");
       }
     }
-    if (eng.nightEvent.timeLeft <= 0) {
+
+    if (ev.timeLeft <= 0) {
       eng.nightEvent = null;
     }
   }
@@ -652,9 +841,9 @@ export function updateBiomeZones(
   damageEnemyFn: (e: Enemy, dmg: number, wId: WeaponId) => void,
 ): void {
   eng.biomeZones = eng.biomeZones || [];
-  if (eng.biomeZones.length < 2 && eng.elapsed >= 10 && Math.random() < dt * 0.16) {
+  if (eng.biomeZones.length < 3 && eng.elapsed >= 10 && Math.random() < dt * 0.2) {
     const ang = Math.random() * Math.PI * 2;
-    const dist = 160 + Math.random() * 240;
+    const dist = 160 + Math.random() * 250;
     const kind =
       eng.mapId === "volcano"
         ? "magma"
@@ -662,15 +851,19 @@ export function updateBiomeZones(
           ? "frost"
           : eng.mapId === "swamp"
             ? "acid"
-            : "spirit";
+            : eng.mapId === "cathedral"
+              ? "sanctified"
+              : eng.mapId === "abyss"
+                ? "void_well"
+                : "spirit";
     eng.biomeZones.push({
       id: `bz_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
       kind,
       x: p.x + Math.cos(ang) * dist,
       y: p.y + Math.sin(ang) * dist,
-      radius: 75,
-      life: 12,
-      maxLife: 12,
+      radius: kind === "void_well" ? 84 : 76,
+      life: 13,
+      maxLife: 13,
     });
   }
 
@@ -681,12 +874,22 @@ export function updateBiomeZones(
       eng.biomeZones.splice(i, 1);
       continue;
     }
-    if (z.kind === "spirit" && Math.hypot(p.x - z.x, p.y - z.y) <= z.radius + p.radius) {
+    const playerDist = Math.hypot(p.x - z.x, p.y - z.y);
+    if (z.kind === "spirit" && playerDist <= z.radius + p.radius) {
       p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.35);
+    } else if (z.kind === "sanctified" && playerDist <= z.radius + p.radius) {
+      p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.35);
+      const maxShield = Math.round(p.maxHp * 0.35);
+      if (p.shield < maxShield) {
+        p.shield = Math.min(maxShield, p.shield + dt * 7);
+      }
     }
     for (const e of eng.enemies) {
       if (e.hp <= 0) continue;
-      if (Math.hypot(e.x - z.x, e.y - z.y) <= z.radius + e.radius) {
+      const dx = z.x - e.x;
+      const dy = z.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= z.radius + e.radius) {
         if (z.kind === "magma") {
           e.burnTimer = Math.max(e.burnTimer, 1.5);
           if (Math.random() < dt * 2.5) damageEnemyFn(e, 18, "fireball");
@@ -696,6 +899,16 @@ export function updateBiomeZones(
         } else if (z.kind === "acid") {
           e.poisonTimer = Math.max(e.poisonTimer, 2.0);
           if (Math.random() < dt * 2.2) damageEnemyFn(e, 14, "poison");
+        } else if (z.kind === "sanctified") {
+          if (Math.random() < dt * 2.4) damageEnemyFn(e, 16, "holy_sword");
+        } else if (z.kind === "void_well") {
+          e.slowTimer = Math.max(e.slowTimer, 0.8);
+          if (!e.isBoss && d > 8) {
+            const pull = 54 * dt;
+            e.x += (dx / d) * pull;
+            e.y += (dy / d) * pull;
+          }
+          if (Math.random() < dt * 2.2) damageEnemyFn(e, 15, "void_orb");
         } else if (z.kind === "spirit") {
           if (Math.random() < dt * 2) damageEnemyFn(e, 12, "aura");
         }

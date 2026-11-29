@@ -958,6 +958,40 @@
   color: var(--text-soft);
 }
 
+.mm-biome-brief {
+  margin-top: 6px;
+  padding: 7px 9px;
+  border-radius: 2px;
+  background: #100e0d;
+  border: 1px solid var(--border-iron);
+  border-left: 2px solid var(--accent-color, var(--accent-gold));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mm-biome-brief-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10.5px;
+}
+
+.mm-biome-brief-row span {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-size: 9.5px;
+}
+
+.mm-biome-brief-row strong {
+  color: var(--text-soft);
+  font-weight: 600;
+  text-align: right;
+}
+
 .mm-diff-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -3,6 +3,17 @@
 import { MutableRefObject, useEffect } from 'react';
 import { EngineState } from '@/game/types';
 
+const MOVE_KEY_CODES = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+]);
+
 interface UseGameInputOptions {
   engRef: MutableRefObject<EngineState>;
   clearInputs: () => void;
@@ -36,7 +47,6 @@ export function useGameInput({
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) {
-        clearInputs();
         return;
       }
       const eng = engRef.current;
@@ -70,9 +80,15 @@ export function useGameInput({
           return;
         }
       }
-      if (eng.state === 'playing') {
+
+      // Always track physically held movement keys (outside text inputs) so holding WASD/Arrows
+      // across level-ups, chests, or pauses never drops movement when returning to 'playing'.
+      if (!isEditableTarget(e.target) && MOVE_KEY_CODES.has(e.code)) {
+        eng.keys[e.code] = true;
+      } else if (eng.state === 'playing') {
         eng.keys[e.code] = true;
       }
+
       if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat && !isEditableTarget(e.target)) {
         if (eng.state === 'playing' || eng.state === 'paused') {
           togglePause();
@@ -102,15 +118,14 @@ export function useGameInput({
 
     const handleContextMenu = (e: MouseEvent) => {
       if (engRef.current.state === 'playing') {
+        // Block browser context menu without clearing held movement/joystick inputs
         e.preventDefault();
       }
-      clearInputs();
     };
 
     window.addEventListener('keydown', handleKeyDown, { capture: true });
     window.addEventListener('keyup', handleKeyUp, { capture: true });
     window.addEventListener('blur', clearInputs);
-    window.addEventListener('focus', clearInputs);
     window.addEventListener('contextmenu', handleContextMenu);
     window.addEventListener('pagehide', clearInputs);
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -119,7 +134,6 @@ export function useGameInput({
       window.removeEventListener('keydown', handleKeyDown, { capture: true });
       window.removeEventListener('keyup', handleKeyUp, { capture: true });
       window.removeEventListener('blur', clearInputs);
-      window.removeEventListener('focus', clearInputs);
       window.removeEventListener('contextmenu', handleContextMenu);
       window.removeEventListener('pagehide', clearInputs);
       document.removeEventListener('visibilitychange', handleVisibilityChange);

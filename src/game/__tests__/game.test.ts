@@ -12,6 +12,7 @@ import {
   getDailyChallengesForDate,
   getWeaponStats,
   KILL_EFFECTS,
+  MAPS,
   PASSIVES,
   PERM_UPGRADES,
   TRAIL_SKINS,
@@ -30,13 +31,21 @@ import {
   buildChestReward,
   buildUpgradePool,
   createInitialEngineState,
+  getMerchantRerollCost,
   pickBestAutoUpgradeIndex,
   purchaseMerchantOffer,
+  rerollMerchantOffers,
+  spawnEnemy,
+  spawnParticles,
+  spawnWanderingMerchantNow,
   triggerDash,
+  triggerNightEvent,
   triggerUltimate,
 } from '../engine';
 import { spawnFinalEclipseBoss, updateEclipseArena } from '../finalBoss';
-import { applyPlayerHazardDamage, updateBossHazards } from '../engineHelpers';
+import { applyPlayerHazardDamage, updateBiomeZones, updateBossHazards, updateNightEvents } from '../engineHelpers';
+import { MAP_PROP_SPRITES } from '../icons/propSprites';
+import { buildMerchantOffers } from '../merchant';
 import { Enemy, Pickup, Player, Projectile } from '../entities';
 import { updateEnemies, updateProjectiles } from '../combatLoop';
 import { updateWeapons } from '../weapons';
@@ -1100,5 +1109,182 @@ describe('Survivor Game Core Logic', () => {
     updateProjectiles(eng, 0.05, () => {}, 1280, 720);
     expect(saw.vx).toBeLessThan(0);
     expect(saw.pierce).toBeGreaterThanOrEqual(25);
+  });
+
+  it('preserves held movement keys when leveling up in updateEngine', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    eng.state = 'playing';
+    const p = new Player(CHARACTERS[0], {});
+    eng.player = p;
+    eng.keys.KeyD = true;
+    eng.pendingLevelUps = 1;
+
+    let levelUpTriggered = false;
+    let clearedInputs = false;
+    updateEngine(eng, 0.016, 1280, 720, {
+      unlockedWeapons: DEFAULT_UNLOCKED_WEAPONS,
+      onUnlock: () => {},
+      onGameOver: () => {},
+      onLevelUp: () => {
+        levelUpTriggered = true;
+      },
+      onChestOpen: () => {},
+      onSyncHud: () => {},
+      onClearInputs: () => {
+        clearedInputs = true;
+        eng.keys = {};
+      },
+    });
+    expect(levelUpTriggered).toBe(true);
+    expect(clearedInputs).toBe(false);
+    expect(eng.keys.KeyD).toBe(true);
+  });
+
+  it('generates rotating discounted Field Shop stock, supports reroll, and applies new field offers', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const p = new Player(CHARACTERS[0], {});
+    p.gold = 500;
+    eng.player = p;
+
+    const m = spawnWanderingMerchantNow(eng);
+    expect(m).not.toBeNull();
+    expect(m!.offers.length).toBe(6);
+    const discounted = m!.offers.filter((o) => o.discountPercent === 30 && o.originalCost && o.cost < o.originalCost);
+    expect(discounted.length).toBe(1);
+
+    // Reroll deducts gold and increases reroll cost
+    const cost0 = getMerchantRerollCost(m);
+    expect(cost0).toBe(15);
+    expect(rerollMerchantOffers(eng)).toBe(true);
+    expect(p.gold).toBe(485);
+    expect(getMerchantRerollCost(eng.merchant)).toBe(25);
+    expect(eng.merchant!.offers.length).toBe(6);
+
+    // Test purchasing all 5 new field offers deterministically
+    eng.merchant!.offers = [
+      { id: 'weapon_forge', name: 'Forja', icon: '⚒️', cost: 50, description: '' },
+      { id: 'ult_overcharge', name: 'Supernova', icon: '⚡', cost: 30, description: '' },
+      { id: 'xp_tome', name: 'Tomo', icon: '📖', cost: 45, description: '' },
+      { id: 'vampiric_edge', name: 'Sinete', icon: '🩸', cost: 70, description: '' },
+      { id: 'haste_hourglass', name: 'Ampulheta', icon: '⏳', cost: 60, description: '' },
+    ];
+    const startWeaponId = CHARACTERS[0].startWeapon;
+    const prevLvl = p.weapons[startWeaponId]!.level;
+    const prevDmg = p.baseDamageMult;
+    const prevCd = p.baseCooldownMult;
+    const prevSpeed = p.baseSpeed;
+
+    expect(purchaseMerchantOffer(eng, 'weapon_forge').bought).toBe(true);
+    expect(p.weapons[startWeaponId]!.level).toBe(prevLvl + 1);
+
+    eng.ultCharge = 10;
+    p.dashCooldown = 3;
+    expect(purchaseMerchantOffer(eng, 'ult_overcharge').bought).toBe(true);
+    expect(eng.ultCharge).toBe(100);
+    expect(p.dashCooldown).toBe(0);
+    expect(p.furyBuffTimer).toBeGreaterThanOrEqual(8);
+
+    expect(purchaseMerchantOffer(eng, 'xp_tome').bought).toBe(true);
+    expect((eng.pendingLevelUps ?? 0)).toBeGreaterThanOrEqual(1);
+    expect(p.baseXpMult).toBeGreaterThan(1.1);
+
+    expect(purchaseMerchantOffer(eng, 'vampiric_edge').bought).toBe(true);
+    expect(p.baseLifestealChance).toBeGreaterThanOrEqual(0.08);
+    expect(p.baseDamageMult).toBeGreaterThan(prevDmg);
+
+    expect(purchaseMerchantOffer(eng, 'haste_hourglass').bought).toBe(true);
+    expect(p.baseCooldownMult).toBeLessThan(prevCd);
+    expect(p.baseSpeed).toBeGreaterThan(prevSpeed);
+
+    // Owned unique relics are excluded from subsequent stock builds
+    const freshStock = buildMerchantOffers(eng);
+    expect(freshStock.some((o) => o.id === 'vampiric_edge' || o.id === 'haste_hourglass')).toBe(false);
+  });
+
+  it('triggers and updates all new random map events (treasure_rush, eclipse_rift, meteor_rain, swarm)', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const p = new Player(CHARACTERS[0], {});
+    eng.player = p;
+
+    // 1) Treasure Rush spawns goblins and scattered gold coins
+    triggerNightEvent(eng, p, 1280, 720, spawnParticles, spawnEnemy, 'treasure_rush');
+    expect(eng.nightEvent?.kind).toBe('treasure_rush');
+    expect(eng.enemies.filter((e) => e.type.id === 'treasure_goblin').length).toBeGreaterThanOrEqual(3);
+    expect(eng.pickups.filter((pk) => pk.kind === 'gold').length).toBeGreaterThanOrEqual(10);
+
+    // Mid-event bonus goblin triggers halfway through
+    eng.nightEvent!.timeLeft = eng.nightEvent!.duration * 0.5;
+    updateNightEvents(eng, p, 0.1, 1280, 720, spawnParticles, spawnEnemy, () => {});
+    expect(eng.nightEvent?.midWaveTriggered).toBe(true);
+    expect(eng.enemies.filter((e) => e.type.id === 'treasure_goblin').length).toBeGreaterThanOrEqual(4);
+
+    // 2) Eclipse Rift spawns 2 mini-boss elites and a guaranteed power-up orb
+    eng.enemies = [];
+    eng.pickups = [];
+    triggerNightEvent(eng, p, 1280, 720, spawnParticles, spawnEnemy, 'eclipse_rift');
+    expect(eng.nightEvent?.kind).toBe('eclipse_rift');
+    expect(eng.enemies.filter((e) => e.isMiniBoss).length).toBe(2);
+    expect(
+      eng.pickups.some((pk) => ['overdrive_orb', 'shield_orb', 'frenzy_orb'].includes(pk.kind)),
+    ).toBe(true);
+
+    // 3) Meteor Rain damages enemies and spawns fire explosions over time
+    eng.enemies = [new Enemy(ENEMY_TYPES.bat, p.x + 60, p.y, 1, 1, 1)];
+    eng.visualEffects = [];
+    triggerNightEvent(eng, p, 1280, 720, spawnParticles, spawnEnemy, 'meteor_rain');
+    let meteorHits = 0;
+    for (let step = 0; step < 30; step++) {
+      updateNightEvents(eng, p, 0.2, 1280, 720, spawnParticles, spawnEnemy, () => {
+        meteorHits++;
+      });
+    }
+    expect(meteorHits).toBeGreaterThan(0);
+    expect(eng.visualEffects.some((fx) => fx.kind === 'explosion' && fx.style === 'fire')).toBe(true);
+  });
+
+  it('supports all 6 realms with valid pixel-art props, dedicated music tracks, and new biome zones', () => {
+    expect(MAPS.length).toBe(6);
+    for (const m of MAPS) {
+      expect(MUSIC_TRACKS[m.id]).toBeDefined();
+      expect(m.atmosphere).toBeTruthy();
+      expect(m.hazardLabel).toBeTruthy();
+    }
+
+    // Validate every map prop sprite has exact dimensions and defined palette keys
+    for (const [, def] of Object.entries(MAP_PROP_SPRITES)) {
+      expect(def.rows.length).toBe(def.h);
+      for (const row of def.rows) {
+        expect(row.length).toBe(def.w);
+        for (const ch of row) {
+          if (ch !== '.') expect(def.palette[ch]).toBeDefined();
+        }
+      }
+    }
+
+    // Cathedral sanctified zone shields player and damages enemies
+    const cathEng = createInitialEngineState('normal', 'timed', 'cathedral');
+    const p1 = new Player(CHARACTERS[0], {});
+    cathEng.player = p1;
+    cathEng.biomeZones = [
+      { id: 'bz_cath', kind: 'sanctified', x: p1.x, y: p1.y, radius: 80, life: 10, maxLife: 10 },
+    ];
+    updateBiomeZones(cathEng, p1, 0.5, () => {});
+    expect(p1.shield).toBeGreaterThan(0);
+    expect(p1.furyBuffTimer).toBeGreaterThan(0);
+
+    // Abyss void_well pulls enemies toward zone center and slows them
+    const abyssEng = createInitialEngineState('normal', 'timed', 'abyss');
+    const p2 = new Player(CHARACTERS[0], {});
+    abyssEng.player = p2;
+    const foe = new Enemy(ENEMY_TYPES.bat, p2.x + 60, p2.y, 1, 1, 1);
+    abyssEng.enemies = [foe];
+    abyssEng.biomeZones = [
+      { id: 'bz_abyss', kind: 'void_well', x: p2.x, y: p2.y, radius: 90, life: 10, maxLife: 10 },
+    ];
+    const distBefore = Math.hypot(foe.x - p2.x, foe.y - p2.y);
+    updateBiomeZones(abyssEng, p2, 0.25, () => {});
+    const distAfter = Math.hypot(foe.x - p2.x, foe.y - p2.y);
+    expect(distAfter).toBeLessThan(distBefore);
+    expect(foe.slowTimer).toBeGreaterThan(0);
   });
 });

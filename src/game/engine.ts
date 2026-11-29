@@ -24,6 +24,7 @@ import {
 import { updateEnemies, updateProjectiles } from "./combatLoop";
 import {
   applyPlayerHazardDamage,
+  triggerNightEvent,
   updateBiomeZones,
   updateBossHazards,
   updateDestructibles,
@@ -39,7 +40,13 @@ import {
   spawnScatteredItems,
 } from "./spawner";
 import { clampPlayersToEclipseArena, spawnFinalEclipseBoss, updateEclipseArena } from "./finalBoss";
-import { purchaseMerchantOffer, updateWanderingMerchant } from "./merchant";
+import {
+  getMerchantRerollCost,
+  purchaseMerchantOffer,
+  rerollMerchantOffers,
+  spawnWanderingMerchantNow,
+  updateWanderingMerchant,
+} from "./merchant";
 import { buildChestReward, buildUpgradePool, pickBestAutoUpgradeIndex } from "./upgradePool";
 import { triggerUltimate } from "./ultimates";
 import { updateWeapons } from "./weapons";
@@ -49,8 +56,12 @@ export {
   buildUpgradePool,
   getDifficultyDef,
   getMapDef,
+  getMerchantRerollCost,
   pickBestAutoUpgradeIndex,
   purchaseMerchantOffer,
+  rerollMerchantOffers,
+  spawnWanderingMerchantNow,
+  triggerNightEvent,
   triggerUltimate,
   spawnEnemy,
   spawnParticles,
@@ -104,7 +115,7 @@ export function createInitialEngineState(
     shrines: [],
     destructibles: [],
     nightEvent: null,
-    nextNightEventTime: 90,
+    nextNightEventTime: 70,
     comboCount: 0,
     comboTimer: 0,
     ultCharge: 0,
@@ -448,7 +459,11 @@ export function updateEngine(
               ? "#fb923c"
               : eng.mapId === "swamp"
                 ? "#86efac"
-                : "#a8a29e";
+                : eng.mapId === "cathedral"
+                  ? "#fda4af"
+                  : eng.mapId === "abyss"
+                    ? "#d8b4fe"
+                    : "#a8a29e";
         spawnParticles(eng, p.x - mx * 6, p.y + 15, dustColor, 2, 28);
       }
     }
@@ -1267,7 +1282,10 @@ export function updateEngine(
   const comboCnt = eng.comboCount ?? 0;
   const comboMult =
     comboCnt >= 400 ? 2.0 : comboCnt >= 200 ? 1.5 : comboCnt >= 80 ? 1.25 : comboCnt >= 25 ? 1.1 : 1;
-  const eventRewardMult = eng.nightEvent?.kind === "blood_moon" ? 2 : 1;
+  const eventXpMult =
+    eng.nightEvent?.kind === "blood_moon" ? 2 : eng.nightEvent?.kind === "eclipse_rift" ? 1.5 : 1;
+  const eventGoldMult =
+    eng.nightEvent?.kind === "blood_moon" ? 2 : eng.nightEvent?.kind === "treasure_rush" ? 1.5 : 1;
   let leveledUp = false;
   for (let i = eng.pickups.length - 1; i >= 0; i--) {
     const pk = eng.pickups[i];
@@ -1291,7 +1309,7 @@ export function updateEngine(
       if (pk.kind.startsWith("xp_")) {
         gameAudio.playGem();
         const lvls = p.gainXpLevels(
-          Math.max(1, Math.round(pk.value * mapDef.xpMult * comboMult * eventRewardMult * curseXpMult)),
+          Math.max(1, Math.round(pk.value * mapDef.xpMult * comboMult * eventXpMult * curseXpMult)),
         );
         if (lvls > 0) {
           eng.pendingLevelUps = (eng.pendingLevelUps ?? 0) + lvls;
@@ -1310,7 +1328,7 @@ export function updateEngine(
         }
         gameAudio.playHeal();
       } else if (pk.kind === "gold") {
-        const gained = Math.max(1, Math.round(pk.value * diff.goldMult * p.goldBonusMult * mapDef.goldMult * comboMult * eventRewardMult * curseGoldMult));
+        const gained = Math.max(1, Math.round(pk.value * diff.goldMult * p.goldBonusMult * mapDef.goldMult * comboMult * eventGoldMult * curseGoldMult));
         p.gold += gained;
         if (eng.activeChallenge?.kind === "gold") {
           eng.activeChallenge.progress += gained;
@@ -1455,7 +1473,6 @@ export function updateEngine(
       const choices = pool.slice(0, 3);
       eng.upgradeChoices = choices;
       gameAudio.playLevelUp();
-      cb.onClearInputs();
       eng.state = "levelup";
       cb.onLevelUp(choices);
     }

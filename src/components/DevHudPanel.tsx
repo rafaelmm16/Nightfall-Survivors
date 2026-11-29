@@ -3,7 +3,13 @@
 import React, { useState } from 'react';
 import { gameAudio } from '@/game/audio';
 import { PASSIVES, PassiveId, WEAPONS, WeaponId } from '@/game/data';
-import { buildUpgradePool, spawnEnemy } from '@/game/engine';
+import {
+  buildUpgradePool,
+  spawnEnemy,
+  spawnParticles,
+  spawnWanderingMerchantNow,
+  triggerNightEvent,
+} from '@/game/engine';
 import { Enemy, Pickup } from '@/game/entities';
 import { EngineState, UpgradeChoice } from '@/game/types';
 import { GameIcon } from './GameIcon';
@@ -205,6 +211,20 @@ export function DevHudPanel({
     });
   };
 
+  const devSpawnMerchant = () => {
+    const eng = engRef.current;
+    if (!eng.player) return;
+    spawnWanderingMerchantNow(eng, 120);
+    onSyncHud(null);
+  };
+
+  const devTriggerNightEvent = () => {
+    const eng = engRef.current;
+    if (!eng.player) return;
+    triggerNightEvent(eng, eng.player, window.innerWidth, window.innerHeight, spawnParticles, spawnEnemy);
+    onSyncHud(null);
+  };
+
   const devAdvanceWave = () => {
     const eng = engRef.current;
     eng.elapsed += 30;
@@ -281,6 +301,12 @@ export function DevHudPanel({
       </button>
       <button type="button" className="dev-btn" onClick={devSpawnShrine}>
         Altar
+      </button>
+      <button type="button" className="dev-btn" onClick={devSpawnMerchant}>
+        Mercador
+      </button>
+      <button type="button" className="dev-btn" onClick={devTriggerNightEvent}>
+        Evento
       </button>
       <button type="button" className="dev-btn" onClick={devAdvanceWave}>
         +30s
