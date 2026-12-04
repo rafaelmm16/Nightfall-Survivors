@@ -1719,50 +1719,130 @@
   color: var(--accent-gold-soft);
 }
 
-.talent-active-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
+.talent-ascension-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   margin-bottom: 12px;
+}
+
+.talent-ascension-card {
+  padding: 8px 10px;
   border-radius: 2px;
-  background: #0e0c0b;
-  border: 1px solid #28221e;
+  background: #100e0d;
+  border: 1px solid #26201c;
+  opacity: 0.72;
+  transition: border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
 }
 
-.talent-active-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-right: 4px;
+.talent-ascension-card.active {
+  opacity: 1;
+  background: linear-gradient(180deg, #211910 0%, #14100d 100%);
+  border-color: var(--border-brass-bright);
+  box-shadow: 0 0 12px rgba(207, 163, 78, 0.14);
 }
 
-.talent-bonus-chip {
+.talent-ascension-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.talent-ascension-head strong {
+  font-size: 11.5px;
+  color: var(--text-ivory);
+}
+
+.talent-ascension-card.active .talent-ascension-head strong {
+  color: var(--accent-gold-soft);
+}
+
+.talent-ascension-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  border-radius: 2px;
-  background: #171311;
-  border: 1px solid var(--branch-color, var(--border-brass));
-  color: var(--text-main);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.talent-ascension-card.active .talent-ascension-badge {
+  color: var(--accent-gold);
+}
+
+.talent-ascension-bonus {
   font-size: 11px;
-  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.constellation-branch-progress {
+  margin-top: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.constellation-branch-progress span {
+  display: block;
+  height: 100%;
+  background: var(--branch-color, var(--border-brass));
+  transition: width 0.25s ease;
+}
+
+.talent-branch-quick-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.talent-branch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 2px;
+  background: #171412;
+  border: 1px solid var(--border-iron-light);
+  color: var(--text-soft);
+  font-size: 11.5px;
+  font-weight: 700;
   cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 
-.talent-bonus-chip.keystone {
-  background: #241b12;
+.talent-branch-btn.ready {
+  background: #231c12;
+  border-color: var(--border-brass);
   color: var(--accent-gold-soft);
 }
 
-.talent-bonus-chip.mastery {
-  background: #291f13;
+.talent-branch-btn.ready:hover {
+  background: #2e2416;
   border-color: var(--border-brass-bright);
-  color: var(--accent-gold-soft);
+}
+
+.talent-branch-btn.refund:hover {
+  border-color: #9f1239;
+  color: #fda4af;
+}
+
+.talent-branch-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 780px) {
+  .talent-ascension-bar {
+    grid-template-columns: 1fr;
+  }
 }
 
 .talent-workspace {

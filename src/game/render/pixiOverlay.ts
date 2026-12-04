@@ -1,6 +1,7 @@
 'use client';
 
-import type { Application, Sprite, Texture } from 'pixi.js';
+import type { Application, Filter, Sprite, Texture } from 'pixi.js';
+import type { AdvancedBloomFilter, GlitchFilter, ShockwaveFilter } from 'pixi-filters';
 import { AURA_SKINS, DASH_STYLES } from '../data';
 import type { EngineState } from '../types';
 
@@ -39,6 +40,13 @@ export class PixiVfxOverlay {
   private motes: GlowMote[] = [];
   private burstSprites: Sprite[] = [];
   private playerAuraGlow: Sprite | null = null;
+  private bloomFilter: AdvancedBloomFilter | null = null;
+  private shockwaveFilter: ShockwaveFilter | null = null;
+  private glitchFilter: GlitchFilter | null = null;
+  private shockwaveActive = false;
+  private shockwaveCooldown = 0;
+  private glitchTimer = 0;
+  private prevPlayerHp = -1;
   private ready = false;
   private destroyed = false;
 
@@ -127,6 +135,39 @@ export class PixiVfxOverlay {
       auraSp.visible = false;
       app.stage.addChild(auraSp);
       this.playerAuraGlow = auraSp;
+
+      // Load GPU post-processing shaders (Bloom, Shockwave, Glitch) with safe fallback
+      try {
+        const filters = await import('pixi-filters');
+        if (!this.destroyed) {
+          this.bloomFilter = new filters.AdvancedBloomFilter({
+            threshold: 0.45,
+            bloomScale: 0.75,
+            brightness: 1.08,
+            blur: 4,
+            quality: 3,
+          });
+          this.shockwaveFilter = new filters.ShockwaveFilter({
+            center: { x: (app.screen.width || 1280) / 2, y: (app.screen.height || 720) / 2 },
+            speed: 620,
+            amplitude: 22,
+            wavelength: 140,
+            brightness: 1.15,
+            radius: 520,
+            time: 0,
+          });
+          this.glitchFilter = new filters.GlitchFilter({
+            slices: 6,
+            offset: 18,
+            direction: 0,
+            red: { x: 3, y: 0 },
+            blue: { x: -3, y: 0 },
+            green: { x: 0, y: 1 },
+          });
+        }
+      } catch {
+        // Shaders are optional visual enhancements; keep running without them if unsupported
+      }
 
       this.ready = true;
       return true;
@@ -225,6 +266,55 @@ export class PixiVfxOverlay {
     for (let i = burstIdx; i < this.burstSprites.length; i++) {
       this.burstSprites[i].visible = false;
     }
+
+    // Update GPU post-processing filters (Bloom + reactive Shockwave & Glitch)
+    if (this.shockwaveCooldown > 0) this.shockwaveCooldown = Math.max(0, this.shockwaveCooldown - dt);
+    if (this.glitchTimer > 0) this.glitchTimer = Math.max(0, this.glitchTimer - dt);
+
+    if (p) {
+      if (this.prevPlayerHp > 0 && p.hp < this.prevPlayerHp - 2) {
+        this.glitchTimer = 0.16;
+      }
+      this.prevPlayerHp = p.hp;
+    } else {
+      this.prevPlayerHp = -1;
+    }
+
+    const triggerWave =
+      !reduced &&
+      this.shockwaveCooldown <= 0 &&
+      ((eng.screenFlash?.alpha ?? 0) > 0.32 ||
+        Boolean(p && p.parryFlashTimer > 0.36) ||
+        eng.screenShake >= 10);
+
+    if (triggerWave && this.shockwaveFilter) {
+      this.shockwaveActive = true;
+      this.shockwaveCooldown = 0.9;
+      this.shockwaveFilter.time = 0.01;
+      this.shockwaveFilter.uniforms.uCenter = { x: w / 2, y: h / 2 };
+    }
+
+    if (this.shockwaveActive && this.shockwaveFilter) {
+      this.shockwaveFilter.time += dt;
+      if (this.shockwaveFilter.time >= 0.72) {
+        this.shockwaveActive = false;
+        this.shockwaveFilter.time = 0;
+      }
+    }
+
+    const activeFilters: Filter[] = [];
+    if (!reduced && this.bloomFilter) {
+      activeFilters.push(this.bloomFilter);
+    }
+    if (!reduced && this.shockwaveActive && this.shockwaveFilter) {
+      activeFilters.push(this.shockwaveFilter);
+    }
+    if (!reduced && this.glitchTimer > 0 && this.glitchFilter) {
+      this.glitchFilter.seed = Math.random();
+      this.glitchFilter.offset = 10 + (this.glitchTimer / 0.16) * 18;
+      activeFilters.push(this.glitchFilter);
+    }
+    this.app.stage.filters = activeFilters.length > 0 ? activeFilters : null;
   }
 
   destroy(): void {
@@ -241,6 +331,12 @@ export class PixiVfxOverlay {
     this.motes = [];
     this.burstSprites = [];
     this.playerAuraGlow = null;
+    this.bloomFilter = null;
+    this.shockwaveFilter = null;
+    this.glitchFilter = null;
+    this.shockwaveActive = false;
+    this.glitchTimer = 0;
+    this.prevPlayerHp = -1;
     this.glowTexture = null;
   }
 }

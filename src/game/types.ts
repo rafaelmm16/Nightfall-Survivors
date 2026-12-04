@@ -77,56 +77,56 @@ export const EXPEDITION_BUFFS: ExpeditionBuffDef[] = [
     id: 'fury_elixir',
     name: 'Elixir de Fúria',
     icon: '🔥',
-    cost: 150,
+    cost: 75,
     description: '+20% Dano Global durante toda a próxima expedição.',
   },
   {
     id: 'arcane_seed',
     name: 'Semente Suprema',
     icon: '⚡',
-    cost: 200,
+    cost: 100,
     description: 'Comece com +50% de carga na Supernova Astral e +1 Reroll extra.',
   },
   {
     id: 'fortune_charm',
     name: 'Amuleto da Fortuna',
     icon: '💎',
-    cost: 180,
+    cost: 90,
     description: '+35% XP e +35% Ouro ganhos durante toda a próxima expedição.',
   },
   {
     id: 'iron_aegis',
     name: 'Égide de Ferro',
     icon: '🛡️',
-    cost: 160,
+    cost: 80,
     description: '+40 HP Máximo e +2 de Armadura na próxima expedição.',
   },
   {
     id: 'midas_crown',
     name: 'Coroa de Midas',
     icon: '👑',
-    cost: 170,
+    cost: 85,
     description: 'Comece com 150 🪙 na partida (ativa Poder de Midas + ouro para poções/rerolls).',
   },
   {
     id: 'swift_boots',
     name: 'Elixir de Vento',
     icon: '🥾',
-    cost: 140,
+    cost: 65,
     description: '+18% Velocidade de Movimento e -25% recarga do Dash na próxima expedição.',
   },
   {
     id: 'phoenix_feather',
     name: 'Pena da Fênix',
     icon: '🪶',
-    cost: 240,
+    cost: 120,
     description: 'Concede +1 Ressurreição automática extra na próxima expedição.',
   },
   {
     id: 'titan_blade',
     name: 'Lâmina Titânica',
     icon: '⚔️',
-    cost: 220,
+    cost: 110,
     description: '+30% de Área de Efeito e +12% de Chance Crítica na próxima expedição.',
   },
 ];
@@ -311,7 +311,7 @@ export interface InGameChallenge {
   rewardXp: number;
 }
 
-export const DAILY_BONUS_GOLD = 250;
+export const DAILY_BONUS_GOLD = 320;
 
 export interface DailyProgress {
   dateKey: string;
@@ -416,7 +416,19 @@ export type TalentId =
   | 'tempest_2b'
   | 'tempest_3'
   | 'tempest_3b'
-  | 'tempest_key';
+  | 'tempest_key'
+  | 'eclipse_1'
+  | 'eclipse_2'
+  | 'eclipse_2b'
+  | 'eclipse_3'
+  | 'eclipse_3b'
+  | 'eclipse_key'
+  | 'vanguard_1'
+  | 'vanguard_2'
+  | 'vanguard_2b'
+  | 'vanguard_3'
+  | 'vanguard_3b'
+  | 'vanguard_key';
 
 export type MerchantOfferId =
   | 'explosive_crits'

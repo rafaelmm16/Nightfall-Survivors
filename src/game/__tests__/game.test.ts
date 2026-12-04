@@ -27,8 +27,10 @@ import {
 } from '../render/cosmetics';
 import {
   applyConstellationTalents,
+  ASCENSION_TIERS,
   canRefundTalent,
   canUnlockTalent,
+  countMasteredBranches,
   isBranchMastered,
   TALENT_BRANCHES,
   TALENT_NODES,
@@ -528,9 +530,9 @@ describe('Survivor Game Core Logic', () => {
     expect(eng.projectiles.some((pr) => pr.weaponId === 'spear' && pr.evolved)).toBe(true);
   });
 
-  it('enforces 6-branch 4-tier talent prerequisites, safe node refunds, mastery bonuses, and dash daggers', () => {
-    expect(TALENT_BRANCHES.length).toBe(6);
-    expect(TALENT_NODES.length).toBe(36);
+  it('enforces 8-branch 4-tier talent prerequisites, safe node refunds, mastery bonuses, and dash daggers', () => {
+    expect(TALENT_BRANCHES.length).toBe(8);
+    expect(TALENT_NODES.length).toBe(48);
 
     // 4-tier diamond unlock: tier 3 required before Keystone, either fork satisfies Keystone
     expect(canUnlockTalent('carnage_key', ['carnage_1', 'carnage_2'])).toBe(false);
@@ -598,6 +600,27 @@ describe('Survivor Game Core Logic', () => {
     eng.unlockedTalents = ['shadow_3b'];
     expect(triggerDash(eng, 1, 0)).toBe(true);
     expect(eng.projectiles.filter((pr) => pr.weaponId === 'dagger' && pr.evolved).length).toBe(3);
+
+    // Astral Ascension global milestones (2 / 4 / 6 / 8 mastered constellations)
+    expect(ASCENSION_TIERS.map((t) => t.requiredMasteries)).toEqual([2, 4, 6, 8]);
+    const allTalents = TALENT_NODES.map((n) => n.id);
+    expect(countMasteredBranches(allTalents)).toBe(8);
+    const ascendedPlayer = new Player(CHARACTERS[0], {});
+    const ascRes = applyConstellationTalents(ascendedPlayer, allTalents);
+    // Arcane Mastery (+1) + 6-Mastery Ascension (+1) = 2 bonus projectiles
+    expect(ascendedPlayer.bonusProjCount).toBe(2);
+    // shadow_2b (+1) + Shadow Mastery (+1) + vanguard_3b (+1) + 6-Mastery Ascension (+1) = 4 bonus rerolls
+    expect(ascRes.bonusRerolls).toBe(4);
+    // blood_3b (+1) + 8-Mastery Ascension (+1) = 2 bonus revivals
+    expect(ascendedPlayer.bonusRevivals).toBe(2);
+    // vanguard_key bumps starter weapon to level 2
+    expect(ascendedPlayer.weapons[CHARACTERS[0].startWeapon]?.level).toBe(2);
+
+    // New weapons and characters are present with valid definitions
+    expect(WEAPONS.starfall).toBeDefined();
+    expect(WEAPONS.frost_scythe).toBeDefined();
+    expect(WEAPONS.thunder_bell).toBeDefined();
+    expect(CHARACTERS.map((c) => c.id)).toEqual(expect.arrayContaining(['orion', 'freya', 'nyx']));
   });
 
   it('defines valid 16x16 multi-frame animation sprites (idle, idle2, walk1, walk2) for every character', () => {
@@ -1310,5 +1333,25 @@ describe('Survivor Game Core Logic', () => {
     const distAfter = Math.hypot(foe.x - p2.x, foe.y - p2.y);
     expect(distAfter).toBeLessThan(distBefore);
     expect(foe.slowTimer).toBeGreaterThan(0);
+  });
+
+  it('queries dense hordes and extreme coordinates accurately via RBush EnemySpatialGrid', () => {
+    const grid = new EnemySpatialGrid();
+    const near = new Enemy(ENEMY_TYPES.bat, 120_000, -85_000, 1, 1, 1);
+    const far = new Enemy(ENEMY_TYPES.skeleton, 121_500, -85_000, 1, 1, 1);
+    const dead = new Enemy(ENEMY_TYPES.zombie, 120_010, -85_000, 1, 1, 1);
+    dead.hp = 0;
+
+    grid.build([near, far, dead]);
+    const out: Enemy[] = [];
+    grid.queryRadius(120_000, -85_000, 100, out);
+    expect(out).toContain(near);
+    expect(out).not.toContain(far);
+    expect(out).not.toContain(dead);
+
+    const neighbors: Enemy[] = [];
+    grid.forEachNeighbor(120_020, -85_000, (e) => neighbors.push(e));
+    expect(neighbors).toContain(near);
+    expect(neighbors).not.toContain(far);
   });
 });

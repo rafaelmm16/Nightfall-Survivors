@@ -42,7 +42,10 @@ export type WeaponId =
   | 'prism_turret'
   | 'apocalypse_beam'
   | 'blood_saw'
-  | 'chrono_eclipse';
+  | 'chrono_eclipse'
+  | 'starfall'
+  | 'frost_scythe'
+  | 'thunder_bell';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal';
 export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';

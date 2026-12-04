@@ -28,7 +28,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { canUnlockTalent, isBranchMastered, TALENT_NODES } from '@/game/constellation';
+import { canUnlockTalent, isBranchMastered, TALENT_NODES, TalentBranchId } from '@/game/constellation';
 import { getDailySeedConfig } from '@/game/dailySeed';
 import {
   ACHIEVEMENTS,
@@ -120,6 +120,8 @@ interface MainMenuProps {
   onRefundExpeditionBuff?: (id: ExpeditionBuffId) => void;
   onBuyTalent?: (id: TalentId) => void;
   onRefundTalent?: (id: TalentId) => void;
+  onBuyBranchTalents?: (branchId: TalentBranchId) => void;
+  onRefundBranchTalents?: (branchId: TalentBranchId) => void;
   onRefundAllTalents?: () => void;
   coOpMode?: boolean;
   onToggleCoOp?: () => void;
@@ -218,6 +220,8 @@ export function MainMenu({
   onRefundExpeditionBuff,
   onBuyTalent,
   onRefundTalent,
+  onBuyBranchTalents,
+  onRefundBranchTalents,
   onRefundAllTalents,
   coOpMode = false,
   onToggleCoOp,
@@ -1430,6 +1434,8 @@ export function MainMenu({
               meta={meta}
               onBuyTalent={onBuyTalent}
               onRefundTalent={onRefundTalent}
+              onBuyBranchTalents={onBuyBranchTalents}
+              onRefundBranchTalents={onRefundBranchTalents}
               onRefundAllTalents={onRefundAllTalents}
             />
           )}

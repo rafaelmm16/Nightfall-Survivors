@@ -292,6 +292,91 @@ export function triggerUltimate(eng: EngineState): boolean {
       );
     }
     damageRadius(p.x, p.y, 280, Math.round(baseDmg * 0.9), 260, 0, 4.0);
+  } else if (charId === "orion") {
+    p.invulnTimer = Math.max(p.invulnTimer, 1.4);
+    for (const pk of eng.pickups) {
+      if (pk.kind.startsWith("xp_") || pk.kind === "gold") pk.magnetized = true;
+    }
+    const pool = eng.enemies.filter((e) => e.hp > 0);
+    for (let i = 0; i < 10; i++) {
+      const target = pool.length > 0 ? pool[i % pool.length] : null;
+      const angle = (Math.PI * 2 * i) / 10;
+      const tx = target ? target.x : p.x + Math.cos(angle) * 180;
+      const ty = target ? target.y : p.y + Math.sin(angle) * 180;
+      eng.visualEffects.push({
+        kind: "explosion",
+        x: tx,
+        y: ty,
+        radius: 135,
+        style: "arcane",
+        evolved: true,
+        life: 0.42,
+        maxLife: 0.42,
+      });
+      spawnParticles(eng, tx, ty, i % 2 === 0 ? "#fde047" : "#c084fc", 10, 210);
+      damageRadius(tx, ty, 135, Math.round(baseDmg * 0.85), 190);
+    }
+  } else if (charId === "freya") {
+    p.invulnTimer = Math.max(p.invulnTimer, 1.6);
+    p.shield += 45;
+    spawnParticles(eng, p.x, p.y, "#7dd3fc", 30, 250);
+    for (let i = 0; i < 14; i++) {
+      const a = (Math.PI * 2 * i) / 14;
+      eng.projectiles.push(
+        new Projectile({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(a) * 510,
+          vy: Math.sin(a) * 510,
+          radius: 15,
+          damage: 118,
+          pierce: 99,
+          life: 1.6,
+          spin: 20,
+          color: i % 2 === 0 ? "#bae6fd" : "#38bdf8",
+          weaponId: "frost_scythe",
+          aoeRadius: 54,
+          evolved: true,
+        }),
+      );
+    }
+    damageRadius(p.x, p.y, 260, Math.round(baseDmg * 0.7), 220, 4.0);
+  } else if (charId === "nyx") {
+    p.furyBuffTimer = Math.max(p.furyBuffTimer, 5.0);
+    p.invulnTimer = Math.max(p.invulnTimer, 1.2);
+    const targets = eng.enemies
+      .filter((e) => e.hp > 0)
+      .sort((a, b) => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 - ((b.x - p.x) ** 2 + (b.y - p.y) ** 2))
+      .slice(0, 12);
+    let prevX = p.x;
+    let prevY = p.y;
+    for (const e of targets) {
+      eng.visualEffects.push({
+        kind: "chain",
+        x: prevX,
+        y: prevY,
+        x2: e.x,
+        y2: e.y,
+        evolved: true,
+        life: 0.35,
+        maxLife: 0.35,
+      });
+      eng.visualEffects.push({
+        kind: "lightning",
+        x: e.x,
+        y: e.y,
+        radius: 75,
+        evolved: true,
+        life: 0.3,
+        maxLife: 0.3,
+      });
+      e.hp -= Math.round(baseDmg * 1.1);
+      e.hitFlash = 0.14;
+      e.slowTimer = Math.max(e.slowTimer, 2.5);
+      prevX = e.x;
+      prevY = e.y;
+    }
+    spawnParticles(eng, p.x, p.y, "#fde047", 24, 240);
   } else {
     p.furyBuffTimer = Math.max(p.furyBuffTimer, 3.0);
     p.invulnTimer = Math.max(p.invulnTimer, 0.8);

@@ -115,6 +115,8 @@ export default function SurvivorGame() {
     consumeExpeditionBuffs,
     buyTalent,
     refundTalent,
+    buyBranchTalents,
+    refundBranchTalents,
     refundAllTalents,
     updateSettings,
     claimDailyChallenge,
@@ -866,6 +868,8 @@ export default function SurvivorGame() {
           onRefundExpeditionBuff={refundExpeditionBuff}
           onBuyTalent={buyTalent}
           onRefundTalent={refundTalent}
+          onBuyBranchTalents={buyBranchTalents}
+          onRefundBranchTalents={refundBranchTalents}
           onRefundAllTalents={refundAllTalents}
           coOpMode={coOpMode}
           onToggleCoOp={toggleCoOpMode}

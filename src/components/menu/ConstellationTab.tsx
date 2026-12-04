@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Crown, Lock, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowRight, Check, Crown, Lock, RotateCcw, Sparkles, Undo2 } from 'lucide-react';
 import {
+  ASCENSION_TIERS,
   canRefundTalent,
+  canUnlockTalent,
   isBranchMastered,
   isTalentReqMet,
   TALENT_BRANCHES,
@@ -19,6 +21,8 @@ interface ConstellationTabProps {
   meta: MetaProgress;
   onBuyTalent: (id: TalentId) => void;
   onRefundTalent?: (id: TalentId) => void;
+  onBuyBranchTalents?: (branchId: TalentBranchId) => void;
+  onRefundBranchTalents?: (branchId: TalentBranchId) => void;
   onRefundAllTalents: () => void;
 }
 
@@ -39,6 +43,8 @@ export function ConstellationTab({
   meta,
   onBuyTalent,
   onRefundTalent,
+  onBuyBranchTalents,
+  onRefundBranchTalents,
   onRefundAllTalents,
 }: ConstellationTabProps) {
   const unlocked = useMemo(() => meta.unlockedTalents ?? [], [meta.unlockedTalents]);
@@ -87,11 +93,6 @@ export function ConstellationTab({
     [unlocked]
   );
 
-  const activeSummaryChips = useMemo(
-    () => TALENT_NODES.filter((n) => unlocked.includes(n.id)),
-    [unlocked]
-  );
-
   const selOwned = unlocked.includes(selectedNode.id);
   const selReqMet = isTalentReqMet(selectedNode, unlocked);
   const selCanBuy = !selOwned && selReqMet && meta.totalGold >= selectedNode.cost;
@@ -105,11 +106,47 @@ export function ConstellationTab({
   const selBranchUnlocked = selBranchNodes.filter((n) => unlocked.includes(n.id)).length;
   const selBranchMastered = selBranchUnlocked === selBranchNodes.length;
 
+  const selBranchBuyInfo = useMemo(() => {
+    const sorted = [...selBranchNodes].sort((a, b) => a.tier - b.tier);
+    let gold = meta.totalGold;
+    const simUnlocked = [...unlocked];
+    let count = 0;
+    let totalCost = 0;
+    let progress = true;
+    while (progress) {
+      progress = false;
+      for (const n of sorted) {
+        if (simUnlocked.includes(n.id)) continue;
+        if (!canUnlockTalent(n.id, simUnlocked)) continue;
+        if (gold < n.cost) continue;
+        gold -= n.cost;
+        totalCost += n.cost;
+        simUnlocked.push(n.id);
+        count++;
+        progress = true;
+      }
+    }
+    return { count, totalCost };
+  }, [meta.totalGold, selBranchNodes, unlocked]);
+
+  const selBranchSpent = useMemo(
+    () =>
+      selBranchNodes
+        .filter((n) => unlocked.includes(n.id))
+        .reduce((sum, n) => sum + n.cost, 0),
+    [selBranchNodes, unlocked]
+  );
+
   const reqNodes = useMemo(
     () =>
       (selectedNode.requires ?? [])
         .map((reqId) => TALENT_NODES.find((t) => t.id === reqId))
         .filter((n): n is TalentNodeDef => Boolean(n)),
+    [selectedNode]
+  );
+
+  const nextNodes = useMemo(
+    () => TALENT_NODES.filter((n) => n.requires?.includes(selectedNode.id)),
     [selectedNode]
   );
 
@@ -131,7 +168,7 @@ export function ConstellationTab({
         <div>
           <h2>Árvore de Talentos</h2>
           <p>
-            Trilhe especializações em <strong>6 Constelações</strong>, desperte{' '}
+            Trilhe especializações em <strong>{TALENT_BRANCHES.length} Constelações</strong>, desperte{' '}
             <strong>Pedras Angulares</strong> e complete os 6 nós de uma constelação para ativar seu{' '}
             <strong>Bônus de Domínio</strong>.
           </p>
@@ -218,44 +255,26 @@ export function ConstellationTab({
         })}
       </div>
 
-      {(activeSummaryChips.length > 0 || masteredBranches.length > 0) && (
-        <div className="talent-active-chips">
-          <span className="talent-active-label">Bônus Ativos:</span>
-          {masteredBranches.map((br) => (
-            <button
-              key={`mastery-${br.id}`}
-              type="button"
-              className="talent-bonus-chip mastery"
-              style={{ '--branch-color': br.color } as React.CSSProperties}
-              onClick={() => {
-                setBranchFilter(br.id);
-                const keyNode = TALENT_NODES.find((n) => n.branch === br.id && n.isKeystone);
-                if (keyNode) setSelectedId(keyNode.id);
-              }}
+      {/* Astral Ascension Milestones (2 / 4 / 6 mastered constellations) */}
+      <div className="talent-ascension-bar">
+        {ASCENSION_TIERS.map((tier) => {
+          const active = masteredBranches.length >= tier.requiredMasteries;
+          return (
+            <div
+              key={tier.requiredMasteries}
+              className={`talent-ascension-card ${active ? 'active' : ''}`}
             >
-              <Crown size={10} />
-              <span>
-                {br.name}: {br.masteryBonus}
-              </span>
-            </button>
-          ))}
-          {activeSummaryChips.map((n) => {
-            const br = TALENT_BRANCHES.find((b) => b.id === n.branch);
-            return (
-              <button
-                key={n.id}
-                type="button"
-                className={`talent-bonus-chip ${n.isKeystone ? 'keystone' : ''}`}
-                style={{ '--branch-color': br?.color ?? '#cfa34e' } as React.CSSProperties}
-                onClick={() => setSelectedId(n.id)}
-              >
-                {n.isKeystone && <Crown size={10} />}
-                <span>{n.shortBonus}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+              <div className="talent-ascension-head">
+                <span className="talent-ascension-badge">
+                  <Crown size={11} /> {tier.requiredMasteries} Domínios
+                </span>
+                <strong>{tier.name}</strong>
+              </div>
+              <div className="talent-ascension-bonus">{tier.bonus}</div>
+            </div>
+          );
+        })}
+      </div>
 
       <div className="talent-workspace">
         {/* Visual 4-Tier Diamond Constellation Trees */}
@@ -323,6 +342,13 @@ export function ConstellationTab({
                     </span>
                   </div>
                   <div className="constellation-branch-sub">{branch.subtitle}</div>
+                  <div className="constellation-branch-progress" aria-hidden="true">
+                    <span
+                      style={{
+                        width: `${Math.round((branchUnlockedCount / Math.max(1, nodes.length)) * 100)}%`,
+                      }}
+                    />
+                  </div>
                 </div>
 
                 {/* 4-Tier Constellation Graph */}
@@ -460,6 +486,28 @@ export function ConstellationTab({
             </div>
           )}
 
+          {nextNodes.length > 0 && (
+            <div className="talent-inspector-reqs">
+              <span className="talent-reqs-label">Desbloqueia:</span>
+              <div className="talent-reqs-list">
+                {nextNodes.map((nn) => {
+                  const has = unlocked.includes(nn.id);
+                  return (
+                    <button
+                      key={nn.id}
+                      type="button"
+                      className={`talent-req-pill ${has ? 'met' : ''}`}
+                      onClick={() => setSelectedId(nn.id)}
+                    >
+                      <ArrowRight size={11} />
+                      <span>{nn.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="talent-inspector-actions">
             {selOwned ? (
               <>
@@ -523,6 +571,40 @@ export function ConstellationTab({
             </div>
             <div className="constellation-mastery-text">{selectedBranch.masteryBonus}</div>
           </div>
+
+          {(onBuyBranchTalents || onRefundBranchTalents) && (
+            <div className="talent-branch-quick-actions">
+              {onBuyBranchTalents && !selBranchMastered && (
+                <button
+                  type="button"
+                  className={`talent-branch-btn ${selBranchBuyInfo.count > 0 ? 'ready' : ''}`}
+                  disabled={selBranchBuyInfo.count === 0}
+                  onClick={() => onBuyBranchTalents(selectedBranch.id)}
+                >
+                  <Sparkles size={12} />
+                  {selBranchBuyInfo.count > 0 ? (
+                    <>
+                      Desbloquear +{selBranchBuyInfo.count} em {selectedBranch.name} ·{' '}
+                      <GameIcon kind="pickup" id="gold" size={11} /> {selBranchBuyInfo.totalCost}
+                    </>
+                  ) : (
+                    `Ouro insuficiente para ${selectedBranch.name}`
+                  )}
+                </button>
+              )}
+              {onRefundBranchTalents && selBranchUnlocked > 0 && (
+                <button
+                  type="button"
+                  className="talent-branch-btn refund"
+                  onClick={() => onRefundBranchTalents(selectedBranch.id)}
+                >
+                  <RotateCcw size={12} />
+                  Reembolsar {selectedBranch.name} (+
+                  <GameIcon kind="pickup" id="gold" size={11} /> {selBranchSpent})
+                </button>
+              )}
+            </div>
+          )}
 
           <p className="talent-inspector-hint">
             Dica: clique em um nó para inspecionar; clique novamente nele para desbloquear direto.

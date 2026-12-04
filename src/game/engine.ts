@@ -507,7 +507,7 @@ export function updateEngine(
   const curseSpawnMult = curses.includes("frenzy") ? 1.45 : 1;
   const modeSpawnMult = eng.mode === "hyper" ? 1.2 : eng.mode === "boss_rush" ? 1.15 : 1;
   eng.spawnTimer -= dt;
-  const maxEnemies = Math.min(250, 40 + Math.floor(eng.elapsed * 1.35));
+  const maxEnemies = Math.min(420, 44 + Math.floor(eng.elapsed * 1.65));
   const spawnInterval = Math.max(
     0.08,
     (0.78 - eng.elapsed * 0.0055) / (diff.spawnRateMult * curseSpawnMult * modeSpawnMult),
@@ -649,6 +649,14 @@ export function updateEngine(
       p.furyBuffTimer = Math.max(p.furyBuffTimer, 6.0);
       eng.floatingTexts.push(
         new FloatingText(p.x, p.y - 40, "FRENESI DE ABATE!", "#f97316", 16),
+      );
+    }
+    if (talents.includes("eclipse_key") && (enemy.isBoss || enemy.isMiniBoss)) {
+      const healAmt = Math.round(p.maxHp * 0.25);
+      if (!noHeal) p.hp = Math.min(p.maxHp, p.hp + healAmt);
+      eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 35);
+      eng.floatingTexts.push(
+        new FloatingText(p.x, p.y - 56, "SOBERANO DO ECLIPSE!", "#f97316", 16),
       );
     }
     if (
@@ -826,7 +834,7 @@ export function updateEngine(
         );
       } else {
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "xp_purple", 15));
-        eng.pickups.push(new Pickup(enemy.x + 12, enemy.y, "gold", 20));
+        eng.pickups.push(new Pickup(enemy.x + 12, enemy.y, "gold", 35));
       }
       spawnParticles(eng, enemy.x, enemy.y, "#fbbf24", 14, 180);
     } else {
@@ -889,7 +897,7 @@ export function updateEngine(
       else if (roll < 0.028)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "frenzy_orb", 1));
       else if (roll < 0.056)
-        eng.pickups.push(new Pickup(enemy.x, enemy.y, "gold", 5));
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "gold", 7));
       else if (eng.pickups.length < 200) {
         const xpKind =
           enemy.xp >= 8

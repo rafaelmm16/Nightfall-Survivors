@@ -34,7 +34,13 @@ import {
   saveMeta,
   saveRunHistoryAsync,
 } from '@/game/storage';
-import { canRefundTalent, canUnlockTalent, TALENT_NODES } from '@/game/constellation';
+import {
+  canRefundTalent,
+  canUnlockTalent,
+  TALENT_BRANCHES,
+  TALENT_NODES,
+  TalentBranchId,
+} from '@/game/constellation';
 import {
   AccessorySkinId,
   AuraSkinId,
@@ -957,6 +963,80 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     [commitMeta]
   );
 
+  const buyBranchTalents = useCallback(
+    (branchId: TalentBranchId) => {
+      gameAudio.init();
+      const cur = metaRef.current;
+      const branchNodes = TALENT_NODES.filter((n) => n.branch === branchId).sort(
+        (a, b) => a.tier - b.tier
+      );
+      let gold = cur.totalGold;
+      const nextUnlocked = [...(cur.unlockedTalents ?? [])];
+      let boughtCount = 0;
+
+      // Iteratively purchase available nodes in tier order while gold allows
+      let progress = true;
+      while (progress) {
+        progress = false;
+        for (const node of branchNodes) {
+          if (nextUnlocked.includes(node.id)) continue;
+          if (!canUnlockTalent(node.id, nextUnlocked)) continue;
+          if (gold < node.cost) continue;
+          gold -= node.cost;
+          nextUnlocked.push(node.id);
+          boughtCount++;
+          progress = true;
+        }
+      }
+
+      if (boughtCount === 0) return;
+      commitMeta({
+        ...cur,
+        totalGold: gold,
+        unlockedTalents: nextUnlocked,
+      });
+      gameAudio.playChest();
+      const brName = TALENT_BRANCHES.find((b) => b.id === branchId)?.name ?? branchId;
+      toast.success(
+        boughtCount === 1
+          ? `1 talento desbloqueado em ${brName}.`
+          : `${boughtCount} talentos desbloqueados em ${brName}!`
+      );
+    },
+    [commitMeta]
+  );
+
+  const refundBranchTalents = useCallback(
+    (branchId: TalentBranchId) => {
+      gameAudio.init();
+      const cur = metaRef.current;
+      const unlocked = cur.unlockedTalents ?? [];
+      const branchIds = new Set(
+        TALENT_NODES.filter((n) => n.branch === branchId).map((n) => n.id)
+      );
+      let refund = 0;
+      const remaining: TalentId[] = [];
+      for (const id of unlocked) {
+        if (branchIds.has(id)) {
+          const node = TALENT_NODES.find((t) => t.id === id);
+          if (node) refund += node.cost;
+        } else {
+          remaining.push(id);
+        }
+      }
+      if (refund <= 0) return;
+      commitMeta({
+        ...cur,
+        totalGold: cur.totalGold + refund,
+        unlockedTalents: remaining,
+      });
+      gameAudio.playGem();
+      const brName = TALENT_BRANCHES.find((b) => b.id === branchId)?.name ?? branchId;
+      toast.success(`Constelação ${brName} reembolsada (+${refund} ouro).`);
+    },
+    [commitMeta]
+  );
+
   const refundAllTalents = useCallback(() => {
     gameAudio.init();
     const cur = metaRef.current;
@@ -1001,6 +1081,8 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     consumeExpeditionBuffs,
     buyTalent,
     refundTalent,
+    buyBranchTalents,
+    refundBranchTalents,
     refundAllTalents,
     updateSettings,
     claimDailyChallenge,

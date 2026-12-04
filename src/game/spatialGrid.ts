@@ -1,72 +1,90 @@
+import RBush from "rbush";
 import { Enemy } from "./entities";
 
-const CELL_SIZE = 96;
-const HASH_OFFSET = 512;
-const HASH_STRIDE = 2048;
-
-function cellKey(cx: number, cy: number): number {
-  return (cx + HASH_OFFSET) * HASH_STRIDE + (cy + HASH_OFFSET);
+interface EnemySpatialItem {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  enemy: Enemy;
 }
 
+const NEIGHBOR_RANGE = 72;
+
+/**
+ * R-Tree spatial index powered by RBush with pooled bounding-box nodes.
+ * Supports unlimited world coordinates, accurate boss radii, and O(log N) queries
+ * for projectiles, AoE explosions, homing targeting, and dense horde separation.
+ */
 export class EnemySpatialGrid {
-  private cells = new Map<number, Enemy[]>();
-  private pool: Enemy[][] = [];
+  private tree = new RBush<EnemySpatialItem>(16);
+  private pool: EnemySpatialItem[] = [];
+  private activeItems: EnemySpatialItem[] = [];
 
   clear(): void {
-    for (const bucket of this.cells.values()) {
-      bucket.length = 0;
-      this.pool.push(bucket);
-    }
-    this.cells.clear();
+    this.tree.clear();
+    this.activeItems.length = 0;
   }
 
   build(enemies: Enemy[]): void {
-    this.clear();
+    this.tree.clear();
+    const active = this.activeItems;
+    active.length = 0;
+
+    let poolIdx = 0;
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       if (e.hp <= 0) continue;
-      const cx = Math.floor(e.x / CELL_SIZE);
-      const cy = Math.floor(e.y / CELL_SIZE);
-      const key = cellKey(cx, cy);
-      let bucket = this.cells.get(key);
-      if (!bucket) {
-        bucket = this.pool.pop() ?? [];
-        this.cells.set(key, bucket);
+      const r = e.radius;
+      let item = this.pool[poolIdx];
+      if (!item) {
+        item = {
+          minX: e.x - r,
+          minY: e.y - r,
+          maxX: e.x + r,
+          maxY: e.y + r,
+          enemy: e,
+        };
+        this.pool.push(item);
+      } else {
+        item.minX = e.x - r;
+        item.minY = e.y - r;
+        item.maxX = e.x + r;
+        item.maxY = e.y + r;
+        item.enemy = e;
       }
-      bucket.push(e);
+      poolIdx++;
+      active.push(item);
+    }
+
+    if (active.length > 0) {
+      this.tree.load(active);
     }
   }
 
   queryRadius(x: number, y: number, radius: number, out: Enemy[]): Enemy[] {
     out.length = 0;
-    const minCx = Math.floor((x - radius) / CELL_SIZE);
-    const maxCx = Math.floor((x + radius) / CELL_SIZE);
-    const minCy = Math.floor((y - radius) / CELL_SIZE);
-    const maxCy = Math.floor((y + radius) / CELL_SIZE);
-
-    for (let cy = minCy; cy <= maxCy; cy++) {
-      for (let cx = minCx; cx <= maxCx; cx++) {
-        const bucket = this.cells.get(cellKey(cx, cy));
-        if (!bucket) continue;
-        for (let i = 0; i < bucket.length; i++) {
-          out.push(bucket[i]);
-        }
-      }
+    const hits = this.tree.search({
+      minX: x - radius,
+      minY: y - radius,
+      maxX: x + radius,
+      maxY: y + radius,
+    });
+    for (let i = 0; i < hits.length; i++) {
+      out.push(hits[i].enemy);
     }
     return out;
   }
 
   forEachNeighbor(x: number, y: number, fn: (other: Enemy) => void): void {
-    const cx0 = Math.floor(x / CELL_SIZE);
-    const cy0 = Math.floor(y / CELL_SIZE);
-    for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) {
-      for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) {
-        const bucket = this.cells.get(cellKey(cx, cy));
-        if (!bucket) continue;
-        for (let i = 0; i < bucket.length; i++) {
-          fn(bucket[i]);
-        }
-      }
+    const hits = this.tree.search({
+      minX: x - NEIGHBOR_RANGE,
+      minY: y - NEIGHBOR_RANGE,
+      maxX: x + NEIGHBOR_RANGE,
+      maxY: y + NEIGHBOR_RANGE,
+    });
+    for (let i = 0; i < hits.length; i++) {
+      fn(hits[i].enemy);
     }
   }
 }

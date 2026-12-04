@@ -424,7 +424,7 @@ export function updateInGameChallenge(
           kind: "kills" as const,
           target: 25 + Math.floor(eng.elapsed / 45) * 5,
           duration: 35,
-          rewardGold: 45,
+          rewardGold: 65,
           rewardXp: 60,
         },
         {
@@ -434,7 +434,7 @@ export function updateInGameChallenge(
           kind: "gold" as const,
           target: 20 + Math.floor(eng.elapsed / 60) * 10,
           duration: 40,
-          rewardGold: 55,
+          rewardGold: 75,
           rewardXp: 50,
         },
         {
@@ -444,7 +444,7 @@ export function updateInGameChallenge(
           kind: "no_hit" as const,
           target: 20,
           duration: 20,
-          rewardGold: 60,
+          rewardGold: 85,
           rewardXp: 70,
         },
         {
@@ -454,7 +454,7 @@ export function updateInGameChallenge(
           kind: "survive" as const,
           target: 25,
           duration: 25,
-          rewardGold: 40,
+          rewardGold: 60,
           rewardXp: 55,
         },
         {
@@ -464,7 +464,7 @@ export function updateInGameChallenge(
           kind: "destructibles" as const,
           target: 5,
           duration: 35,
-          rewardGold: 50,
+          rewardGold: 70,
           rewardXp: 65,
         },
         {
@@ -474,7 +474,7 @@ export function updateInGameChallenge(
           kind: "shrine" as const,
           target: 1,
           duration: 45,
-          rewardGold: 65,
+          rewardGold: 95,
           rewardXp: 80,
         },
       ];
@@ -576,7 +576,7 @@ export function updateDestructibles(
       spawnParticles(eng, d.x, d.y, d.kind === "urn" ? "#cbd5e1" : "#d97706", 10, 140);
       const roll = Math.random();
       const noHeal = (eng.curses || []).includes("no_heal");
-      if (roll < 0.44 || (roll < 0.62 && noHeal)) eng.pickups.push(new Pickup(d.x, d.y, "gold", 12));
+      if (roll < 0.44 || (roll < 0.62 && noHeal)) eng.pickups.push(new Pickup(d.x, d.y, "gold", 16));
       else if (roll < 0.62) eng.pickups.push(new Pickup(d.x, d.y, "heal", 30));
       else if (roll < 0.72) eng.pickups.push(new Pickup(d.x, d.y, "magnet", 1));
       else if (roll < 0.80) eng.pickups.push(new Pickup(d.x, d.y, "shield_orb", 1));
@@ -707,7 +707,7 @@ export function triggerNightEvent(
     for (let c = 0; c < 10; c++) {
       const ang = (Math.PI * 2 * c) / 10 + Math.random() * 0.2;
       const dist = 140 + Math.random() * 140;
-      eng.pickups.push(new Pickup(p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist, "gold", 10));
+      eng.pickups.push(new Pickup(p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist, "gold", 14));
     }
   } else if (pick.kind === "eclipse_rift") {
     eng.screenFlash = { color: "#6b21a8", alpha: 0.24 };
@@ -808,7 +808,7 @@ export function updateNightEvents(
         }
       }
       if (Math.random() < 0.38) {
-        eng.pickups.push(new Pickup(mx, my, Math.random() < 0.65 ? "gold" : "xp_green", 8));
+        eng.pickups.push(new Pickup(mx, my, Math.random() < 0.65 ? "gold" : "xp_green", 12));
       }
     } else if (ev.kind === "eclipse_rift" && Math.random() < dt * 0.7 && eng.enemies.length > 0) {
       // Arcane void pulse hurting random nearby enemies during eclipse rift

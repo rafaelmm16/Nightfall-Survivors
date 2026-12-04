@@ -1525,6 +1525,106 @@ export function updateWeapons(
           })
         );
       }
+    } else if (id === 'starfall') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('fire');
+      const count = stats.count ?? 2;
+      const aoeRadius = (stats.aoeRadius ?? 68) * p.areaMult;
+      const r2 = aoeRadius * aoeRadius;
+      for (let i = 0; i < count; i++) {
+        const target = visibleEnemies[Math.floor(Math.random() * visibleEnemies.length)];
+        const tx = target.x + (Math.random() - 0.5) * 24;
+        const ty = target.y + (Math.random() - 0.5) * 24;
+        eng.visualEffects.push({
+          kind: 'explosion',
+          x: tx,
+          y: ty,
+          radius: aoeRadius,
+          style: wState.evolved ? 'holy' : 'arcane',
+          evolved: wState.evolved,
+          life: 0.34,
+          maxLife: 0.34,
+        });
+        spawnParticles(tx, ty, wState.evolved ? '#fde047' : '#c084fc', 8, 165);
+        for (const e of eng.enemies) {
+          if (e.hp <= 0) continue;
+          const dx = e.x - tx;
+          const dy = e.y - ty;
+          if (dx * dx + dy * dy <= r2) {
+            const len = Math.hypot(dx, dy) || 1;
+            damageEnemy(e, stats.damage, 'starfall', dx / len, dy / len, 95);
+          }
+        }
+      }
+    } else if (id === 'frost_scythe') {
+      gameAudio.playShoot('frost');
+      const count = stats.count ?? 2;
+      const speed = (stats.speed ?? 440) * p.projSpeedMult;
+      const pierce = stats.pierce ?? 4;
+      const baseAngle = Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < count; i++) {
+        const spread = count === 1 ? 0 : (i - (count - 1) / 2) * 0.28;
+        const angle = baseAngle + spread;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 15 : 11,
+            damage: stats.damage,
+            pierce,
+            life: 1.55 * p.durationMult,
+            spin: 18,
+            color: wState.evolved ? '#e0f2fe' : '#38bdf8',
+            weaponId: 'frost_scythe',
+            aoeRadius: wState.evolved ? (stats.aoeRadius ?? 48) * p.areaMult : 0,
+            evolved: Boolean(wState.evolved),
+          })
+        );
+      }
+    } else if (id === 'thunder_bell') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 4;
+      const range = (stats.range ?? 260) * p.areaMult;
+      const range2 = range * range;
+      const sorted = visibleEnemies
+        .filter((e) => (e.x - p.x) ** 2 + (e.y - p.y) ** 2 <= range2)
+        .sort((a, b) => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 - ((b.x - p.x) ** 2 + (b.y - p.y) ** 2));
+      if (sorted.length === 0) continue;
+      let prevX = p.x;
+      let prevY = p.y;
+      const hits = Math.min(count, sorted.length);
+      for (let i = 0; i < hits; i++) {
+        const target = sorted[i];
+        eng.visualEffects.push({
+          kind: 'chain',
+          x: prevX,
+          y: prevY,
+          x2: target.x,
+          y2: target.y,
+          evolved: wState.evolved,
+          life: 0.24,
+          maxLife: 0.24,
+        });
+        damageEnemy(target, stats.damage, 'thunder_bell', 0, 0, 40);
+        target.slowTimer = Math.max(target.slowTimer, wState.evolved ? 1.8 : 1.0);
+        prevX = target.x;
+        prevY = target.y;
+      }
+      if (wState.evolved) {
+        eng.visualEffects.push({
+          kind: 'explosion',
+          x: p.x,
+          y: p.y,
+          radius: (stats.aoeRadius ?? 72) * p.areaMult,
+          style: 'frost',
+          evolved: true,
+          life: 0.26,
+          maxLife: 0.26,
+        });
+      }
     }
   }
 }

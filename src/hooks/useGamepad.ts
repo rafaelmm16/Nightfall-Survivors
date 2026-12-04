@@ -1,6 +1,7 @@
 'use client';
 
 import { MutableRefObject, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { triggerDash, triggerUltimate } from '@/game/engine';
 import { EngineState } from '@/game/types';
 
@@ -53,6 +54,14 @@ export function useGamepad({
   useEffect(() => {
     let rafId = 0;
 
+    const handleConnected = (e: GamepadEvent) => {
+      const name = e.gamepad?.id?.split('(')[0]?.trim() || 'Controle';
+      toast.success(`Controle conectado: ${name}`);
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('gamepadconnected', handleConnected);
+    }
+
     const poll = () => {
       if (typeof navigator !== 'undefined' && navigator.getGamepads) {
         const pads = navigator.getGamepads();
@@ -83,10 +92,10 @@ export function useGamepad({
               eng.joyVec = { x: 0, y: 0, active: false };
             }
 
-            if (justPressed(0) || justPressed(5)) {
+            if (justPressed(0) || justPressed(5) || justPressed(6)) {
               if (triggerDash(eng)) rumbleGamepad(0.35, 90);
             }
-            if (justPressed(3) || justPressed(4)) {
+            if (justPressed(3) || justPressed(4) || justPressed(7)) {
               if (triggerUltimate(eng)) rumbleGamepad(0.85, 240);
             }
             if (justPressed(9)) {
@@ -131,6 +140,11 @@ export function useGamepad({
     };
 
     rafId = requestAnimationFrame(poll);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('gamepadconnected', handleConnected);
+      }
+    };
   }, [applyUpgradeChoice, closeMerchant, collectChest, engRef, onBackToMenu, onRetry, togglePause]);
 }

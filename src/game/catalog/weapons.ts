@@ -394,7 +394,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '❄️',
     maxLevel: 8,
     description: 'Lança cristais de gelo que congelam e desaceleram inimigos atingidos.',
-    unlockCost: 220,
+    unlockCost: 240,
     unlockHint: 'Compre na Loja por 220 Ouro',
     evolution: {
       name: 'Zero Absoluto',
@@ -513,7 +513,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '🔱',
     maxLevel: 8,
     description: 'Dispara lanças de luz em altíssima velocidade que perfuram fileiras inteiras de inimigos.',
-    unlockCost: 200,
+    unlockCost: 240,
     unlockHint: 'Compre na Loja por 200 Ouro',
     evolution: {
       name: 'Tridente de Hélio',
@@ -554,7 +554,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '🌠',
     maxLevel: 8,
     description: 'Invoca meteoros astrais do cosmos que esmagam grupos de inimigos com dano massivo.',
-    unlockCost: 260,
+    unlockCost: 300,
     unlockHint: 'Compre na Loja por 260 Ouro',
     evolution: {
       name: 'Supernova Astral',
@@ -594,7 +594,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '🏹',
     maxLevel: 8,
     description: 'Dispara virotes velozes e perfurantes contra os inimigos mais próximos.',
-    unlockCost: 200,
+    unlockCost: 240,
     unlockHint: 'Compre na Loja por 200 Ouro',
     evolution: {
       name: 'Saraivada Eterna',
@@ -635,7 +635,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '☀️',
     maxLevel: 8,
     description: 'Emite pulsos solares em área ao redor do caçador que repelem inimigos.',
-    unlockCost: 230,
+    unlockCost: 240,
     unlockHint: 'Compre na Loja por 230 Ouro',
     evolution: {
       name: 'Solstício Eterno',
@@ -708,7 +708,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '⛓️',
     maxLevel: 8,
     description: 'Dispara correntes espectrais que saltam entre múltiplos inimigos próximos.',
-    unlockCost: 220,
+    unlockCost: 240,
     unlockHint: 'Compre na Loja por 220 Ouro',
     evolution: {
       name: 'Corrente do Abismo',
@@ -744,7 +744,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     icon: '🪞',
     maxLevel: 8,
     description: 'Invoca lâminas espectrais teleguiadas que caçam os monstros mais próximos.',
-    unlockCost: 250,
+    unlockCost: 300,
     unlockHint: 'Compre na Loja por 250 Ouro',
     evolution: {
       name: 'Dança das Mil Lâminas',
@@ -897,7 +897,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Lança Carmesim',
     icon: '🔱',
     maxLevel: 8,
-    unlockCost: 260,
+    unlockCost: 300,
     unlockHint: 'Compre na Loja por 260 Ouro',
     description: 'Dispara lanças de sangue perfurantes mirando os inimigos mais fortes e drenando vitalidade.',
     evolution: {
@@ -1062,7 +1062,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Runa Sentinela',
     icon: '💠',
     maxLevel: 8,
-    unlockCost: 200,
+    unlockCost: 240,
     unlockHint: 'Disponível na Loja por 200 Ouro',
     description: 'Dispara rajadas rápidas de dardos rúnicos teleguiados nos inimigos mais próximos.',
     evolution: {
@@ -1099,7 +1099,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Garras Fantasmas',
     icon: '🐾',
     maxLevel: 8,
-    unlockCost: 170,
+    unlockCost: 180,
     unlockHint: 'Disponível na Loja por 170 Ouro',
     description: 'Rasga inimigos próximos com garras espectrais rápidas ao redor do caçador.',
     evolution: {
@@ -1135,7 +1135,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Dardo Tempestuoso',
     icon: '⚡',
     maxLevel: 8,
-    unlockCost: 220,
+    unlockCost: 240,
     unlockHint: 'Disponível na Loja por 220 Ouro',
     description: 'Arremessa dardos elétricos supersônicos que perfuram linhas inteiras de inimigos.',
     evolution: {
@@ -1172,7 +1172,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Disco Lunar',
     icon: '🌙',
     maxLevel: 8,
-    unlockCost: 210,
+    unlockCost: 240,
     unlockHint: 'Disponível na Loja por 210 Ouro',
     description: 'Lança discos lunares giratórios que fazem curvas amplas atravessando inimigos.',
     evolution: {
@@ -1209,7 +1209,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Frasco da Praga',
     icon: '🧪',
     maxLevel: 8,
-    unlockCost: 190,
+    unlockCost: 180,
     unlockHint: 'Disponível na Loja por 190 Ouro',
     description: 'Arremessa frascos alquímicos que estilhaçam em explosões corrosivas.',
     evolution: {
@@ -1355,7 +1355,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Sino das Almas',
     icon: '🔔',
     maxLevel: 8,
-    unlockCost: 210,
+    unlockCost: 240,
     unlockHint: 'Disponível na Loja por 210 Ouro',
     description: 'Badala um sino espectral que atrai inimigos ao centro e detona em ondas sônicas.',
     evolution: {
@@ -1391,7 +1391,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Prisma Astral',
     icon: '💠',
     maxLevel: 8,
-    unlockCost: 230,
+    unlockCost: 240,
     unlockHint: 'Disponível na Loja por 230 Ouro',
     description: 'Dispara cristais prismáticos que se estilhaçam em 4 feixes estelares ao atingir um alvo.',
     evolution: {
@@ -1478,6 +1478,110 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     levelDesc: ['Fusão Suprema de Disco Lunar e Frasco da Praga.'],
     getStats() {
       return { damage: 152, cooldown: 0.65, count: 6, speed: 430, pierce: 99, aoeRadius: 105 };
+    },
+  },
+  starfall: {
+    id: 'starfall',
+    name: 'Chuva Estelar',
+    icon: '🌠',
+    maxLevel: 8,
+    unlockCost: 240,
+    unlockHint: 'Disponível na Loja por 240 Ouro',
+    description: 'Invoca estrelas cadentes que detonam sobre inimigos próximos em explosões astrais.',
+    evolution: {
+      name: 'Supernova Estelar',
+      icon: '🌌',
+      passive: 'tome',
+      description: 'Constelação contínua de meteoros astrais de enorme área e dano massivo.',
+    },
+    levelDesc: [
+      'Invoca 2 estrelas cadentes explosivas em inimigos próximos.',
+      '+1 estrela e +25% de dano astral.',
+      '+20% área de impacto e menor recarga.',
+      '+1 estrela adicional e explosão mais forte.',
+      '+30% dano e recarga reduzida.',
+      '+1 estrela adicional e +15% área.',
+      'Chuva densa de 6 estrelas com dano elevado.',
+      'Poder estelar máximo com impactos devastadores.',
+    ],
+    getStats(lvl, evolved) {
+      if (evolved) return { damage: 118, cooldown: 0.92, count: 7, aoeRadius: 108 };
+      return {
+        damage: 32 + lvl * 11,
+        cooldown: Math.max(1.25, 2.3 - lvl * 0.14),
+        count: 2 + Math.floor(lvl / 2),
+        aoeRadius: 62 + lvl * 5,
+      };
+    },
+  },
+  frost_scythe: {
+    id: 'frost_scythe',
+    name: 'Foice Glacial',
+    icon: '❄️',
+    maxLevel: 8,
+    unlockCost: 240,
+    unlockHint: 'Disponível na Loja por 240 Ouro',
+    description: 'Lança foices giratórias de gelo perfurantes que congelam e dilaceram hordas.',
+    evolution: {
+      name: 'Ceifadora do Inverno',
+      icon: '🧊',
+      passive: 'crit_dmg',
+      description: 'Tormenta de foices glaciais gigantes que perfuram infinitamente com críticos letais.',
+    },
+    levelDesc: [
+      'Arremessa 1 foice glacial perfurante que aplica lentidão.',
+      '+1 foice glacial e +22% dano.',
+      '+2 perfurações e maior velocidade.',
+      '+1 foice adicional e recarga reduzida.',
+      '+30% dano glacial e +2 perfurações.',
+      '+1 foice adicional.',
+      'Salva veloz de 5 foices perfurantes.',
+      'Fúria ártica máxima com perfuração extrema.',
+    ],
+    getStats(lvl, evolved) {
+      if (evolved) return { damage: 112, cooldown: 0.72, count: 6, speed: 520, pierce: 99, aoeRadius: 48 };
+      return {
+        damage: 28 + lvl * 10,
+        cooldown: Math.max(0.98, 1.85 - lvl * 0.11),
+        count: 1 + Math.floor((lvl + 1) / 2),
+        speed: 410 + lvl * 16,
+        pierce: 3 + lvl,
+      };
+    },
+  },
+  thunder_bell: {
+    id: 'thunder_bell',
+    name: 'Sino do Trovão',
+    icon: '🔔',
+    maxLevel: 8,
+    unlockCost: 300,
+    unlockHint: 'Disponível na Loja por 300 Ouro',
+    description: 'Ressoa ondas elétricas que encadeiam relâmpagos entre múltiplos inimigos.',
+    evolution: {
+      name: 'Campana da Tempestade',
+      icon: '⛈️',
+      passive: 'duration',
+      description: 'Badaladas contínuas de trovão que fulminam hordas inteiras com arcos em cadeia.',
+    },
+    levelDesc: [
+      'Dispara 3 relâmpagos encadeados em inimigos próximos.',
+      '+1 salto elétrico e +24% dano.',
+      'Menor recarga e alcance ampliado.',
+      '+2 saltos elétricos adicionais.',
+      '+30% dano voltaico e área de choque.',
+      '+1 salto elétrico e recarga reduzida.',
+      'Tempestade constante atingindo 8 alvos.',
+      'Descarga máxima de 10 relâmpagos encadeados.',
+    ],
+    getStats(lvl, evolved) {
+      if (evolved) return { damage: 108, cooldown: 0.68, count: 12, range: 360, aoeRadius: 72 };
+      return {
+        damage: 26 + lvl * 9,
+        cooldown: Math.max(0.95, 1.9 - lvl * 0.12),
+        count: 3 + lvl,
+        range: 240 + lvl * 14,
+        aoeRadius: 46 + lvl * 3,
+      };
     },
   },
 };

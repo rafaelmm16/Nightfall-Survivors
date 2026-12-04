@@ -133,6 +133,16 @@ export function UltimateIcon({ charId, size = 20 }: { charId: string; size?: num
       return <Activity size={size} strokeWidth={1.8} />;
     case 'seraphina':
       return <Crosshair size={size} strokeWidth={1.8} />;
+    case 'valerius':
+      return <Shield size={size} strokeWidth={1.8} />;
+    case 'pyra':
+      return <Flame size={size} strokeWidth={1.8} />;
+    case 'orion':
+      return <Moon size={size} strokeWidth={1.8} />;
+    case 'freya':
+      return <Snowflake size={size} strokeWidth={1.8} />;
+    case 'nyx':
+      return <Zap size={size} strokeWidth={1.8} />;
     default:
       return <Zap size={size} strokeWidth={1.8} />;
   }
@@ -150,6 +160,10 @@ export function TalentBranchIcon({ id, size = 15 }: { id: string; size?: number 
       return <Droplets size={size} strokeWidth={2} />;
     case 'tempest':
       return <Zap size={size} strokeWidth={2} />;
+    case 'eclipse':
+      return <Moon size={size} strokeWidth={2} />;
+    case 'vanguard':
+      return <Award size={size} strokeWidth={2} />;
     default:
       return <Sparkles size={size} strokeWidth={2} />;
   }
@@ -213,6 +227,30 @@ export function TalentNodeIcon({ id, size = 20 }: { id: string; size?: number })
       return <FlaskConical size={size} strokeWidth={1.8} />;
     case 'blood_3':
       return <Flame size={size} strokeWidth={1.8} />;
+    case 'eclipse_1':
+      return <Moon size={size} strokeWidth={1.8} />;
+    case 'eclipse_2':
+      return <Crosshair size={size} strokeWidth={1.8} />;
+    case 'eclipse_2b':
+      return <Coins size={size} strokeWidth={1.8} />;
+    case 'eclipse_3':
+      return <Target size={size} strokeWidth={1.8} />;
+    case 'eclipse_3b':
+      return <Crown size={size} strokeWidth={1.8} />;
+    case 'eclipse_key':
+      return <Flame size={size} strokeWidth={1.8} />;
+    case 'vanguard_1':
+      return <Footprints size={size} strokeWidth={1.8} />;
+    case 'vanguard_2':
+      return <Shield size={size} strokeWidth={1.8} />;
+    case 'vanguard_2b':
+      return <Clock size={size} strokeWidth={1.8} />;
+    case 'vanguard_3':
+      return <Heart size={size} strokeWidth={1.8} />;
+    case 'vanguard_3b':
+      return <Gem size={size} strokeWidth={1.8} />;
+    case 'vanguard_key':
+      return <Award size={size} strokeWidth={1.8} />;
     case 'blood_3b':
       return <Heart size={size} strokeWidth={1.8} />;
     case 'blood_key':

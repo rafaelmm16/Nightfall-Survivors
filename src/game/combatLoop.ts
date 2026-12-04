@@ -145,7 +145,7 @@ export function updateProjectiles(
           const fxStyle =
             proj.weaponId === "poison" || proj.weaponId === "plague_flask"
               ? "poison"
-              : proj.weaponId === "frost" || proj.weaponId === "thermo_orb"
+              : proj.weaponId === "frost" || proj.weaponId === "thermo_orb" || proj.weaponId === "frost_scythe"
                 ? "frost"
                 : proj.weaponId === "eclipse_nova" || proj.weaponId === "void_orb" || proj.weaponId === "abyssal_storm"
                   ? "arcane"
@@ -174,6 +174,7 @@ export function updateProjectiles(
               const olen = Math.hypot(odx, ody) || 1;
               if (
                 proj.weaponId === "frost" ||
+                proj.weaponId === "frost_scythe" ||
                 proj.weaponId === "poison" ||
                 proj.weaponId === "plague_flask" ||
                 proj.weaponId === "thermo_orb" ||
@@ -195,7 +196,7 @@ export function updateProjectiles(
             }
           }
         } else {
-          if (proj.weaponId === "frost" || proj.weaponId === "thermo_orb") {
+          if (proj.weaponId === "frost" || proj.weaponId === "thermo_orb" || proj.weaponId === "frost_scythe") {
             e.slowTimer = Math.max(e.slowTimer, 1.5);
           }
           if (eng.particles.length < 160) {
