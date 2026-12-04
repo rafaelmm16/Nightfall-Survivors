@@ -636,30 +636,43 @@ export function renderEclipseArenaOverlay(
     const bx = boss.x - camX;
     const by = boss.y - camY;
     const beamLen = arena.radius * 1.6;
-    for (let b = 0; b < 2; b++) {
-      const ang = arena.laserAngle + b * Math.PI;
+    const isWarmingUp = (arena.laserWarmup ?? 0) > 0;
+    for (let b = 0; b < 3; b++) {
+      const ang = arena.laserAngle + (b * Math.PI * 2) / 3;
       const ex = bx + Math.cos(ang) * beamLen;
       const ey = by + Math.sin(ang) * beamLen;
-      ctx.strokeStyle = 'rgba(158, 31, 43, 0.34)';
-      ctx.lineWidth = 24;
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
+      if (isWarmingUp) {
+        ctx.save();
+        ctx.setLineDash([10, 8]);
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.72)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.strokeStyle = 'rgba(158, 31, 43, 0.34)';
+        ctx.lineWidth = 24;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(214, 70, 84, 0.85)';
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
+        ctx.strokeStyle = 'rgba(214, 70, 84, 0.85)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
 
-      ctx.strokeStyle = '#f5e2b3';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
+        ctx.strokeStyle = '#f5e2b3';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
     }
   }
   ctx.restore();

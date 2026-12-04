@@ -459,6 +459,8 @@ export interface EclipseArena {
   radius: number;
   phase: 1 | 2 | 3;
   laserAngle: number;
+  laserWarmup?: number;
+  specialTimer?: number;
   pillars: EclipsePillar[];
 }
 

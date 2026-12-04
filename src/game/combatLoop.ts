@@ -351,8 +351,8 @@ export function updateEnemies(
     if (!isFrozen) {
       e.animTime += dt;
     }
-    if (!isFrozen && (e.isBoss || e.isMiniBoss || e.type.id === "banshee")) {
-      const range = e.type.id === "banshee" ? 480 : 560;
+    if (!isFrozen && (e.isBoss || e.isMiniBoss || e.type.id === "banshee" || e.type.id === "lich_acolyte")) {
+      const range = e.type.id === "banshee" ? 480 : e.type.id === "lich_acolyte" ? 460 : 560;
       if (dist < range && e.attackCooldown > 0 && e.attackCooldown <= 0.5) {
         e.castCharge = Math.max(0, Math.min(1, 1 - e.attackCooldown / 0.5));
       } else {
@@ -388,11 +388,18 @@ export function updateEnemies(
           forwardScale = 0.45;
         }
       } else if (eid === "spider" || eid === "werewolf" || eid === "hellhound") {
-        const cycle = (eng.elapsed + e.seed) % 2.6;
+        const cycle = (e.animTime + e.seed) % 2.6;
         if (cycle < 0.35) {
           forwardScale = 0.45;
         } else if (cycle < 0.8) {
-          forwardScale = 1.85;
+          forwardScale = 1.95;
+        }
+      } else if (eid === "knight") {
+        const cycle = (e.animTime + e.seed) % 4.4;
+        if (cycle < 0.4) {
+          forwardScale = 0.55;
+        } else if (cycle < 1.05) {
+          forwardScale = 1.75;
         }
       } else if (eid === "zombie") {
         forwardScale = 0.72 + 0.45 * Math.abs(Math.sin(eng.elapsed * 3.8 + e.seed));
@@ -412,18 +419,35 @@ export function updateEnemies(
     if (!isFrozen && e.type.id === "banshee") {
       e.attackCooldown -= dt;
       if (e.attackCooldown <= 0 && dist < 480) {
-        e.attackCooldown = 3.4;
+        e.attackCooldown = 2.9;
         eng.enemyProjectiles = eng.enemyProjectiles || [];
         const ang = Math.atan2(p.y - e.y, p.x - e.x);
         eng.enemyProjectiles.push({
           x: e.x,
           y: e.y,
-          vx: Math.cos(ang) * 210,
-          vy: Math.sin(ang) * 210,
+          vx: Math.cos(ang) * 235,
+          vy: Math.sin(ang) * 235,
           radius: 7,
-          damage: Math.max(8, Math.round(e.damage * 0.7)),
+          damage: Math.max(9, Math.round(e.damage * 0.78)),
           life: 2.6,
           color: "#67e8f9",
+        });
+      }
+    } else if (!isFrozen && e.type.id === "lich_acolyte") {
+      e.attackCooldown -= dt;
+      if (e.attackCooldown <= 0 && dist < 460) {
+        e.attackCooldown = 3.9;
+        eng.enemyProjectiles = eng.enemyProjectiles || [];
+        const ang = Math.atan2(p.y - e.y, p.x - e.x);
+        eng.enemyProjectiles.push({
+          x: e.x,
+          y: e.y,
+          vx: Math.cos(ang) * 195,
+          vy: Math.sin(ang) * 195,
+          radius: 8,
+          damage: Math.max(10, Math.round(e.damage * 0.82)),
+          life: 2.9,
+          color: "#c084fc",
         });
       }
     }
@@ -457,20 +481,20 @@ export function updateEnemies(
       }
       e.attackCooldown -= dt;
       if (e.attackCooldown <= 0 && dist < 560) {
-        e.attackCooldown = e.isBoss ? (e.enraged ? 3.8 : 5.2) : 7.5;
-        if (e.isBoss && Math.random() < 0.5) {
+        e.attackCooldown = e.isBoss ? (e.enraged ? 3.2 : 4.3) : 6.0;
+        if (e.isBoss && Math.random() < 0.55) {
           eng.enemyProjectiles = eng.enemyProjectiles || [];
           const baseAngle = Math.atan2(p.y - e.y, p.x - e.x);
-          const count = e.enraged ? 8 : 6;
+          const count = e.enraged ? 9 : 7;
           for (let k = 0; k < count; k++) {
             const ang = baseAngle + ((k - (count - 1) / 2) * Math.PI) / 5;
             eng.enemyProjectiles.push({
               x: e.x,
               y: e.y,
-              vx: Math.cos(ang) * (e.enraged ? 245 : 210),
-              vy: Math.sin(ang) * (e.enraged ? 245 : 210),
+              vx: Math.cos(ang) * (e.enraged ? 270 : 230),
+              vy: Math.sin(ang) * (e.enraged ? 270 : 230),
               radius: 8,
-              damage: Math.round(e.damage * 0.85),
+              damage: Math.round(e.damage * 0.9),
               life: 3.2,
               color: e.enraged ? "#fb923c" : "#f43f5e",
             });
@@ -480,10 +504,10 @@ export function updateEnemies(
           eng.telegraphs.push({
             x: p.x,
             y: p.y,
-            radius: e.isBoss ? 86 : 64,
-            timeLeft: 1.15,
-            maxTime: 1.15,
-            damage: Math.round(e.damage * 1.15),
+            radius: e.isBoss ? 90 : 68,
+            timeLeft: 0.98,
+            maxTime: 0.98,
+            damage: Math.round(e.damage * 1.2),
           });
         }
       }

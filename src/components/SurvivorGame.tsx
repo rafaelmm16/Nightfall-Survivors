@@ -24,6 +24,7 @@ import {
 } from '@/game/engine';
 import { getDifficultyDef } from '@/game/spawner';
 import { renderGame } from '@/game/renderer';
+import { PixiVfxOverlay } from '@/game/render/pixiOverlay';
 import { getTodayKey } from '@/game/storage';
 import {
   ChestReward,
@@ -39,23 +40,56 @@ import {
 import { useGameInput } from '@/hooks/useGameInput';
 import { useGamepad } from '@/hooks/useGamepad';
 import { useMetaProgress } from '@/hooks/useMetaProgress';
-import { DevHudPanel } from './DevHudPanel';
+import { useGameStore } from '@/store/useGameStore';
+import { DevHudPanel } from './dev/DevHudPanel';
 import { Hud } from './Hud';
 import { MainMenu } from './MainMenu';
-import { ChestModal, GameOverModal, LevelUpModal, PauseModal } from './Modals';
-import { MerchantModal } from './modals/MerchantModal';
+import { ChestModal, GameOverModal, LevelUpModal, MerchantModal, PauseModal } from './Modals';
 
 export default function SurvivorGame() {
+  const shellRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [gameState, setGameState] = useState<GameState>('menu');
-  const [selectedCharId, setSelectedCharId] = useState<string>('alaric');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyId>('normal');
-  const [selectedMode, setSelectedMode] = useState<GameMode>('timed');
-  const [selectedMapId, setSelectedMapId] = useState<MapId>('graveyard');
-  const [selectedCurses, setSelectedCurses] = useState<CurseId[]>([]);
-  const [selectedArcana, setSelectedArcana] = useState<ArcanaId>('multishot');
-  const [rerollsLeft, setRerollsLeft] = useState(3);
-  const [banishesLeft, setBanishesLeft] = useState(2);
+  const pixiRef = useRef<PixiVfxOverlay | null>(null);
+  const {
+    gameState,
+    setGameState,
+    selectedCharId,
+    setSelectedCharId,
+    selectedDifficulty,
+    setSelectedDifficulty,
+    selectedMode,
+    setSelectedMode,
+    selectedMapId,
+    setSelectedMapId,
+    selectedCurses,
+    toggleCurse,
+    selectedArcana,
+    setSelectedArcana,
+    rerollsLeft,
+    setRerollsLeft,
+    banishesLeft,
+    setBanishesLeft,
+    muted,
+    setMuted,
+    isTouch,
+    setIsTouch,
+    upgradeChoices,
+    setUpgradeChoices,
+    chestReward,
+    setChestReward,
+    merchantOffers,
+    setMerchantOffers,
+    coOpMode,
+    toggleCoOpMode,
+    devMode,
+    toggleDevMode,
+    godMode,
+    setGodMode,
+    timeScale,
+    setTimeScale,
+    hud,
+    setHud,
+  } = useGameStore();
   const {
     meta,
     metaRef,
@@ -94,40 +128,10 @@ export default function SurvivorGame() {
     devAddGold,
     devResetMeta,
   } = useMetaProgress(setSelectedCharId);
-  const [muted, setMuted] = useState(false);
-  const [isTouch, setIsTouch] = useState(false);
   const isTouchRef = useRef(false);
   isTouchRef.current = isTouch;
-  const [upgradeChoices, setUpgradeChoices] = useState<UpgradeChoice[]>([]);
-  const [chestReward, setChestReward] = useState<ChestReward | null>(null);
-  const [merchantOffers, setMerchantOffers] = useState<MerchantOffer[]>([]);
-  const [coOpMode, setCoOpMode] = useState(false);
-  const [devMode, setDevMode] = useState(false);
-  const [godMode, setGodMode] = useState(false);
-  const [timeScale, setTimeScale] = useState<1 | 2 | 3>(1);
   const timeScaleRef = useRef<1 | 2 | 3>(1);
   timeScaleRef.current = timeScale;
-
-  const [hud, setHud] = useState<HudSnapshot>({
-    charName: 'Alaric',
-    charIcon: '⚔️',
-    hp: 100,
-    maxHp: 100,
-    damageMult: 1,
-    cooldownMult: 1,
-    speed: 205,
-    pickupRadius: 85,
-    level: 1,
-    xpPercent: 0,
-    elapsed: 0,
-    kills: 0,
-    gold: 0,
-    weapons: [],
-    passives: [],
-    boss: null,
-    difficulty: 'normal',
-    mode: 'timed',
-  });
 
   const engRef = useRef<EngineState>(createInitialEngineState());
 
@@ -208,12 +212,6 @@ export default function SurvivorGame() {
       xpMult: p.xpMult,
       goldMult: p.goldBonusMult,
     });
-  }, []);
-
-  const toggleCurse = useCallback((id: CurseId) => {
-    setSelectedCurses((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
-    );
   }, []);
 
   const startGame = useCallback(
@@ -420,10 +418,6 @@ export default function SurvivorGame() {
 
   const handleJoystickMove = useCallback((x: number, y: number, active: boolean) => {
     engRef.current.joyVec = { x, y, active };
-  }, []);
-
-  const toggleDevMode = useCallback(() => {
-    setDevMode((prev) => !prev);
   }, []);
 
   const rerollUpgradeChoices = useCallback(() => {
@@ -671,6 +665,14 @@ export default function SurvivorGame() {
     window.addEventListener('resize', handleResize);
     window.visualViewport?.addEventListener('resize', handleResize);
 
+    const pixi = new PixiVfxOverlay();
+    pixiRef.current = pixi;
+    if (shellRef.current) {
+      pixi.init(shellRef.current).then((ok) => {
+        if (ok) useGameStore.getState().setRendererBackend('webgl');
+      });
+    }
+
     let lastTime = performance.now();
     let rafId = 0;
 
@@ -762,6 +764,7 @@ export default function SurvivorGame() {
       }
 
       renderGame(ctx, canvas, eng);
+      pixiRef.current?.update(eng, dt);
       rafId = requestAnimationFrame(frame);
     };
 
@@ -769,6 +772,8 @@ export default function SurvivorGame() {
 
     return () => {
       cancelAnimationFrame(rafId);
+      pixiRef.current?.destroy();
+      pixiRef.current = null;
       gameAudio.stopMusic();
       window.removeEventListener('touchstart', markTouch);
       window.removeEventListener('resize', handleResize);
@@ -778,6 +783,7 @@ export default function SurvivorGame() {
 
   return (
     <div
+      ref={shellRef}
       className="game-shell"
       onContextMenu={(e) => {
         if (gameState === 'playing') e.preventDefault();
@@ -858,7 +864,7 @@ export default function SurvivorGame() {
           onRefundTalent={refundTalent}
           onRefundAllTalents={refundAllTalents}
           coOpMode={coOpMode}
-          onToggleCoOp={() => setCoOpMode((prev) => !prev)}
+          onToggleCoOp={toggleCoOpMode}
           onUpdateSettings={(patch) => {
             updateSettings(patch);
             engRef.current.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings, ...patch };

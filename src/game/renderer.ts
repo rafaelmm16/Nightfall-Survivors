@@ -11,6 +11,8 @@ export { drawBackground };
 let cachedVignetteKey = '';
 let cachedVignetteCtx: CanvasRenderingContext2D | null = null;
 let cachedVignetteGrad: CanvasGradient | null = null;
+let smoothLookX = 0;
+let smoothLookY = 0;
 
 export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, eng: EngineState): void {
   const viewW = canvas.clientWidth || window.innerWidth || canvas.width;
@@ -30,10 +32,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     return;
   }
 
+  const targetLookX = p.isMoving || p.dashTimer > 0 ? p.facingX * 26 : 0;
+  const targetLookY = p.isMoving || p.dashTimer > 0 ? p.facingY * 18 : 0;
+  smoothLookX += (targetLookX - smoothLookX) * 0.08;
+  smoothLookY += (targetLookY - smoothLookY) * 0.08;
+
   const shakeX = eng.screenShake > 0 ? (Math.random() - 0.5) * eng.screenShake : 0;
   const shakeY = eng.screenShake > 0 ? (Math.random() - 0.5) * eng.screenShake : 0;
-  const camX = p.x - viewW / 2 + shakeX;
-  const camY = p.y - viewH / 2 + shakeY;
+  const camX = p.x - viewW / 2 + smoothLookX + shakeX;
+  const camY = p.y - viewH / 2 + smoothLookY + shakeY;
 
   drawBackground(ctx, viewW, viewH, camX, camY, eng.elapsed, eng.mapId, Boolean(eng.settings?.reducedParticles));
 

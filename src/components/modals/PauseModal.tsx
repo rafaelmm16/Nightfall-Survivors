@@ -7,6 +7,7 @@ import { DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
 import { DEFAULT_SETTINGS, formatTime, GameSettings, HudSnapshot } from '@/game/types';
 import { GameIcon } from '../GameIcon';
 import { DifficultyIcon } from '../UiGlyph';
+import { MotionModalShell } from './MotionModalShell';
 
 export function PauseModal({
   hud,
@@ -27,8 +28,7 @@ export function PauseModal({
   const elapsedSec = Math.max(1, hud.elapsed);
 
   return (
-    <div className="overlay">
-      <div className="panel pause-panel">
+    <MotionModalShell panelClass="panel pause-panel">
         <div className="levelup-tag">
           <DifficultyIcon id={diff.id} size={12} />
           <span>{diff.name.toUpperCase()}</span>
@@ -213,7 +213,6 @@ export function PauseModal({
             Voltar ao Menu
           </button>
         </div>
-      </div>
-    </div>
+    </MotionModalShell>
   );
 }

@@ -114,25 +114,25 @@ export function getEnemySprite(
         id === 'boss_reaper' ||
         id === 'boss_eclipse';
       const isCrawler = id === 'spider' || id === 'leech' || id === 'hellhound' || id === 'werewolf';
-      const stepPx = Math.max(2, Math.round(size / 14));
+      const stepPx = Math.max(2, Math.round(size / 11));
 
       if (isWingedFlyer) {
-        // 4-stage wing beat: 0 neutral, 1 wings UP, 2 glide slight tuck, 3 wings DOWN
-        const wingW = Math.floor(size * 0.3);
+        // 4-stage wing beat: 0 neutral, 1 wings high UP, 2 glide tuck, 3 wings deep DOWN
+        const wingW = Math.floor(size * 0.31);
         const bodyW = size - wingW * 2;
-        const wingShift = frame === 1 ? -stepPx : frame === 3 ? stepPx + 1 : 0;
-        const bodyShift = frame === 1 ? 1 : frame === 3 ? -1 : 0;
+        const wingShift = frame === 1 ? -stepPx - 1 : frame === 3 ? stepPx + 2 : frame === 2 ? 1 : 0;
+        const bodyShift = frame === 1 ? 2 : frame === 3 ? -2 : 0;
         ctx.drawImage(baseCanvas, 0, 0, wingW, size, 0, wingShift, wingW, size);
         ctx.drawImage(baseCanvas, wingW, 0, bodyW, size, wingW, bodyShift, bodyW, size);
         ctx.drawImage(baseCanvas, wingW + bodyW, 0, wingW, size, wingW + bodyW, wingShift, wingW, size);
       } else if (isFloater) {
         // Ethereal 4-stage robe/hem undulation while upper body hovers smoothly
-        const hemY = Math.floor(size * 0.64);
+        const hemY = Math.floor(size * 0.62);
         const third = Math.floor(size / 3);
-        const torsoY = frame === 1 ? -1 : frame === 3 ? 1 : 0;
+        const torsoY = frame === 1 ? -2 : frame === 3 ? 2 : 0;
         ctx.drawImage(baseCanvas, 0, 0, size, hemY, 0, torsoY, size, hemY);
-        const s1 = frame === 1 ? -1 : frame === 3 ? 1 : 0;
-        const s2 = frame === 2 ? -1 : 1;
+        const s1 = frame === 1 ? -2 : frame === 3 ? 2 : 0;
+        const s2 = frame === 2 ? -2 : 2;
         const s3 = -s1;
         ctx.drawImage(baseCanvas, 0, hemY, third, size - hemY, s1, hemY + torsoY, third, size - hemY);
         ctx.drawImage(baseCanvas, third, hemY, third, size - hemY, third + s2, hemY + torsoY, third, size - hemY);
@@ -149,40 +149,40 @@ export function getEnemySprite(
         );
       } else if (isCrawler) {
         // 4-stage alternating multi-leg skitter & gallop
-        const legY = Math.floor(size * 0.62);
+        const legY = Math.floor(size * 0.6);
         const q = Math.floor(size / 4);
-        const bodyY = frame === 1 || frame === 3 ? -1 : 1;
+        const bodyY = frame === 1 || frame === 3 ? -2 : 1;
         ctx.drawImage(baseCanvas, 0, 0, size, legY, 0, bodyY, size, legY);
         for (let seg = 0; seg < 4; seg++) {
           const sx = seg * q;
           const sw = seg === 3 ? size - sx : q;
-          const lift = (seg + frame) % 2 === 0 ? -stepPx : 0;
-          const slide = frame === 1 ? 1 : frame === 3 ? -1 : 0;
+          const lift = (seg + frame) % 2 === 0 ? -stepPx - 1 : 0;
+          const slide = frame === 1 ? 2 : frame === 3 ? -2 : 0;
           ctx.drawImage(baseCanvas, sx, legY, sw, size - legY, sx + slide, legY + lift, sw, size - legY);
         }
       } else {
         // True alternating bipedal walk: frame 1 lifts left leg & swings torso right; frame 3 lifts right leg & swings left
         const headY = Math.floor(size * 0.36);
-        const legY = Math.floor(size * 0.72);
+        const legY = Math.floor(size * 0.7);
         const halfX = Math.floor(size * 0.5);
-        const torsoDx = frame === 1 ? 1 : frame === 3 ? -1 : 0;
-        const torsoDy = frame === 1 || frame === 3 ? -1 : 0;
+        const torsoDx = frame === 1 ? 2 : frame === 3 ? -2 : 0;
+        const torsoDy = frame === 1 || frame === 3 ? -2 : 0;
 
         // Head & shoulders
-        ctx.drawImage(baseCanvas, 0, 0, size, headY, 0, torsoDy, size, headY);
-        // Mid-torso / arms subtle counter-sway
+        ctx.drawImage(baseCanvas, 0, 0, size, headY, Math.round(torsoDx * 0.5), torsoDy, size, headY);
+        // Mid-torso / arms counter-sway
         ctx.drawImage(baseCanvas, 0, headY, size, legY - headY, torsoDx, headY + torsoDy, size, legY - headY);
         // Legs: alternate left (frame 1) and right (frame 3)
-        const leftLift = frame === 1 ? stepPx : 0;
-        const rightLift = frame === 3 ? stepPx : 0;
-        ctx.drawImage(baseCanvas, 0, legY, halfX, size - legY, frame === 1 ? 1 : 0, legY - leftLift, halfX, size - legY);
+        const leftLift = frame === 1 ? stepPx + 1 : 0;
+        const rightLift = frame === 3 ? stepPx + 1 : 0;
+        ctx.drawImage(baseCanvas, 0, legY, halfX, size - legY, frame === 1 ? 2 : 0, legY - leftLift, halfX, size - legY);
         ctx.drawImage(
           baseCanvas,
           halfX,
           legY,
           size - halfX,
           size - legY,
-          halfX + (frame === 3 ? -1 : 0),
+          halfX + (frame === 3 ? -2 : 0),
           legY - rightLift,
           size - halfX,
           size - legY

@@ -4,6 +4,7 @@ import React from 'react';
 import { Heart } from 'lucide-react';
 import { ChestReward } from '@/game/types';
 import { GameIcon } from '../GameIcon';
+import { MotionModalShell } from './MotionModalShell';
 
 export function ChestModal({
   reward,
@@ -38,8 +39,9 @@ export function ChestModal({
           : 'BAÚ DE TESOURO';
 
   return (
-    <div className="overlay">
-      <div className={`panel chest-panel ${reward.isEvolution || reward.tier === 5 ? 'evolution' : ''}`}>
+    <MotionModalShell
+      panelClass={`panel chest-panel ${reward.isEvolution || reward.tier === 5 ? 'evolution' : ''}`}
+    >
         <div className="chest-tag">{tagText}</div>
 
         <div className="chest-emblem">
@@ -104,7 +106,6 @@ export function ChestModal({
             Pular
           </button>
         </div>
-      </div>
-    </div>
+    </MotionModalShell>
   );
 }

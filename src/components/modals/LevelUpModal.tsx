@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { Ban, ChevronRight, Dices, FlaskConical, Heart, Sparkles } from 'lucide-react';
 import { getWeaponStats, PASSIVES, PassiveId, WEAPONS, WeaponId, WeaponStats } from '@/game/data';
 import { HudSnapshot, UpgradeChoice } from '@/game/types';
@@ -523,11 +524,16 @@ export function LevelUpModal({
             const isFocused = focusedIdx === idx;
 
             return (
-              <button
+              <motion.button
                 key={`${choice.kind}-${choice.id}`}
                 type="button"
                 className={`upgrade-card ${cardVariant} ${isFocused ? 'is-focused' : ''}`}
                 style={{ '--card-idx': idx } as React.CSSProperties}
+                initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                whileHover={{ y: -4, scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 28, delay: idx * 0.055 }}
                 onClick={() => onSelect(idx)}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
@@ -638,7 +644,7 @@ export function LevelUpModal({
                     <span className="upgrade-key-hint">[{idx + 1}]</span>
                   </div>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </div>

@@ -46,7 +46,12 @@ export function damageEclipsePillarsInRadius(
         arena.pillars.splice(i, 1);
         spawnParticles(eng, pil.x, pil.y, '#fde047', 20, 220);
         eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 10);
-        eng.floatingTexts.push(new FloatingText(pil.x, pil.y - 20, '💥 PILAR DESTRUÍDO!', '#fde047', 16));
+        const boss = eng.enemies.find((e) => e.type.id === 'boss_eclipse' && e.hp > 0);
+        if (boss) {
+          boss.hp = Math.max(1, boss.hp - Math.round(boss.maxHp * 0.05));
+          boss.hitFlash = 0.2;
+        }
+        eng.floatingTexts.push(new FloatingText(pil.x, pil.y - 20, '💥 PILAR DESTRUÍDO! (-5% CHEFE)', '#fde047', 16));
         gameAudio.playBreakDestructible();
         gameAudio.playReaction('overload');
       }
@@ -67,6 +72,8 @@ export function spawnFinalEclipseBoss(eng: EngineState): void {
     radius: arenaRadius,
     phase: 1,
     laserAngle: 0,
+    laserWarmup: 0,
+    specialTimer: 3.4,
     pillars: [],
   };
 
@@ -135,10 +142,12 @@ export function updateEclipseArena(
     gameAudio.playBossWarning();
   }
 
-  // Phase 3 transition: Rotating Eclipse Lasers
+  // Phase 3 transition: Triple Rotating Eclipse Lasers with 1.2s warmup telegraph
   if (arena.phase < 3 && hpRatio <= 0.32) {
     arena.phase = 3;
     arena.pillars = [];
+    arena.laserWarmup = 1.2;
+    arena.specialTimer = 4.2;
     boss.enraged = true;
     boss.speed *= 1.2;
     eng.bannerText = 'FASE FINAL · LASERS DO ECLIPSE ATIVADOS';
@@ -172,27 +181,105 @@ export function updateEclipseArena(
       arena.pillars.splice(i, 1);
       spawnParticles(eng, pil.x, pil.y, '#fde047', 20, 220);
       eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 10);
-      eng.floatingTexts.push(new FloatingText(pil.x, pil.y - 20, '💥 PILAR DESTRUÍDO!', '#fde047', 16));
+      boss.hp = Math.max(1, boss.hp - Math.round(boss.maxHp * 0.05));
+      boss.hitFlash = 0.2;
+      eng.floatingTexts.push(new FloatingText(pil.x, pil.y - 20, '💥 PILAR DESTRUÍDO! (-5% CHEFE)', '#fde047', 16));
       gameAudio.playBreakDestructible();
       gameAudio.playReaction('overload');
     }
   }
 
-  // Phase 3 rotating twin laser beams
+  // Phase-specific signature boss attacks
+  const isFrozen = (eng.freezeTimer ?? 0) > 0;
+  if (!isFrozen) {
+    arena.specialTimer = (arena.specialTimer ?? 4.0) - dt;
+    if (arena.specialTimer <= 0) {
+      if (arena.phase === 1) {
+        arena.specialTimer = 4.2;
+        // 12-orb Void Nova + 2 predictive meteor telegraphs
+        eng.enemyProjectiles = eng.enemyProjectiles || [];
+        const baseA = eng.elapsed * 0.7;
+        for (let k = 0; k < 12; k++) {
+          const a = baseA + (Math.PI * 2 * k) / 12;
+          eng.enemyProjectiles.push({
+            x: boss.x,
+            y: boss.y,
+            vx: Math.cos(a) * 215,
+            vy: Math.sin(a) * 215,
+            radius: 8,
+            damage: Math.round(boss.damage * 0.8),
+            life: 3.4,
+            color: k % 2 === 0 ? '#e879f9' : '#c084fc',
+          });
+        }
+        eng.telegraphs = eng.telegraphs || [];
+        for (let m = 0; m < 2; m++) {
+          eng.telegraphs.push({
+            x: p.x + p.facingX * (m * 75) + (Math.random() - 0.5) * 40,
+            y: p.y + p.facingY * (m * 75) + (Math.random() - 0.5) * 40,
+            radius: 78,
+            timeLeft: 1.05,
+            maxTime: 1.05,
+            damage: Math.round(boss.damage * 1.15),
+          });
+        }
+      } else if (arena.phase === 2) {
+        arena.specialTimer = 3.5;
+        // Surviving pillars fire aimed eclipse bolts
+        eng.enemyProjectiles = eng.enemyProjectiles || [];
+        for (const pil of arena.pillars) {
+          const ang = Math.atan2(p.y - pil.y, p.x - pil.x);
+          eng.enemyProjectiles.push({
+            x: pil.x,
+            y: pil.y,
+            vx: Math.cos(ang) * 240,
+            vy: Math.sin(ang) * 240,
+            radius: 8,
+            damage: Math.round(boss.damage * 0.75),
+            life: 3.0,
+            color: '#d8b4fe',
+          });
+          spawnParticles(eng, pil.x, pil.y, '#c084fc', 6, 120);
+        }
+      } else if (arena.phase === 3) {
+        arena.specialTimer = 4.6;
+        // 3-zone Eclipse Cataclysm around player
+        eng.telegraphs = eng.telegraphs || [];
+        for (let m = 0; m < 3; m++) {
+          const a = (Math.PI * 2 * m) / 3 + eng.elapsed;
+          const distOff = m === 0 ? 0 : 105;
+          eng.telegraphs.push({
+            x: p.x + Math.cos(a) * distOff,
+            y: p.y + Math.sin(a) * distOff,
+            radius: 82,
+            timeLeft: 1.0,
+            maxTime: 1.0,
+            damage: Math.round(boss.damage * 1.25),
+          });
+        }
+      }
+    }
+  }
+
+  // Phase 3 rotating triple laser beams (with warmup telegraph before damage)
   if (arena.phase === 3) {
-    arena.laserAngle += dt * 0.58;
-    for (let b = 0; b < 2; b++) {
-      const ang = arena.laserAngle + b * Math.PI;
-      const lx = Math.cos(ang);
-      const ly = Math.sin(ang);
-      const rx = p.x - boss.x;
-      const ry = p.y - boss.y;
-      const projDist = rx * lx + ry * ly;
-      if (projDist > 24 && projDist < arena.radius * 1.6) {
-        const perpDist = Math.abs(rx * ly - ry * lx);
-        if (perpDist <= p.radius + 10) {
-          if (applyPlayerHazardDamage(eng, p, 26, 8, spawnParticles, cb, true)) {
-            return { bossDefeated: false, gameOver: true };
+    if ((arena.laserWarmup ?? 0) > 0) {
+      arena.laserWarmup = Math.max(0, (arena.laserWarmup ?? 0) - dt);
+    } else {
+      arena.laserAngle += dt * 0.52;
+      for (let b = 0; b < 3; b++) {
+        const ang = arena.laserAngle + (b * Math.PI * 2) / 3;
+        const lx = Math.cos(ang);
+        const ly = Math.sin(ang);
+        const rx = p.x - boss.x;
+        const ry = p.y - boss.y;
+        const projDist = rx * lx + ry * ly;
+        if (projDist > 24 && projDist < arena.radius * 1.6) {
+          const perpDist = Math.abs(rx * ly - ry * lx);
+          if (perpDist <= p.radius + 10) {
+            if (applyPlayerHazardDamage(eng, p, 26, 8, spawnParticles, cb, true)) {
+              return { bossDefeated: false, gameOver: true };
+            }
           }
         }
       }

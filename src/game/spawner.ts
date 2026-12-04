@@ -138,11 +138,11 @@ export function spawnEnemy(
   const modeDmgMult =
     eng.mode === "boss_rush" || eng.mode === "hyper" ? 1.15 : 1;
   const hpMult =
-    (1 + eng.elapsed / 48 + lateRamp * 1.25 + infOvertime / 34) *
+    (1 + eng.elapsed / 42 + lateRamp * 1.45 + infOvertime / 30) *
     diff.enemyHpMult *
     modeHpMult;
   const dmgMult =
-    (1 + eng.elapsed / 95 + infOvertime / 65) *
+    (1 + eng.elapsed / 85 + infOvertime / 58) *
     diff.enemyDmgMult *
     mapDef.enemyDmgMult *
     modeDmgMult;

@@ -2,12 +2,13 @@
 
 # 🌙 Nightfall Survivors
 
-**Jogo web de sobrevivência gótica e ação roguelite estilo _Vampire Survivors_, construído com Next.js 16, React 19, TypeScript e HTML5 Canvas 2D.**
+**Jogo web de sobrevivência gótica e ação roguelite estilo _Vampire Survivors_, construído com Next.js 16, React 19, TypeScript, Canvas 2D + PixiJS v8 (WebGL), Motion, Zustand e Tone.js.**
 
 [![Jogar Online](https://img.shields.io/badge/🎮_Jogar_Online-GitHub_Pages-7c3aed?style=for-the-badge)](https://rafaelmm16.github.io/Nightfall-Survivors/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react&logoColor=61dafb)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![PixiJS](https://img.shields.io/badge/PixiJS-v8_WebGL-e91e63?style=for-the-badge)](https://pixijs.com/)
 [![Vitest](https://img.shields.io/badge/Vitest-45_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 [Modos de Jogo](#-modos-de-jogo--co-op) •
@@ -94,9 +95,9 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 - **Hordas & Minichefes:** 17 tipos de inimigos com **animação em 4 quadros por classe** (voadores, etéreos/conjuradores, rastejantes/feras e bípedes), entrada elástica ao surgir, telégrafos visuais antes de atacar, flash de impacto pixel-a-pixel e minichefes com afixos animados (_Veloz_, _Vampírico_, _Explosivo_).
 - **6 Chefes Rotativos:** _Senhor Vampiro_, _Arquilich_, _Golem de Ossos_, _Dragão de Cinzas_, _Ceifador Abissal_ e _Hidra de Obsidiana_ — com estado enfurecido (`≤ 40% HP`), auras orbitais e escalonamento por dificuldade.
 - **🌑 Chefe Final em 3 Fases — O Senhor do Eclipse:** encerra a partida em uma **Arena Rúnica** fechada com tema musical exclusivo:
-  1. **Fase 1:** duelo direto contra o Senhor do Eclipse sem interferência de hordas comuns.
-  2. **Fase 2 (`≤ 65% HP`):** invoca **3 Pilares de Obsidiana** (vulneráveis a projéteis, armas corpo a corpo/AoE e Especiais) que reduzem em 75% o dano no chefe até serem destruídos.
-  3. **Fase 3 (`≤ 32% HP`):** entra em fúria e ativa **Lasers do Eclipse** rotativos sobre a arena.
+  1. **Fase 1:** duelo direto com **Nova do Vazio (12 orbes radiais)** e **2 meteoros teleguiados** periódicos.
+  2. **Fase 2 (`≤ 65% HP`):** invoca **3 Pilares de Obsidiana** que reduzem em 75% o dano no chefe e disparam **projéteis do eclipse**; destruir cada pilar causa **`-5%` HP direto no chefe** e carrega `+10%` da Ult.
+  3. **Fase 3 (`≤ 32% HP`):** entra em fúria e ativa **3 Lasers do Eclipse rotativos** (com telégrafo de aquecimento de `1.2s`) + **Cataclismo em 3 zonas**.
 
 ---
 
@@ -126,7 +127,7 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
     - **6 Efeitos de Abate** (explosões temáticas ao derrotar inimigos)
     - **7 Estilos de Números de Dano**
 - **📜 Contratos Diários & 24 Conquistas Permanentes:** **12 contratos diários rotativos** (3 tipos distintos por dia, **1 troca gratuita diária** e **Baú Bônus Diário `+250 Ouro`**), **24 conquistas permanentes em camadas** divididas em 4 categorias, **Patente de Caçador**, botão **Resgatar Tudo** em 1 clique, Grimório com busca/filtros, Bestiário, histórico de **50 caçadas** via **IndexedDB (`idb-keyval`)** e backup/restauração validado por **`zod`**.
-- **⚡ Otimização:** grade espacial (`EnemySpatialGrid`) para colisões $O(1)$, despawn de inimigos distantes, consolidação automática de gemas de XP, remoção _swap-and-pop_ e cache offscreen de gradientes e sprites.
+- **⚡ Arquitetura, VFX em GPU & Pós-Partida:** camada **PixiJS v8 (WebGL/WebGPU)** de partículas atmosféricas e halos *additive* em GPU (com fallback automático para Canvas 2D), transições *spring* via **`motion`**, estado global via **`zustand`**, síntese polifônica com reverb via **`tone`**, câmera com antecipação suave (*look-ahead*), **tela de Fim de Jogo com Nota da Caçada (`S+`–`C`)**, retrato do caçador, Relíquias equipadas e grade espacial (`EnemySpatialGrid`) $O(1)$.
 
 ---
 
@@ -198,11 +199,16 @@ src/
 │   ├── hud.css                     # Estilos do HUD em partida e controles touch mobile
 │   ├── menu.css                    # Estilos do Santuário Gótico, Constelação e Palco Cosmético
 │   └── modals.css                  # Modais de Dádiva (Level-Up), Baú, Mercador, Pausa e Game Over
+├── store/
+│   └── useGameStore.ts             # Estado global da partida, menu, modais e backend gráfico (Zustand)
 ├── hooks/
 │   ├── useGameInput.ts             # Teclado, atalhos anti-repeat e eventos de foco/visibilidade
 │   ├── useGamepad.ts               # Polling de Gamepad (analógico, modais, desconexão e dual-rumble)
 │   └── useMetaProgress.ts          # Loja, constelação, cosméticos, diárias, conquistas e save
 ├── components/
+│   ├── dev/
+│   │   ├── DevHudPanel.tsx         # Barra Dev (Mercador, Eventos, Altares, Chefes e controles)
+│   │   └── DevItemPicker.tsx       # Seletor individual de armas base, evoluções, fusões e passivos
 │   ├── menu/
 │   │   ├── BestiaryTab.tsx         # Aba Bestiário com filtros e escalonamento por dificuldade
 │   │   ├── CodexTab.tsx            # Aba Grimório, busca, filtros & 10 Fusões Secretas
@@ -212,27 +218,34 @@ src/
 │   │   └── ShopTab.tsx             # Aba Mercador (Bênçãos, Arsenal, Forja e Palco de Estilo 5 categorias)
 │   ├── modals/
 │   │   ├── ChestModal.tsx          # Abertura de Baús (Comum, Raro, Mítico e Evolução)
-│   │   ├── GameOverModal.tsx       # Relatório Pós-Partida, Dano/DPS por Arma (MVP) e Medalhas
-│   │   ├── LevelUpModal.tsx        # Tela de Dádivas com faixa de arsenal, deltas numéricos e sinergias
+│   │   ├── GameOverModal.tsx       # Relatório Pós-Partida, Nota (S+–C), Relíquias, Dano/DPS (MVP) e Medalhas
+│   │   ├── LevelUpModal.tsx        # Tela de Dádivas animada (Motion), faixa de arsenal, deltas e Auto-Pick 6/6
 │   │   ├── MerchantModal.tsx       # Loja de Campo rotativa com raridades, desconto -30%, vitais e reroll
+│   │   ├── MotionModalShell.tsx    # Wrapper reutilizável de modais com física spring (Motion)
 │   │   └── PauseModal.tsx          # Resumo de atributos, DPS em tempo real e áudio/vídeo
-│   ├── DevHudPanel.tsx             # Painel Dev (seletor de armas/passivos, Mercador, Eventos, Altares e Chefes)
 │   ├── GameIcon.tsx                # Renderizador SVG 16×16 de ícones pixel art (armas e evoluções)
 │   ├── Hud.tsx                     # XP, HP, Escudo, Ultimate, Parry, banner de eventos, combo e joystick mobile
 │   ├── MainMenu.tsx                # Santuário Gótico: trilho lateral, altar do herói, dock e expedição
 │   ├── Modals.tsx                  # Barrel de re-exportação dos modais
-│   ├── SurvivorGame.tsx            # Coordenador do loop principal, música de menu/ducking e partida
+│   ├── SurvivorGame.tsx            # Coordenador do loop principal, PixiJS VFX, áudio e estado (Zustand)
 │   └── UiGlyph.tsx                 # Glifos vetoriais de biomas, modos, dificuldades, arcanos e talentos
 ├── types/
 │   └── zzfx.d.ts                   # Declaração de tipos para a biblioteca zzfx
 └── game/
     ├── __tests__/
     │   └── game.test.ts            # Suíte com 45 testes unitários e de regressão (Vitest)
+    ├── audio/
+    │   └── toneLayer.ts            # Síntese polifônica com reverb para fanfarras e alertas (Tone.js)
     ├── catalog/
     │   ├── enemies.ts              # Definições dos 24 inimigos e chefes
     │   ├── progression.ts          # 12 Caçadores, 6 mapas, 23 passivos, 20 bênçãos, cosméticos, 12 diárias e 24 conquistas
     │   ├── types.ts                # Tipos do catálogo de dados
     │   └── weapons.ts              # Definições e escalonamento das 44 armas
+    ├── entities/
+    │   ├── Effects.ts              # Pickup, Particle e FloatingText
+    │   ├── Enemy.ts                # Enemy com animações 4 quadros, flash pixel-a-pixel e rastros
+    │   ├── Player.ts               # Player com capa animada, dash, atributos e armas/passivos
+    │   └── Projectile.ts           # Projectile com física avançada e sprites dedicados
     ├── icons/
     │   ├── characterSprites.ts     # Sprites 16×16 em 4 quadros (idle/idle2/walk1/walk2) dos 12 caçadores
     │   ├── core.ts                 # Helpers de conversão SVG/Canvas e paleta base
@@ -241,21 +254,22 @@ src/
     │   ├── propSprites.ts          # Sprites 16×16 dos 17 objetos e estruturas dos 6 biomas
     │   └── weaponSprites.ts        # Sprites 16×16 das 44 armas, 26 evoluções e 6 projéteis
     ├── render/
+    │   ├── pixiOverlay.ts          # Camada WebGL/WebGPU de partículas e glow (PixiJS v8)
     │   ├── renderEffects.ts        # Ataques especiais, garras, correntes, partículas e textos flutuantes
     │   ├── renderMinimap.ts        # Minimapa adaptativo aos 6 biomas e 6 eventos (com P2 e drops)
-    │   └── renderWorldEntities.ts  # 6 zonas de bioma, altares, mercador e overlay do Eclipse
-    ├── audio.ts                    # Motor Web Audio: compressor, 9 trilhas de 32 tempos, ducking e 25+ SFX
-    ├── combatLoop.ts               # Projéteis, cinemática/carga de inimigos, despawn e colisões
+    │   └── renderWorldEntities.ts  # 6 zonas de bioma, altares, mercador e overlay do Eclipse (3 lasers)
+    ├── audio.ts                    # Motor Web Audio + Tone.js: compressor, 9 trilhas, ducking e 25+ SFX
+    ├── combatLoop.ts               # Projéteis, táticas de inimigos (knight/lich/banshee), despawn e colisões
     ├── constellation.ts            # 6 Constelações (36 nós, 6 Keystones e 6 Maestrias de Ramo)
     ├── dailySeed.ts                # Gerador determinístico (hash unsigned) da Corrida Diária
     ├── data.ts                     # Barrel de re-exportação do catálogo
     ├── engine.ts                   # Loop da simulação, Co-op local, fila de level-up, cosméticos e combos
     ├── engineHelpers.ts            # Dano, Parry Perfeito, altares, 6 eventos aleatórios, 6 zonas de bioma e missões
-    ├── entities.ts                 # Player & Enemy (4 quadros, capa, flash pixel-a-pixel, status animados)
-    ├── finalBoss.ts                # Arena Rúnica, pilares e fases do Chefe Final (Senhor do Eclipse)
+    ├── entities.ts                 # Barrel de re-exportação das entidades (Player, Enemy, Projectile, Effects)
+    ├── finalBoss.ts                # Arena Rúnica, pilares ativos e 3 fases do Chefe Final (Senhor do Eclipse)
     ├── gameIconsData.ts            # Barrel de re-exportação dos sprites
     ├── merchant.ts                 # Loja de Campo: 10 ofertas, estoque rotativo, desconto -30% e reroll
-    ├── renderer.ts                 # Entidades, 10 auras, 6 rastros de dash, iluminação por bioma/eventos e pós-efeitos
+    ├── renderer.ts                 # Câmera look-ahead, entidades, 10 auras, 6 rastros de dash e iluminação
     ├── spatialGrid.ts              # Grade espacial O(1) para colisões e separação
     ├── spawner.ts                  # Spawn de inimigos, escalonamento de dificuldade e itens no mapa
     ├── sprites.ts                  # Cache offscreen 4-quadros de mobs + silhuetas de flash de impacto

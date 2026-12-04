@@ -1,3 +1,4 @@
+import { toneSynth } from './audio/toneLayer';
 import { MapId } from './data';
 
 export type MusicTrackId =
@@ -466,6 +467,7 @@ export class SoundEngine {
       this.ctx.resume().catch(() => {});
     }
     this.syncBusGains();
+    toneSynth.init().catch(() => {});
   }
 
   private setupBuses(): void {
@@ -518,12 +520,14 @@ export class SoundEngine {
   toggleMute(): boolean {
     this.muted = !this.muted;
     this.syncBusGains();
+    toneSynth.setVolume(this.sfxVolume, this.muted);
     return this.muted;
   }
 
   setSfxVolume(v: number): void {
     this.sfxVolume = Math.max(0, Math.min(1, v));
     this.syncBusGains();
+    toneSynth.setVolume(this.sfxVolume, this.muted);
   }
 
   setMusicVolume(v: number): void {
@@ -1165,6 +1169,7 @@ export class SoundEngine {
 
   playLevelUp(): void {
     this.init();
+    toneSynth.playLevelUpChord();
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, i) => {
       this.playSynthNote({ freq: n, duration: 0.24, type: 'triangle', filterHz: 2800, volume: 0.12, delay: i * 0.065 });
@@ -1174,6 +1179,7 @@ export class SoundEngine {
 
   playChest(): void {
     this.init();
+    toneSynth.playChestFanfare();
     const notes = [440, 554.37, 659.25, 880, 1108.73];
     notes.forEach((n, i) => {
       this.playSynthNote({ freq: n, duration: 0.28, type: 'triangle', volume: 0.12, delay: i * 0.058 });
@@ -1245,6 +1251,7 @@ export class SoundEngine {
 
   playBossWarning(): void {
     this.init();
+    toneSynth.playBossHorn();
     // Dual dark cathedral war-horn strikes
     for (let k = 0; k < 2; k++) {
       const d = k * 0.46;
