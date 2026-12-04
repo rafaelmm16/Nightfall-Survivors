@@ -6,6 +6,7 @@ import {
   WeaponId,
 } from "./data";
 import {
+  AccessorySkinId,
   AuraSkinId,
   DamageStyleId,
   DashStyleId,
@@ -50,6 +51,7 @@ const MetaProgressSchema = z.object({
   unlockedDamageStyles: z.array(z.string()).optional().catch(undefined),
   unlockedDashStyles: z.array(z.string()).optional().catch(undefined),
   unlockedKillEffects: z.array(z.string()).optional().catch(undefined),
+  unlockedAccessories: z.array(z.string()).optional().catch(undefined),
   unlockedTalents: z.array(z.string()).optional().catch(undefined),
   expeditionBuffs: z.array(z.string()).optional().catch(undefined),
   settings: z
@@ -65,6 +67,7 @@ const MetaProgressSchema = z.object({
       damageStyle: z.string().optional().catch(undefined),
       dashStyle: z.string().optional().catch(undefined),
       killEffect: z.string().optional().catch(undefined),
+      accessorySkin: z.string().optional().catch(undefined),
     })
     .optional()
     .catch(undefined),
@@ -193,6 +196,7 @@ function parseMetaObject(rawObj: unknown): MetaProgress | null {
       | undefined,
     unlockedDashStyles: parsed.unlockedDashStyles as DashStyleId[] | undefined,
     unlockedKillEffects: parsed.unlockedKillEffects as KillEffectId[] | undefined,
+    unlockedAccessories: parsed.unlockedAccessories as AccessorySkinId[] | undefined,
     unlockedTalents: parsed.unlockedTalents as TalentId[] | undefined,
     expeditionBuffs: parsed.expeditionBuffs as ExpeditionBuffId[] | undefined,
     settings: parsed.settings as MetaProgress["settings"],
@@ -393,6 +397,9 @@ export function importSaveData(raw: string): MetaProgress | null {
         | undefined,
       unlockedKillEffects: parsed.meta.unlockedKillEffects as
         | KillEffectId[]
+        | undefined,
+      unlockedAccessories: parsed.meta.unlockedAccessories as
+        | AccessorySkinId[]
         | undefined,
       unlockedTalents: parsed.meta.unlockedTalents as TalentId[] | undefined,
       expeditionBuffs: parsed.meta.expeditionBuffs as

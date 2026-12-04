@@ -1,7 +1,14 @@
 'use client';
 
 import type { Application, Sprite, Texture } from 'pixi.js';
+import { AURA_SKINS, DASH_STYLES } from '../data';
 import type { EngineState } from '../types';
+
+function hexToNumber(hex: string | undefined, fallback: number): number {
+  if (!hex || !hex.startsWith('#')) return fallback;
+  const parsed = Number.parseInt(hex.slice(1), 16);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
 
 interface GlowMote {
   sprite: Sprite;
@@ -31,6 +38,7 @@ export class PixiVfxOverlay {
   private glowTexture: Texture | null = null;
   private motes: GlowMote[] = [];
   private burstSprites: Sprite[] = [];
+  private playerAuraGlow: Sprite | null = null;
   private ready = false;
   private destroyed = false;
 
@@ -112,6 +120,14 @@ export class PixiVfxOverlay {
         this.burstSprites.push(sp);
       }
 
+      // Dedicated additive GPU glow halo for the player's equipped Aura / Dash cosmetic
+      const auraSp = new PIXI.Sprite(this.glowTexture);
+      auraSp.anchor.set(0.5);
+      auraSp.blendMode = 'add';
+      auraSp.visible = false;
+      app.stage.addChild(auraSp);
+      this.playerAuraGlow = auraSp;
+
       this.ready = true;
       return true;
     } catch {
@@ -155,6 +171,25 @@ export class PixiVfxOverlay {
     // Mirror major explosions & visual effects as additive GPU bloom halos
     const p = eng.player;
     let burstIdx = 0;
+    if (this.playerAuraGlow) {
+      const auraId = eng.settings?.auraSkin;
+      const isDashing = Boolean(p && p.dashTimer > 0);
+      if (p && !reduced && (isDashing || (auraId && auraId !== 'default'))) {
+        const auraDef = AURA_SKINS.find((a) => a.id === auraId);
+        const dashDef = DASH_STYLES.find((d) => d.id === (eng.settings?.dashStyle ?? 'classic'));
+        this.playerAuraGlow.visible = true;
+        this.playerAuraGlow.x = w / 2;
+        this.playerAuraGlow.y = h / 2 + 4;
+        const pulse = 1 + Math.sin(eng.elapsed * 4.5) * 0.1;
+        this.playerAuraGlow.scale.set((isDashing ? 2.15 : 1.55) * pulse);
+        this.playerAuraGlow.alpha = isDashing ? 0.42 : 0.28;
+        this.playerAuraGlow.tint = isDashing
+          ? hexToNumber(dashDef?.color, 0x38bdf8)
+          : hexToNumber(auraDef?.color, 0xa855f7);
+      } else {
+        this.playerAuraGlow.visible = false;
+      }
+    }
     if (p && !reduced) {
       const camX = p.x - w / 2;
       const camY = p.y - h / 2;
@@ -205,6 +240,7 @@ export class PixiVfxOverlay {
     }
     this.motes = [];
     this.burstSprites = [];
+    this.playerAuraGlow = null;
     this.glowTexture = null;
   }
 }

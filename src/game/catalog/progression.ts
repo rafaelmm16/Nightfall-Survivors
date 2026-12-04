@@ -882,6 +882,24 @@ export const KILL_EFFECTS: Array<{
   { id: 'void_implosion', name: 'Implosão do Vazio', color: '#c084fc', secondaryColor: '#e879f9', cost: 280, description: 'Fagulhas púrpuras dimensionais nos abates.' },
 ];
 
+export const HERO_ACCESSORIES: Array<{
+  id: 'none' | 'royal_crown' | 'angel_halo' | 'demon_horns' | 'frost_tiara' | 'eclipse_wings' | 'void_mantle';
+  name: string;
+  color: string;
+  secondaryColor: string;
+  cost: number;
+  slot: 'head' | 'back';
+  description: string;
+}> = [
+  { id: 'none', name: 'Sem Adorno', color: '#94a3b8', secondaryColor: '#cbd5e1', cost: 0, slot: 'head', description: 'Silhueta original do caçador sem adornos extras.' },
+  { id: 'royal_crown', name: 'Coroa da Aurora', color: '#fbbf24', secondaryColor: '#ef4444', cost: 220, slot: 'head', description: 'Coroa dourada real com gema rubi flutuando sobre o elmo.' },
+  { id: 'angel_halo', name: 'Auréola Astral', color: '#fde047', secondaryColor: '#e0f2fe', cost: 260, slot: 'head', description: 'Anel celeste luminoso levitando acima do herói.' },
+  { id: 'demon_horns', name: 'Chifres Carmesim', color: '#f43f5e', secondaryColor: '#4c0519', cost: 280, slot: 'head', description: 'Chifres rubis curvados com brilho sombrio noturno.' },
+  { id: 'frost_tiara', name: 'Diadema Glacial', color: '#7dd3fc', secondaryColor: '#ffffff', cost: 300, slot: 'head', description: 'Cristais de gelo cintilantes coroando o caçador.' },
+  { id: 'eclipse_wings', name: 'Asas do Eclipse', color: '#f97316', secondaryColor: '#fde047', cost: 380, slot: 'back', description: 'Asas flamejantes de obsidiana batendo atrás do herói.' },
+  { id: 'void_mantle', name: 'Manto do Vazio', color: '#a855f7', secondaryColor: '#e879f9', cost: 400, slot: 'back', description: 'Manto dimensional com orbes arcanos atrás dos ombros.' },
+];
+
 export const CURSES: CurseDef[] = [
   { id: 'frenzy', name: 'Horda Frenética', icon: '🔥', description: '+40% inimigos • +30% Ouro' },
   { id: 'glass', name: 'Canhão de Vidro', icon: '💎', description: '+45% Dano • -35% HP Máx' },

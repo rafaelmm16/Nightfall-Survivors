@@ -1397,6 +1397,45 @@
   cursor: pointer;
 }
 
+.pause-cosmetics-box {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 3px;
+  background: rgba(15, 13, 12, 0.82);
+  border: 1px solid var(--border-iron-light);
+  text-align: left;
+}
+
+.pause-cosmetics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pause-cosmetic-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pause-cosmetic-field select {
+  padding: 5px 7px;
+  border-radius: 2px;
+  background: #171412;
+  border: 1px solid var(--border-iron-light);
+  color: var(--text-ivory);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.pause-cosmetic-field select:focus {
+  outline: none;
+  border-color: var(--border-brass);
+}
+
 /* Game Over Medals, Breakdown & History */
 .gameover-medals {
   display: flex;

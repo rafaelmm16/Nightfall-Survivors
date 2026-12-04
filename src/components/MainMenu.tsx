@@ -51,6 +51,7 @@ import {
 } from '@/game/data';
 import { getTodayKey } from '@/game/storage';
 import {
+  AccessorySkinId,
   AuraSkinId,
   DamageStyleId,
   DashStyleId,
@@ -112,6 +113,8 @@ interface MainMenuProps {
   onBuyDamageStyle?: (id: DamageStyleId) => void;
   onBuyDashStyle?: (id: DashStyleId) => void;
   onBuyKillEffect?: (id: KillEffectId) => void;
+  onBuyAccessorySkin?: (id: AccessorySkinId) => void;
+  onRandomizeCustomization?: () => void;
   onResetCustomization?: () => void;
   onBuyExpeditionBuff?: (id: ExpeditionBuffId) => void;
   onRefundExpeditionBuff?: (id: ExpeditionBuffId) => void;
@@ -208,6 +211,8 @@ export function MainMenu({
   onBuyDamageStyle,
   onBuyDashStyle,
   onBuyKillEffect,
+  onBuyAccessorySkin,
+  onRandomizeCustomization,
   onResetCustomization,
   onBuyExpeditionBuff,
   onRefundExpeditionBuff,
@@ -1412,6 +1417,8 @@ export function MainMenu({
               onBuyDamageStyle={onBuyDamageStyle}
               onBuyDashStyle={onBuyDashStyle}
               onBuyKillEffect={onBuyKillEffect}
+              onBuyAccessorySkin={onBuyAccessorySkin}
+              onRandomizeCustomization={onRandomizeCustomization}
               onResetCustomization={onResetCustomization}
               onBuyExpeditionBuff={onBuyExpeditionBuff}
               onRefundExpeditionBuff={onRefundExpeditionBuff}

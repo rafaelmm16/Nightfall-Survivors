@@ -1,27 +1,76 @@
 'use client';
 
 import { useState } from 'react';
-import { Music, Swords, Volume2 } from 'lucide-react';
+import { Music, Sparkles, Swords, Volume2 } from 'lucide-react';
 import { gameAudio } from '@/game/audio';
-import { DIFFICULTIES, PASSIVES, WEAPONS } from '@/game/data';
-import { DEFAULT_SETTINGS, formatTime, GameSettings, HudSnapshot } from '@/game/types';
+import {
+  AURA_SKINS,
+  DAMAGE_STYLES,
+  DASH_STYLES,
+  DIFFICULTIES,
+  HERO_ACCESSORIES,
+  KILL_EFFECTS,
+  PASSIVES,
+  TRAIL_SKINS,
+  WEAPONS,
+} from '@/game/data';
+import {
+  AccessorySkinId,
+  AuraSkinId,
+  DamageStyleId,
+  DashStyleId,
+  DEFAULT_SETTINGS,
+  formatTime,
+  GameSettings,
+  HudSnapshot,
+  KillEffectId,
+  MetaProgress,
+  TrailSkinId,
+} from '@/game/types';
 import { GameIcon } from '../GameIcon';
 import { DifficultyIcon } from '../UiGlyph';
 import { MotionModalShell } from './MotionModalShell';
 
 export function PauseModal({
   hud,
+  meta,
   settings = DEFAULT_SETTINGS,
   onUpdateSettings,
   onResume,
   onQuit,
 }: {
   hud: HudSnapshot;
+  meta?: MetaProgress;
   settings?: GameSettings;
   onUpdateSettings?: (patch: Partial<GameSettings>) => void;
   onResume: () => void;
   onQuit: () => void;
 }) {
+  const unlockedAccessories = HERO_ACCESSORIES.filter((a) =>
+    (meta?.unlockedAccessories ?? ['none']).includes(a.id)
+  );
+  const unlockedAuras = AURA_SKINS.filter((a) =>
+    (meta?.unlockedAuras ?? ['default']).includes(a.id)
+  );
+  const unlockedTrails = TRAIL_SKINS.filter((t) =>
+    (meta?.unlockedTrails ?? ['none']).includes(t.id)
+  );
+  const unlockedDashes = DASH_STYLES.filter((d) =>
+    (meta?.unlockedDashStyles ?? ['classic']).includes(d.id)
+  );
+  const unlockedKills = KILL_EFFECTS.filter((k) =>
+    (meta?.unlockedKillEffects ?? ['classic']).includes(k.id)
+  );
+  const unlockedDmgs = DAMAGE_STYLES.filter((d) =>
+    (meta?.unlockedDamageStyles ?? ['classic']).includes(d.id)
+  );
+  const hasMultipleCosmetics =
+    unlockedAccessories.length > 1 ||
+    unlockedAuras.length > 1 ||
+    unlockedTrails.length > 1 ||
+    unlockedDashes.length > 1 ||
+    unlockedKills.length > 1 ||
+    unlockedDmgs.length > 1;
   const diff = DIFFICULTIES.find((d) => d.id === hud.difficulty) || DIFFICULTIES[1];
   const [sfxVol, setSfxVol] = useState(Math.round(settings.sfxVol * 100));
   const [musicVol, setMusicVol] = useState(Math.round(settings.musicVol * 100));
@@ -202,6 +251,113 @@ export function PauseModal({
               />
               <span>Auto-Escolher (6/6)</span>
             </label>
+          </div>
+        )}
+
+        {onUpdateSettings && hasMultipleCosmetics && (
+          <div className="pause-cosmetics-box">
+            <div className="pause-build-title">
+              <Sparkles size={12} />
+              <span>Estilo Visual em Combate</span>
+            </div>
+            <div className="pause-cosmetics-grid">
+              {unlockedAccessories.length > 1 && (
+                <label className="pause-cosmetic-field">
+                  <span>Adorno</span>
+                  <select
+                    value={settings.accessorySkin ?? 'none'}
+                    onChange={(e) =>
+                      onUpdateSettings({ accessorySkin: e.target.value as AccessorySkinId })
+                    }
+                  >
+                    {unlockedAccessories.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {unlockedAuras.length > 1 && (
+                <label className="pause-cosmetic-field">
+                  <span>Aura</span>
+                  <select
+                    value={settings.auraSkin ?? 'default'}
+                    onChange={(e) => onUpdateSettings({ auraSkin: e.target.value as AuraSkinId })}
+                  >
+                    {unlockedAuras.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {unlockedTrails.length > 1 && (
+                <label className="pause-cosmetic-field">
+                  <span>Rastro</span>
+                  <select
+                    value={settings.trailSkin ?? 'none'}
+                    onChange={(e) => onUpdateSettings({ trailSkin: e.target.value as TrailSkinId })}
+                  >
+                    {unlockedTrails.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {unlockedDashes.length > 1 && (
+                <label className="pause-cosmetic-field">
+                  <span>Dash</span>
+                  <select
+                    value={settings.dashStyle ?? 'classic'}
+                    onChange={(e) => onUpdateSettings({ dashStyle: e.target.value as DashStyleId })}
+                  >
+                    {unlockedDashes.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {unlockedKills.length > 1 && (
+                <label className="pause-cosmetic-field">
+                  <span>Abate</span>
+                  <select
+                    value={settings.killEffect ?? 'classic'}
+                    onChange={(e) =>
+                      onUpdateSettings({ killEffect: e.target.value as KillEffectId })
+                    }
+                  >
+                    {unlockedKills.map((k) => (
+                      <option key={k.id} value={k.id}>
+                        {k.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {unlockedDmgs.length > 1 && (
+                <label className="pause-cosmetic-field">
+                  <span>Dano</span>
+                  <select
+                    value={settings.damageStyle ?? 'classic'}
+                    onChange={(e) =>
+                      onUpdateSettings({ damageStyle: e.target.value as DamageStyleId })
+                    }
+                  >
+                    {unlockedDmgs.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
           </div>
         )}
 

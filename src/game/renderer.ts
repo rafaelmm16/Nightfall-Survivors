@@ -1,8 +1,9 @@
-import { AURA_SKINS, DASH_STYLES, getWeaponStats, WEAPONS } from './data';
+import { getWeaponStats, WEAPONS } from './data';
+import { drawHeroAccessory, drawHeroAura, drawHeroDashWake } from './render/cosmetics';
 import { renderParticlesAndTexts, renderVisualEffects } from './render/renderEffects';
 import { drawMinimap, drawOffscreenIndicators } from './render/renderMinimap';
 import { renderEclipseArenaOverlay, renderWorldEntities } from './render/renderWorldEntities';
-import { getProjectileSprite } from './sprites';
+import { getPlayerSprite, getProjectileSprite } from './sprites';
 import { EngineState } from './types';
 import { drawBackground } from './worldBackground';
 
@@ -332,136 +333,49 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     }
   }
 
-  const auraId = eng.settings?.auraSkin;
-  if (auraId && auraId !== 'default') {
-    const skin = AURA_SKINS.find((s) => s.id === auraId);
-    if (skin) {
-      const ax = p.x - camX;
-      const ay = p.y - camY + 3;
-      const baseR = 25 + Math.sin(eng.elapsed * 4) * 2;
-      const secColor = skin.secondaryColor || skin.color;
-      ctx.save();
+  const pxScreen = p.x - camX;
+  const pyScreen = p.y - camY;
+  const facingLeft = p.facingSign < 0;
 
-      // Inner soft radial halo
-      ctx.globalAlpha = auraId === 'eclipse' ? 0.3 : 0.22;
-      ctx.fillStyle = skin.color;
-      ctx.beginPath();
-      ctx.arc(ax, ay, baseR + 4, 0, Math.PI * 2);
-      ctx.fill();
+  // Equipped Aura (signature geometry + orbiting runes)
+  drawHeroAura(ctx, pxScreen, pyScreen + 3, eng.elapsed, eng.settings?.auraSkin);
 
-      // Outer rotating rune / geometric sigil
-      ctx.globalAlpha = 0.76 + Math.sin(eng.elapsed * 5) * 0.16;
-      ctx.strokeStyle = skin.color;
-      ctx.lineWidth = auraId === 'eclipse' ? 2.8 : 2.2;
-      ctx.save();
-      ctx.translate(ax, ay);
-      ctx.rotate(eng.elapsed * (auraId === 'frost_crown' ? 0.9 : 1.4));
+  // Equipped Back Accessory (wings, void mantle) drawn behind the hero
+  drawHeroAccessory(
+    ctx,
+    pxScreen,
+    pyScreen,
+    eng.elapsed,
+    eng.settings?.accessorySkin,
+    facingLeft,
+    'back'
+  );
 
-      if (auraId === 'frost_crown') {
-        // Rotating hexagonal frost crystal ring
-        ctx.beginPath();
-        for (let s = 0; s < 6; s++) {
-          const ang = (Math.PI / 3) * s;
-          const hx = Math.cos(ang) * (baseR + 2);
-          const hy = Math.sin(ang) * (baseR + 2);
-          if (s === 0) ctx.moveTo(hx, hy);
-          else ctx.lineTo(hx, hy);
-        }
-        ctx.closePath();
-        ctx.stroke();
-      } else if (auraId === 'eclipse') {
-        // Dark obsidian inner rim + blazing solar corona outer rim
-        ctx.strokeStyle = '#09070a';
-        ctx.lineWidth = 4.2;
-        ctx.beginPath();
-        ctx.arc(0, 0, baseR - 1, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = skin.color;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.arc(0, 0, baseR + 2, 0, Math.PI * 2);
-        ctx.stroke();
-      } else {
-        if (auraId === 'spectral' || auraId === 'void' || auraId === 'celestial' || auraId === 'phantom_rose') {
-          ctx.setLineDash([8, 6]);
-        }
-        ctx.beginPath();
-        ctx.arc(0, 0, baseR, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // Secondary counter-rotating sigil for higher-tier auras
-      if (
-        auraId === 'gold' ||
-        auraId === 'void' ||
-        auraId === 'celestial' ||
-        auraId === 'eclipse' ||
-        auraId === 'phantom_rose' ||
-        auraId === 'frost_crown'
-      ) {
-        ctx.rotate(-eng.elapsed * 2.6);
-        ctx.strokeStyle = secColor;
-        ctx.setLineDash(auraId === 'eclipse' ? [10, 5] : [4, 7]);
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, baseR + 6, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Orbiting sparks / stars / petals around the player
-      const orbCount =
-        auraId === 'frost_crown'
-          ? 6
-          : auraId === 'celestial' || auraId === 'eclipse'
-            ? 5
-            : auraId === 'gold' || auraId === 'void' || auraId === 'phantom_rose'
-              ? 4
-              : 3;
-      const orbSpeed = auraId === 'crimson' || auraId === 'eclipse' ? 3.2 : 2.3;
-      ctx.globalAlpha = 0.92;
-      for (let i = 0; i < orbCount; i++) {
-        const ang = eng.elapsed * orbSpeed + (i * Math.PI * 2) / orbCount;
-        const ox = ax + Math.cos(ang) * (baseR + 3);
-        const oy = ay + Math.sin(ang) * (baseR + 3);
-        ctx.fillStyle = i % 2 === 0 ? skin.color : secColor;
-        if (auraId === 'celestial' || auraId === 'frost_crown') {
-          // Crisp 4-point diamond/star spark
-          const sr = auraId === 'celestial' ? 4 : 3.4;
-          ctx.beginPath();
-          ctx.moveTo(ox, oy - sr);
-          ctx.lineTo(ox + sr * 0.65, oy);
-          ctx.lineTo(ox, oy + sr);
-          ctx.lineTo(ox - sr * 0.65, oy);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(ox, oy, auraId === 'eclipse' ? 3.3 : 2.6, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-    }
-  }
-
-  // Custom Dash Style luminous wake behind player while dashing
+  // Custom Dash Style luminous wake & silhouette afterimages behind player while dashing
   if (p.dashTimer > 0) {
-    const dashId = eng.settings?.dashStyle ?? 'classic';
-    const dStyle = DASH_STYLES.find((d) => d.id === dashId) || DASH_STYLES[0];
-    const px = p.x - camX;
-    const py = p.y - camY;
-    ctx.save();
-    for (let g = 1; g <= 3; g++) {
-      ctx.globalAlpha = 0.34 - g * 0.08;
-      ctx.fillStyle = g === 1 ? dStyle.secondaryColor : dStyle.color;
-      ctx.beginPath();
-      ctx.arc(px - p.dashDirX * g * 14, py - p.dashDirY * g * 14, 15 - g * 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+    drawHeroDashWake(
+      ctx,
+      pxScreen,
+      pyScreen,
+      p.dashDirX,
+      p.dashDirY,
+      eng.settings?.dashStyle,
+      getPlayerSprite(p.charDef, 'walk1'),
+      facingLeft
+    );
   }
   p.draw(ctx, camX, camY, eng.elapsed);
+
+  // Equipped Head Accessory (crown, halo, horns, frost tiara) drawn over the hero
+  drawHeroAccessory(
+    ctx,
+    pxScreen,
+    pyScreen,
+    eng.elapsed,
+    eng.settings?.accessorySkin,
+    facingLeft,
+    'front'
+  );
 
   // Co-op Player 2 rendering
   if (eng.coOpMode && eng.player2 && eng.player2.hp > 0) {

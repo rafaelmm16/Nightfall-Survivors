@@ -46,6 +46,14 @@ export type KillEffectId =
   | 'golden_shatter'
   | 'void_implosion'
   | 'solar_ash';
+export type AccessorySkinId =
+  | 'none'
+  | 'royal_crown'
+  | 'angel_halo'
+  | 'demon_horns'
+  | 'frost_tiara'
+  | 'eclipse_wings'
+  | 'void_mantle';
 export type ExpeditionBuffId =
   | 'fury_elixir'
   | 'arcane_seed'
@@ -135,6 +143,7 @@ export interface GameSettings {
   damageStyle?: DamageStyleId;
   dashStyle?: DashStyleId;
   killEffect?: KillEffectId;
+  accessorySkin?: AccessorySkinId;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -149,6 +158,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   damageStyle: 'classic',
   dashStyle: 'classic',
   killEffect: 'classic',
+  accessorySkin: 'none',
 };
 
 export const TIMED_MODE_DURATION = 600; // 10 minutos em segundos
@@ -474,6 +484,7 @@ export interface MetaProgress {
   unlockedDamageStyles?: DamageStyleId[];
   unlockedDashStyles?: DashStyleId[];
   unlockedKillEffects?: KillEffectId[];
+  unlockedAccessories?: AccessorySkinId[];
   unlockedTalents?: TalentId[];
   expeditionBuffs?: ExpeditionBuffId[];
   settings?: Partial<GameSettings>;

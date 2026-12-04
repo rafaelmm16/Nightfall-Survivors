@@ -11,6 +11,7 @@ import {
   DEFAULT_UNLOCKED_WEAPONS,
   getDailyChallengesForDate,
   getWeaponStats,
+  HERO_ACCESSORIES,
   KILL_EFFECTS,
   MAPS,
   PASSIVES,
@@ -19,6 +20,11 @@ import {
   WEAPONS,
 } from '../data';
 import { getDailySeedConfig } from '../dailySeed';
+import {
+  createKillEffectParticles,
+  createTrailParticles,
+  getDamageTextOptions,
+} from '../render/cosmetics';
 import {
   applyConstellationTalents,
   canRefundTalent,
@@ -882,12 +888,14 @@ describe('Survivor Game Core Logic', () => {
     expect(DAMAGE_STYLES.length).toBeGreaterThanOrEqual(7);
     expect(DASH_STYLES.length).toBeGreaterThanOrEqual(6);
     expect(KILL_EFFECTS.length).toBeGreaterThanOrEqual(6);
+    expect(HERO_ACCESSORIES.length).toBeGreaterThanOrEqual(7);
 
     expect(new Set(AURA_SKINS.map((a) => a.id)).size).toBe(AURA_SKINS.length);
     expect(new Set(TRAIL_SKINS.map((t) => t.id)).size).toBe(TRAIL_SKINS.length);
     expect(new Set(DAMAGE_STYLES.map((d) => d.id)).size).toBe(DAMAGE_STYLES.length);
     expect(new Set(DASH_STYLES.map((d) => d.id)).size).toBe(DASH_STYLES.length);
     expect(new Set(KILL_EFFECTS.map((k) => k.id)).size).toBe(KILL_EFFECTS.length);
+    expect(new Set(HERO_ACCESSORIES.map((a) => a.id)).size).toBe(HERO_ACCESSORIES.length);
 
     const payload = JSON.stringify({
       meta: {
@@ -897,12 +905,14 @@ describe('Survivor Game Core Logic', () => {
         unlockedDamageStyles: ['classic', 'eclipse_flame'],
         unlockedDashStyles: ['classic', 'thunder_step'],
         unlockedKillEffects: ['classic', 'soul_burst'],
+        unlockedAccessories: ['none', 'eclipse_wings'],
         settings: {
           auraSkin: 'eclipse',
           trailSkin: 'sakura_petals',
           damageStyle: 'eclipse_flame',
           dashStyle: 'thunder_step',
           killEffect: 'soul_burst',
+          accessorySkin: 'eclipse_wings',
         },
       },
     });
@@ -910,11 +920,25 @@ describe('Survivor Game Core Logic', () => {
     expect(imported).not.toBeNull();
     expect(imported?.unlockedDashStyles).toContain('thunder_step');
     expect(imported?.unlockedKillEffects).toContain('soul_burst');
+    expect(imported?.unlockedAccessories).toContain('eclipse_wings');
     expect(imported?.settings?.auraSkin).toBe('eclipse');
     expect(imported?.settings?.trailSkin).toBe('sakura_petals');
     expect(imported?.settings?.damageStyle).toBe('eclipse_flame');
     expect(imported?.settings?.dashStyle).toBe('thunder_step');
     expect(imported?.settings?.killEffect).toBe('soul_burst');
+    expect(imported?.settings?.accessorySkin).toBe('eclipse_wings');
+
+    // Shaped trail & kill effect particles + styled damage text options
+    const petals = createTrailParticles(100, 100, 'sakura_petals');
+    expect(petals.length).toBeGreaterThan(0);
+    expect(petals[0].shape).toBe('petal');
+    const frostCrystals = createTrailParticles(100, 100, 'frost');
+    expect(frostCrystals[0].shape).toBe('diamond');
+    const killBurst = createKillEffectParticles(100, 100, 'golden_shatter', false);
+    expect(killBurst.some((pt) => pt.shape === 'ring')).toBe(true);
+    expect(killBurst.some((pt) => pt.shape === 'diamond')).toBe(true);
+    const neonCrit = getDamageTextOptions('neon', true);
+    expect(neonCrit.glowColor).toBe('#f0abfc');
 
     // Triggering dash with a custom dashStyle emits styled particles/effects cleanly
     const eng = createInitialEngineState('normal', 'timed', 'graveyard');

@@ -11,6 +11,7 @@ import {
   DAMAGE_STYLES,
   DASH_STYLES,
   getDailyChallengesForDate,
+  HERO_ACCESSORIES,
   KILL_EFFECTS,
   PERM_UPGRADES,
   PermUpgradeId,
@@ -35,6 +36,7 @@ import {
 } from '@/game/storage';
 import { canRefundTalent, canUnlockTalent, TALENT_NODES } from '@/game/constellation';
 import {
+  AccessorySkinId,
   AuraSkinId,
   DAILY_BONUS_GOLD,
   DamageStyleId,
@@ -688,6 +690,53 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     [commitMeta, updateSettings]
   );
 
+  const buyAccessorySkin = useCallback(
+    (id: AccessorySkinId) => {
+      gameAudio.init();
+      const acc = HERO_ACCESSORIES.find((a) => a.id === id);
+      if (!acc) return;
+      const current = metaRef.current;
+      const unlocked = current.unlockedAccessories ?? ['none'];
+      if (unlocked.includes(id)) {
+        updateSettings({ accessorySkin: id });
+        return;
+      }
+      if (current.totalGold < acc.cost) return;
+      const mergedSettings: GameSettings = { ...DEFAULT_SETTINGS, ...current.settings, accessorySkin: id };
+      commitMeta({
+        ...current,
+        totalGold: current.totalGold - acc.cost,
+        unlockedAccessories: [...unlocked, id],
+        settings: mergedSettings,
+      });
+      gameAudio.playChest();
+      toast.success(`Adorno "${acc.name}" equipado!`);
+    },
+    [commitMeta, updateSettings]
+  );
+
+  const randomizeCustomization = useCallback(() => {
+    gameAudio.init();
+    const cur = metaRef.current;
+    const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+    const auras = cur.unlockedAuras?.length ? cur.unlockedAuras : (['default'] as AuraSkinId[]);
+    const trails = cur.unlockedTrails?.length ? cur.unlockedTrails : (['none'] as TrailSkinId[]);
+    const dashes = cur.unlockedDashStyles?.length ? cur.unlockedDashStyles : (['classic'] as DashStyleId[]);
+    const kills = cur.unlockedKillEffects?.length ? cur.unlockedKillEffects : (['classic'] as KillEffectId[]);
+    const dmgs = cur.unlockedDamageStyles?.length ? cur.unlockedDamageStyles : (['classic'] as DamageStyleId[]);
+    const accs = cur.unlockedAccessories?.length ? cur.unlockedAccessories : (['none'] as AccessorySkinId[]);
+    updateSettings({
+      auraSkin: pick(auras),
+      trailSkin: pick(trails),
+      dashStyle: pick(dashes),
+      killEffect: pick(kills),
+      damageStyle: pick(dmgs),
+      accessorySkin: pick(accs),
+    });
+    gameAudio.playGem();
+    toast.success('Combinação aleatória aplicada com seus cosméticos desbloqueados!');
+  }, [updateSettings]);
+
   const resetCustomization = useCallback(() => {
     gameAudio.init();
     updateSettings({
@@ -696,6 +745,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       damageStyle: 'classic',
       dashStyle: 'classic',
       killEffect: 'classic',
+      accessorySkin: 'none',
     });
     gameAudio.playGem();
     toast.success('Visual restaurado para o estilo clássico.');
@@ -793,6 +843,12 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       unlockedWeapons: Object.values(WEAPONS)
         .filter((w) => !w.fusionOnly)
         .map((w) => w.id),
+      unlockedAuras: AURA_SKINS.map((a) => a.id),
+      unlockedTrails: TRAIL_SKINS.map((t) => t.id),
+      unlockedDashStyles: DASH_STYLES.map((d) => d.id),
+      unlockedKillEffects: KILL_EFFECTS.map((k) => k.id),
+      unlockedDamageStyles: DAMAGE_STYLES.map((d) => d.id),
+      unlockedAccessories: HERO_ACCESSORIES.map((a) => a.id),
     });
     gameAudio.playChest();
   }, [commitMeta]);
@@ -937,6 +993,8 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     buyDamageStyle,
     buyDashStyle,
     buyKillEffect,
+    buyAccessorySkin,
+    randomizeCustomization,
     resetCustomization,
     buyExpeditionBuff,
     refundExpeditionBuff,

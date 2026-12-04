@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Flame, RotateCcw, Skull, Sparkles, Swords, Wind, Zap } from 'lucide-react';
+import { Check, Crown, Flame, RotateCcw, Shuffle, Skull, Sparkles, Swords, Wind, Zap } from 'lucide-react';
 import {
   AURA_SKINS,
   CHARACTERS,
   DAMAGE_STYLES,
   DASH_STYLES,
+  HERO_ACCESSORIES,
   KILL_EFFECTS,
   PERM_UPGRADES,
   PermUpgradeId,
@@ -15,6 +16,7 @@ import {
   WeaponId,
 } from '@/game/data';
 import {
+  AccessorySkinId,
   AuraSkinId,
   DamageStyleId,
   DashStyleId,
@@ -27,9 +29,10 @@ import {
 } from '@/game/types';
 import { GameIcon } from '../GameIcon';
 import { ExpeditionBuffIcon, TrailGlyph } from '../UiGlyph';
+import { CosmeticPreviewCanvas } from './CosmeticPreviewCanvas';
 
 export type ShopSectionId = 'blessings' | 'unlocks' | 'expedition' | 'customization';
-type CustomFilterId = 'all' | 'aura' | 'trail' | 'dash' | 'kill' | 'damage';
+type CustomFilterId = 'all' | 'accessory' | 'aura' | 'trail' | 'dash' | 'kill' | 'damage';
 
 interface ShopTabProps {
   meta: MetaProgress;
@@ -44,6 +47,8 @@ interface ShopTabProps {
   onBuyDamageStyle?: (id: DamageStyleId) => void;
   onBuyDashStyle?: (id: DashStyleId) => void;
   onBuyKillEffect?: (id: KillEffectId) => void;
+  onBuyAccessorySkin?: (id: AccessorySkinId) => void;
+  onRandomizeCustomization?: () => void;
   onResetCustomization?: () => void;
   onBuyExpeditionBuff?: (id: ExpeditionBuffId) => void;
   onRefundExpeditionBuff?: (id: ExpeditionBuffId) => void;
@@ -62,12 +67,26 @@ export function ShopTab({
   onBuyDamageStyle,
   onBuyDashStyle,
   onBuyKillEffect,
+  onBuyAccessorySkin,
+  onRandomizeCustomization,
   onResetCustomization,
   onBuyExpeditionBuff,
   onRefundExpeditionBuff,
 }: ShopTabProps) {
   const [shopSection, setShopSection] = useState<ShopSectionId>(initialSection);
   const [customFilter, setCustomFilter] = useState<CustomFilterId>('all');
+  const [dashTrigger, setDashTrigger] = useState(0);
+  const [killTrigger, setKillTrigger] = useState(0);
+  const [damageTrigger, setDamageTrigger] = useState(0);
+  const [hoverPreview, setHoverPreview] = useState<{
+    auraSkin?: AuraSkinId;
+    trailSkin?: TrailSkinId;
+    dashStyle?: DashStyleId;
+    killEffect?: KillEffectId;
+    damageStyle?: DamageStyleId;
+    accessorySkin?: AccessorySkinId;
+    label?: string;
+  } | null>(null);
 
   const equippedSkinId = meta.settings?.auraSkin ?? 'default';
   const equippedSkin = AURA_SKINS.find((s) => s.id === equippedSkinId) || AURA_SKINS[0];
@@ -79,15 +98,28 @@ export function ShopTab({
   const equippedDash = DASH_STYLES.find((d) => d.id === equippedDashId) || DASH_STYLES[0];
   const equippedKillId = meta.settings?.killEffect ?? 'classic';
   const equippedKill = KILL_EFFECTS.find((k) => k.id === equippedKillId) || KILL_EFFECTS[0];
+  const equippedAccId = meta.settings?.accessorySkin ?? 'none';
+  const equippedAcc = HERO_ACCESSORIES.find((a) => a.id === equippedAccId) || HERO_ACCESSORIES[0];
   const activeBuffs = meta.expeditionBuffs ?? [];
 
+  const previewAuraId = hoverPreview?.auraSkin ?? equippedSkinId;
+  const previewTrailId = hoverPreview?.trailSkin ?? equippedTrailId;
+  const previewDashId = hoverPreview?.dashStyle ?? equippedDashId;
+  const previewKillId = hoverPreview?.killEffect ?? equippedKillId;
+  const previewDmgId = hoverPreview?.damageStyle ?? equippedDmgId;
+  const previewAccId = hoverPreview?.accessorySkin ?? equippedAccId;
+  const previewAura = AURA_SKINS.find((s) => s.id === previewAuraId) || equippedSkin;
+  const previewDmg = DAMAGE_STYLES.find((d) => d.id === previewDmgId) || equippedDmg;
+
   const totalCosmetics =
+    HERO_ACCESSORIES.length +
     AURA_SKINS.length +
     TRAIL_SKINS.length +
     DASH_STYLES.length +
     KILL_EFFECTS.length +
     DAMAGE_STYLES.length;
   const ownedCosmetics =
+    (meta.unlockedAccessories ?? ['none']).length +
     (meta.unlockedAuras ?? ['default']).length +
     (meta.unlockedTrails ?? ['none']).length +
     (meta.unlockedDashStyles ?? ['classic']).length +
@@ -99,7 +131,8 @@ export function ShopTab({
     equippedTrailId === 'none' &&
     equippedDmgId === 'classic' &&
     equippedDashId === 'classic' &&
-    equippedKillId === 'classic';
+    equippedKillId === 'classic' &&
+    equippedAccId === 'none';
 
   return (
     <div className="mm-panel-scroll">
@@ -147,6 +180,16 @@ export function ShopTab({
               disabled={Object.values(meta.permUpgrades).every((v) => !v)}
             >
               <RotateCcw size={13} /> Reembolsar
+            </button>
+          )}
+          {shopSection === 'customization' && onRandomizeCustomization && (
+            <button
+              type="button"
+              className="btn-refund"
+              onClick={onRandomizeCustomization}
+              title="Combina aleatoriamente seus cosméticos desbloqueados"
+            >
+              <Shuffle size={13} /> Aleatorizar
             </button>
           )}
           {shopSection === 'customization' && onResetCustomization && (
@@ -345,29 +388,59 @@ export function ShopTab({
             className="custom-preview-stage"
             style={
               {
-                '--preview-aura': equippedSkin.color,
+                '--preview-aura': previewAura.color,
                 '--preview-trail': equippedTrail.color,
                 '--preview-dash': equippedDash.color,
               } as React.CSSProperties
             }
           >
-            <div className="custom-preview-dais">
-              {equippedSkinId !== 'default' && <span className="custom-preview-ring" />}
-              <div className="mm-hero-figure">
-                <GameIcon kind="char" id={selectedCharId} size={64} />
-              </div>
-              {equippedTrailId !== 'none' && (
-                <div className="custom-preview-trail-dots" aria-hidden="true">
-                  <span style={{ background: equippedTrail.color }} />
-                  <span style={{ background: equippedTrail.secondaryColor || equippedTrail.color }} />
-                  <span style={{ background: equippedTrail.color }} />
-                </div>
-              )}
-            </div>
+            <CosmeticPreviewCanvas
+              charId={selectedCharId}
+              auraSkin={previewAuraId}
+              trailSkin={previewTrailId}
+              dashStyle={previewDashId}
+              killEffect={previewKillId}
+              damageStyle={previewDmgId}
+              accessorySkin={previewAccId}
+              dashTrigger={dashTrigger}
+              killTrigger={killTrigger}
+              damageTrigger={damageTrigger}
+              previewLabel={hoverPreview?.label ?? null}
+            />
 
             <div className="custom-preview-loadout">
-              <span className="mm-section-label">Visual Equipado em Combate</span>
+              <div className="custom-preview-head-row">
+                <span className="mm-section-label">Estúdio Ao Vivo (Passe o mouse nos cards para testar)</span>
+                <div className="custom-demo-actions">
+                  <button
+                    type="button"
+                    className="custom-demo-btn"
+                    onClick={() => setDashTrigger((n) => n + 1)}
+                  >
+                    <Wind size={11} /> Testar Dash
+                  </button>
+                  <button
+                    type="button"
+                    className="custom-demo-btn"
+                    onClick={() => setKillTrigger((n) => n + 1)}
+                  >
+                    <Skull size={11} /> Testar Abate
+                  </button>
+                  <button
+                    type="button"
+                    className="custom-demo-btn"
+                    onClick={() => setDamageTrigger((n) => n + 1)}
+                  >
+                    <Zap size={11} /> Testar Dano
+                  </button>
+                </div>
+              </div>
               <div className="custom-loadout-chips">
+                <span className="custom-chip" style={{ borderColor: equippedAcc.color }}>
+                  <Crown size={11} style={{ color: equippedAcc.color }} />
+                  <small>Adorno:</small>
+                  <strong style={{ color: equippedAcc.color }}>{equippedAcc.name}</strong>
+                </span>
                 <span className="custom-chip" style={{ borderColor: equippedSkin.color }}>
                   <Sparkles size={11} style={{ color: equippedSkin.color }} />
                   <small>Aura:</small>
@@ -390,10 +463,10 @@ export function ShopTab({
                 </span>
               </div>
               <div className="custom-dmg-sample">
-                <span>Números ({equippedDmg.name}):</span>
-                <strong style={{ color: equippedDmg.normalColor }}>124</strong>
-                <strong style={{ color: equippedDmg.heavyColor }}>380</strong>
-                <strong style={{ color: equippedDmg.critColor, fontSize: 15 }}>940!</strong>
+                <span>Números ({previewDmg.name}):</span>
+                <strong style={{ color: previewDmg.normalColor }}>124</strong>
+                <strong style={{ color: previewDmg.heavyColor }}>380</strong>
+                <strong style={{ color: previewDmg.critColor, fontSize: 15 }}>940!</strong>
               </div>
             </div>
           </div>
@@ -403,6 +476,7 @@ export function ShopTab({
             {(
               [
                 { id: 'all', label: `Todas (${totalCosmetics})` },
+                { id: 'accessory', label: `Adornos (${HERO_ACCESSORIES.length})` },
                 { id: 'aura', label: `Auras (${AURA_SKINS.length})` },
                 { id: 'trail', label: `Rastros (${TRAIL_SKINS.length})` },
                 { id: 'dash', label: `Dash (${DASH_STYLES.length})` },
@@ -423,6 +497,58 @@ export function ShopTab({
             ))}
           </div>
 
+          {(customFilter === 'all' || customFilter === 'accessory') && (
+            <>
+              <div className="nf-shop-section-title">Adornos & Coroas do Herói ({HERO_ACCESSORIES.length})</div>
+              <div className="shop-grid">
+                {HERO_ACCESSORIES.map((acc) => {
+                  const unlocked = (meta.unlockedAccessories ?? ['none']).includes(acc.id);
+                  const equipped = equippedAccId === acc.id;
+                  const canBuy = !unlocked && meta.totalGold >= acc.cost;
+                  return (
+                    <div
+                      key={acc.id}
+                      className={`shop-card ${equipped ? 'maxed' : ''}`}
+                      onMouseEnter={() => setHoverPreview({ accessorySkin: acc.id, label: acc.name })}
+                      onMouseLeave={() => setHoverPreview(null)}
+                    >
+                      <div className="shop-card-top">
+                        <div className="mm-shop-icon-box" style={{ borderColor: acc.color, color: acc.color }}>
+                          <Crown size={18} />
+                        </div>
+                        <span className="mm-role-tag">
+                          {equipped ? 'Equipado' : unlocked ? 'Desbloqueado' : `${acc.cost} ouro`}
+                        </span>
+                      </div>
+                      <div className="shop-name" style={{ color: acc.color }}>
+                        {acc.name}
+                      </div>
+                      <div className="shop-desc">{acc.description}</div>
+                      <button
+                        type="button"
+                        className={`shop-buy-btn ${canBuy || (unlocked && !equipped) ? 'can-buy' : ''}`}
+                        disabled={equipped || (!unlocked && !canBuy)}
+                        onClick={() => onBuyAccessorySkin?.(acc.id)}
+                      >
+                        {equipped ? (
+                          <>
+                            <Check size={12} /> EQUIPADO
+                          </>
+                        ) : unlocked ? (
+                          'EQUIPAR'
+                        ) : (
+                          <>
+                            DESBLOQUEAR · <GameIcon kind="pickup" id="gold" size={12} /> {acc.cost}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
           {(customFilter === 'all' || customFilter === 'aura') && (
             <>
               <div className="nf-shop-section-title">Auras & Sigilos ({AURA_SKINS.length})</div>
@@ -432,7 +558,12 @@ export function ShopTab({
                   const equipped = equippedSkinId === skin.id;
                   const canBuy = !unlocked && meta.totalGold >= skin.cost;
                   return (
-                    <div key={skin.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
+                    <div
+                      key={skin.id}
+                      className={`shop-card ${equipped ? 'maxed' : ''}`}
+                      onMouseEnter={() => setHoverPreview({ auraSkin: skin.id, label: skin.name })}
+                      onMouseLeave={() => setHoverPreview(null)}
+                    >
                       <div className="shop-card-top">
                         <div className="mm-shop-icon-box" style={{ borderColor: skin.color, color: skin.color }}>
                           <Sparkles size={18} />
@@ -481,7 +612,12 @@ export function ShopTab({
                   const equipped = equippedTrailId === trail.id;
                   const canBuy = !unlocked && meta.totalGold >= trail.cost;
                   return (
-                    <div key={trail.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
+                    <div
+                      key={trail.id}
+                      className={`shop-card ${equipped ? 'maxed' : ''}`}
+                      onMouseEnter={() => setHoverPreview({ trailSkin: trail.id, label: trail.name })}
+                      onMouseLeave={() => setHoverPreview(null)}
+                    >
                       <div className="shop-card-top">
                         <div className="mm-shop-icon-box" style={{ borderColor: trail.color }}>
                           <TrailGlyph size={18} color={trail.color} />
@@ -528,7 +664,15 @@ export function ShopTab({
                   const equipped = equippedDashId === dash.id;
                   const canBuy = !unlocked && meta.totalGold >= dash.cost;
                   return (
-                    <div key={dash.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
+                    <div
+                      key={dash.id}
+                      className={`shop-card ${equipped ? 'maxed' : ''}`}
+                      onMouseEnter={() => {
+                        setHoverPreview({ dashStyle: dash.id, label: dash.name });
+                        setDashTrigger((n) => n + 1);
+                      }}
+                      onMouseLeave={() => setHoverPreview(null)}
+                    >
                       <div className="shop-card-top">
                         <div className="mm-shop-icon-box" style={{ borderColor: dash.color, color: dash.color }}>
                           <Wind size={18} />
@@ -575,7 +719,15 @@ export function ShopTab({
                   const equipped = equippedKillId === fx.id;
                   const canBuy = !unlocked && meta.totalGold >= fx.cost;
                   return (
-                    <div key={fx.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
+                    <div
+                      key={fx.id}
+                      className={`shop-card ${equipped ? 'maxed' : ''}`}
+                      onMouseEnter={() => {
+                        setHoverPreview({ killEffect: fx.id, label: fx.name });
+                        setKillTrigger((n) => n + 1);
+                      }}
+                      onMouseLeave={() => setHoverPreview(null)}
+                    >
                       <div className="shop-card-top">
                         <div className="mm-shop-icon-box" style={{ borderColor: fx.color, color: fx.color }}>
                           <Skull size={18} />
@@ -622,7 +774,15 @@ export function ShopTab({
                   const equipped = equippedDmgId === style.id;
                   const canBuy = !unlocked && meta.totalGold >= style.cost;
                   return (
-                    <div key={style.id} className={`shop-card ${equipped ? 'maxed' : ''}`}>
+                    <div
+                      key={style.id}
+                      className={`shop-card ${equipped ? 'maxed' : ''}`}
+                      onMouseEnter={() => {
+                        setHoverPreview({ damageStyle: style.id, label: style.name });
+                        setDamageTrigger((n) => n + 1);
+                      }}
+                      onMouseLeave={() => setHoverPreview(null)}
+                    >
                       <div className="shop-card-top">
                         <div
                           className="mm-shop-icon-box"

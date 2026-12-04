@@ -107,6 +107,8 @@ export default function SurvivorGame() {
     buyDamageStyle,
     buyDashStyle,
     buyKillEffect,
+    buyAccessorySkin,
+    randomizeCustomization,
     resetCustomization,
     buyExpeditionBuff,
     refundExpeditionBuff,
@@ -857,6 +859,8 @@ export default function SurvivorGame() {
           onBuyDamageStyle={buyDamageStyle}
           onBuyDashStyle={buyDashStyle}
           onBuyKillEffect={buyKillEffect}
+          onBuyAccessorySkin={buyAccessorySkin}
+          onRandomizeCustomization={randomizeCustomization}
           onResetCustomization={resetCustomization}
           onBuyExpeditionBuff={buyExpeditionBuff}
           onRefundExpeditionBuff={refundExpeditionBuff}
@@ -947,6 +951,7 @@ export default function SurvivorGame() {
       {gameState === 'paused' && (
         <PauseModal
           hud={hud}
+          meta={meta}
           settings={{ ...DEFAULT_SETTINGS, ...meta.settings }}
           onUpdateSettings={(patch) => {
             updateSettings(patch);

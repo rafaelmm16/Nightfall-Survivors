@@ -3,16 +3,18 @@ import { isBranchMastered } from "./constellation";
 import {
   ArcanaId,
   CurseId,
-  DAMAGE_STYLES,
   DASH_STYLES,
   DifficultyId,
   ENEMY_TYPES,
-  KILL_EFFECTS,
   MapId,
-  TRAIL_SKINS,
   WeaponId,
 } from "./data";
 import { Enemy, FloatingText, Pickup, Projectile } from "./entities";
+import {
+  createKillEffectParticles,
+  createTrailParticles,
+  getDamageTextOptions,
+} from "./render/cosmetics";
 import {
   ChestReward,
   EngineState,
@@ -468,15 +470,9 @@ export function updateEngine(
       }
     }
     const trailId = eng.settings?.trailSkin;
-    if (trailId && trailId !== "none" && eng.particles.length < 180 && Math.random() < dt * 20) {
-      const trailDef = TRAIL_SKINS.find((t) => t.id === trailId);
-      if (trailDef) {
-        const col =
-          trailDef.secondaryColor && Math.random() < 0.42
-            ? trailDef.secondaryColor
-            : trailDef.color;
-        spawnParticles(eng, p.x, p.y + 12, col, 1, 38);
-      }
+    if (trailId && trailId !== "none" && eng.particles.length < 190 && Math.random() < dt * 24) {
+      const spawned = createTrailParticles(p.x, p.y, trailId);
+      for (const sp of spawned) eng.particles.push(sp);
     }
   } else {
     p.stepDustTimer = 0.08;
@@ -594,13 +590,10 @@ export function updateEngine(
     if (
       killEffectId !== "classic" &&
       !eng.settings?.reducedParticles &&
-      eng.particles.length < 155
+      eng.particles.length < 175
     ) {
-      const killFx = KILL_EFFECTS.find((k) => k.id === killEffectId);
-      if (killFx) {
-        spawnParticles(eng, enemy.x, enemy.y, killFx.color, enemy.isBoss ? 14 : 4, 155);
-        spawnParticles(eng, enemy.x, enemy.y, killFx.secondaryColor, enemy.isBoss ? 8 : 2, 110);
-      }
+      const spawned = createKillEffectParticles(enemy.x, enemy.y, killEffectId, enemy.isBoss);
+      for (const sp of spawned) eng.particles.push(sp);
     }
 
     // ❄️ Elemental Shatter on slowed enemy death
@@ -1100,7 +1093,7 @@ export function updateEngine(
       p.weapons[weaponId]!.damageDealt += dmg;
     }
     if (eng.settings?.showDamageNumbers !== false && eng.floatingTexts.length < 40) {
-      const dmgStyle = DAMAGE_STYLES.find((d) => d.id === eng.settings?.damageStyle) || DAMAGE_STYLES[0];
+      const dmgStyle = getDamageTextOptions(eng.settings?.damageStyle, isCrit);
       eng.floatingTexts.push(
         new FloatingText(
           enemy.x + (Math.random() - 0.5) * 14,
@@ -1108,6 +1101,11 @@ export function updateEngine(
           isCrit ? `${dmg}!` : String(dmg),
           isCrit ? dmgStyle.critColor : dmg >= 45 ? dmgStyle.heavyColor : dmgStyle.normalColor,
           isCrit ? 17 : dmg >= 45 ? 16 : 13,
+          {
+            outlineColor: dmgStyle.outlineColor,
+            glowColor: dmgStyle.glowColor,
+            isCrit,
+          },
         ),
       );
     }
