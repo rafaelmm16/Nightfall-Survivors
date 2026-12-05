@@ -656,22 +656,27 @@ export default function SurvivorGame() {
     if (!ctx) return;
 
     const handleResize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const mobileCap = isTouchRef.current || window.innerWidth < 820 ? 1.35 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, mobileCap);
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      canvas.width = vw * dpr;
-      canvas.height = vh * dpr;
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
       canvas.style.width = `${vw}px`;
       canvas.style.height = `${vh}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lastRenderedPausedState = '';
     };
+    let lastRenderedPausedState = '';
     handleResize();
     window.addEventListener('resize', handleResize);
     window.visualViewport?.addEventListener('resize', handleResize);
 
-    const pixi = new PixiVfxOverlay();
-    pixiRef.current = pixi;
-    if (shellRef.current) {
+    // Skip the second full-screen WebGL bloom canvas on mobile/touch devices to preserve 60fps & battery
+    const isMobilePerf = initialTouch || window.innerWidth < 820;
+    if (!isMobilePerf && shellRef.current) {
+      const pixi = new PixiVfxOverlay();
+      pixiRef.current = pixi;
       pixi.init(shellRef.current).then((ok) => {
         if (ok) useGameStore.getState().setRendererBackend('webgl');
       });
@@ -767,8 +772,25 @@ export default function SurvivorGame() {
         });
       }
 
-      renderGame(ctx, canvas, eng);
-      pixiRef.current?.update(eng, dt);
+      const isStaticModal =
+        eng.state === 'levelup' ||
+        eng.state === 'paused' ||
+        eng.state === 'chest' ||
+        eng.state === 'merchant' ||
+        eng.state === 'gameover';
+
+      if (isStaticModal) {
+        // Render once when entering a modal (or after resize) instead of burning 60fps behind paused overlays
+        if (lastRenderedPausedState !== eng.state) {
+          lastRenderedPausedState = eng.state;
+          renderGame(ctx, canvas, eng);
+          pixiRef.current?.update(eng, 0);
+        }
+      } else {
+        lastRenderedPausedState = '';
+        renderGame(ctx, canvas, eng);
+        pixiRef.current?.update(eng, dt);
+      }
       rafId = requestAnimationFrame(frame);
     };
 

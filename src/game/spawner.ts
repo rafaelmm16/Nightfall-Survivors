@@ -18,10 +18,13 @@ export function spawnParticles(
   count = 6,
   speed = 130,
 ): void {
-  if (eng.particles.length >= 220) return;
+  const maxParticles = eng.isTouch ? 75 : 220;
+  if (eng.particles.length >= maxParticles) return;
   const actualCount = eng.settings?.reducedParticles
     ? Math.max(1, Math.ceil(count / 3))
-    : count;
+    : eng.isTouch
+      ? Math.max(1, Math.ceil(count / 2))
+      : count;
   for (let i = 0; i < actualCount; i++) {
     const a = Math.random() * Math.PI * 2;
     const s = speed * (0.4 + Math.random() * 0.7);

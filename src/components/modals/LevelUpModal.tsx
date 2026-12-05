@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Ban, ChevronRight, Dices, FlaskConical, Heart, Sparkles } from 'lucide-react';
+import { Ban, ChevronDown, ChevronRight, ChevronUp, Dices, FlaskConical, Heart, Sparkles } from 'lucide-react';
 import { getWeaponStats, PASSIVES, PassiveId, WEAPONS, WeaponId, WeaponStats } from '@/game/data';
 import { HudSnapshot, UpgradeChoice } from '@/game/types';
 import { SECRET_FUSION_RECIPES } from '@/game/upgradePool';
@@ -177,6 +177,19 @@ export function LevelUpModal({
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
+  const [showMobileLoadout, setShowMobileLoadout] = useState(false);
+  const mountTimeRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0);
+
+  useEffect(() => {
+    mountTimeRef.current = typeof performance !== 'undefined' ? performance.now() : 0;
+  }, [choices]);
+
+  const handleCardSelect = (index: number) => {
+    // Brief 240ms accidental-tap guard so an active movement thumb never picks a card by mistake
+    const now = typeof performance !== 'undefined' ? performance.now() : 9999;
+    if (now - mountTimeRef.current < 240) return;
+    onSelect(index);
+  };
 
   const ownedWeapons = hud?.weapons ?? [];
   const ownedPassives = hud?.passives ?? [];
@@ -292,7 +305,36 @@ export function LevelUpModal({
         </div>
 
         {hud && (
-          <div className="levelup-loadout-strip" aria-label="Arsenal atual">
+          <div className="levelup-mobile-summary">
+            <div className={`levelup-mobile-hp ${lowHp ? 'low-hp' : ''}`}>
+              <Heart size={11} />
+              <span>
+                {Math.ceil(hud.hp)}/{Math.ceil(hud.maxHp)}
+                {hud.shield && hud.shield > 0 ? ` +${Math.ceil(hud.shield)}` : ''}
+              </span>
+              <span className="levelup-mobile-hp-bar">
+                <i style={{ width: `${hpPct}%` }} />
+              </span>
+            </div>
+            <button
+              type="button"
+              className="levelup-arsenal-toggle"
+              onClick={() => setShowMobileLoadout((v) => !v)}
+              aria-expanded={showMobileLoadout}
+            >
+              <span>
+                Armas {ownedWeapons.length}/6 · Rel. {ownedPassives.length}/6
+              </span>
+              {showMobileLoadout ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+            </button>
+          </div>
+        )}
+
+        {hud && (
+          <div
+            className={`levelup-loadout-strip ${showMobileLoadout ? 'mobile-open' : ''}`}
+            aria-label="Arsenal atual"
+          >
             <div className={`levelup-vitals-box ${lowHp ? 'low-hp' : ''}`}>
               <div className="levelup-vitals-top">
                 <span className="levelup-vitals-label">
@@ -529,12 +571,12 @@ export function LevelUpModal({
                 type="button"
                 className={`upgrade-card ${cardVariant} ${isFocused ? 'is-focused' : ''}`}
                 style={{ '--card-idx': idx } as React.CSSProperties}
-                initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                initial={{ opacity: 0, y: 12, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 whileHover={{ y: -4, scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 28, delay: idx * 0.055 }}
-                onClick={() => onSelect(idx)}
+                whileTap={{ scale: 0.985 }}
+                transition={{ duration: 0.18, ease: 'easeOut', delay: idx * 0.04 }}
+                onClick={() => handleCardSelect(idx)}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
                 onFocus={() => setFocusedIdx(idx)}
@@ -551,6 +593,27 @@ export function LevelUpModal({
                       evolved={Boolean(choice.isEvolution || isEvolvedMastery || isFusion)}
                       size={36}
                     />
+                  </div>
+                  <div className="upgrade-mobile-title-block">
+                    <div className="upgrade-title">{choice.name}</div>
+                    <div className="upgrade-pips" aria-label={`Nível ${choice.nextLevel} de ${maxLevel}`}>
+                      {isFusion ? (
+                        <span className="upgrade-evo-stars fusion">✦ FUSÃO SUPREMA ✦</span>
+                      ) : choice.isEvolution ? (
+                        <span className="upgrade-evo-stars">★ EVOLUÇÃO ★</span>
+                      ) : (
+                        Array.from({ length: displayPips }).map((_, pipIdx) => {
+                          const lvlNum = pipIdx + 1;
+                          const stateClass =
+                            lvlNum < choice.nextLevel
+                              ? 'filled'
+                              : lvlNum === choice.nextLevel
+                                ? 'next'
+                                : '';
+                          return <span key={pipIdx} className={`upgrade-pip ${stateClass}`} />;
+                        })
+                      )}
+                    </div>
                   </div>
                   <div className="upgrade-meta-col">
                     <span className="upgrade-kind-label">

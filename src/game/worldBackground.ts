@@ -57,6 +57,173 @@ const propCanvasCache = new Map<string, HTMLCanvasElement>();
 const groundTileCache = new Map<string, HTMLCanvasElement>();
 const glowCanvasCache = new Map<string, HTMLCanvasElement>();
 
+interface TileMeta {
+  kind: string;
+  variant: number;
+  propId: string | null;
+  propSize: number;
+  offsetX: number;
+  offsetY: number;
+}
+
+const tileMetaCache = new Map<string, TileMeta>();
+
+function getTileMeta(mapId: MapId, c: number, r: number, roadR: boolean, roadC: boolean): TileMeta {
+  const key = `${mapId}:${c},${r}`;
+  const cached = tileMetaCache.get(key);
+  if (cached) return cached;
+
+  if (tileMetaCache.size > 1800) {
+    tileMetaCache.clear();
+  }
+
+  const hash = tileHash(c, r, 1);
+  const subHash = tileHash(c, r, 2);
+  const variant = Math.floor(hash * 6);
+
+  let kind = 'ruins';
+  const sanctuary = isSanctuaryTile(c, r);
+  if (sanctuary) {
+    kind = 'sanctuary';
+  } else if (roadR && roadC) {
+    kind = 'road_cross';
+  } else if (roadR) {
+    kind = 'road_h';
+  } else if (roadC) {
+    kind = 'road_v';
+  } else {
+    const b = biomeValue(c, r);
+    kind = b > 0.62 ? 'forest' : b < 0.36 ? 'blood' : 'ruins';
+  }
+
+  let propId: string | null = null;
+  let propSize = 44;
+
+  if (!(c === 0 && r === 0)) {
+    const isSanctuaryCorner = Math.abs(c) === 2 && Math.abs(r) === 2;
+    const isRoadLamp = (roadR && !roadC && Math.abs(c) % 4 === 0 && hash > 0.42) || isSanctuaryCorner;
+
+    if (isRoadLamp) {
+      propId =
+        mapId === 'glacier'
+          ? 'ice_crystal'
+          : mapId === 'swamp'
+            ? 'cauldron_mire'
+            : mapId === 'cathedral'
+              ? 'candelabra'
+              : mapId === 'abyss'
+                ? 'void_crystal'
+                : mapId === 'volcano'
+                  ? 'brazier'
+                  : 'iron_lantern';
+      propSize = 42;
+    } else if (!roadR && !roadC && !sanctuary) {
+      if (mapId === 'volcano') {
+        if (hash > 0.945) {
+          propId = 'lava_vent';
+          propSize = 50;
+        } else if (hash > 0.915) {
+          propId = 'obelisk';
+          propSize = 52;
+        } else if (hash > 0.885) {
+          propId = 'pillar';
+          propSize = 46;
+        } else if (hash < 0.055) {
+          propId = 'bones';
+          propSize = 38;
+        }
+      } else if (mapId === 'glacier') {
+        if (hash > 0.945) {
+          propId = 'ice_crystal';
+          propSize = 50;
+        } else if (hash > 0.895) {
+          propId = 'pine_snow';
+          propSize = 52;
+        } else if (hash > 0.865) {
+          propId = 'pillar';
+          propSize = 46;
+        } else if (hash < 0.045) {
+          propId = 'obelisk';
+          propSize = 48;
+        }
+      } else if (mapId === 'swamp') {
+        if (hash > 0.95) {
+          propId = 'cauldron_mire';
+          propSize = 48;
+        } else if (hash > 0.9) {
+          propId = 'tree';
+          propSize = 54;
+        } else if (hash > 0.855) {
+          propId = 'mushrooms';
+          propSize = 42;
+        } else if (hash < 0.055) {
+          propId = 'bones';
+          propSize = 36;
+        }
+      } else if (mapId === 'cathedral') {
+        if (hash > 0.952) {
+          propId = 'stained_arch';
+          propSize = 54;
+        } else if (hash > 0.915) {
+          propId = 'gargoyle_statue';
+          propSize = 48;
+        } else if (hash > 0.88) {
+          propId = 'pillar';
+          propSize = 50;
+        } else if (hash < 0.045) {
+          propId = 'candelabra';
+          propSize = 42;
+        }
+      } else if (mapId === 'abyss') {
+        if (hash > 0.945) {
+          propId = 'astral_monolith';
+          propSize = 54;
+        } else if (hash > 0.902) {
+          propId = 'void_crystal';
+          propSize = 48;
+        } else if (hash > 0.87) {
+          propId = 'obelisk';
+          propSize = 50;
+        }
+      } else {
+        if (hash > 0.968) {
+          propId = 'gargoyle_statue';
+          propSize = 46;
+        } else if (hash > 0.942) {
+          propId = 'obelisk';
+          propSize = 52;
+        } else if (hash > 0.918) {
+          propId = 'pillar';
+          propSize = 48;
+        } else if (hash > 0.885) {
+          propId = 'tombstone';
+          propSize = 42;
+        } else if (hash > 0.855) {
+          propId = 'tree';
+          propSize = 52;
+        } else if (hash < 0.032) {
+          propId = 'mushrooms';
+          propSize = 36;
+        } else if (hash < 0.068) {
+          propId = 'bones';
+          propSize = 36;
+        }
+      }
+    }
+  }
+
+  const meta: TileMeta = {
+    kind,
+    variant,
+    propId,
+    propSize,
+    offsetX: 48 + (subHash - 0.5) * 22,
+    offsetY: 48 + (hash - 0.5) * 18,
+  };
+  tileMetaCache.set(key, meta);
+  return meta;
+}
+
 type GlowKind = 'fire' | 'frost' | 'mire' | 'candle' | 'crimson' | 'void';
 
 function getGlowCanvas(kind: GlowKind): HTMLCanvasElement | null {
@@ -570,54 +737,24 @@ export function drawBackground(
   mapId: MapId = 'graveyard',
   reducedParticles = false
 ): void {
-  ctx.fillStyle =
-    mapId === 'volcano'
-      ? '#14080a'
-      : mapId === 'glacier'
-        ? '#081424'
-        : mapId === 'swamp'
-          ? '#07140d'
-          : mapId === 'cathedral'
-            ? '#13090e'
-            : mapId === 'abyss'
-              ? '#070512'
-              : '#120f1d';
-  ctx.fillRect(0, 0, width, height);
-
   const tile = 96;
   const startCol = Math.floor(camX / tile) - 1;
-  const endCol = startCol + Math.ceil(width / tile) + 3;
+  const endCol = startCol + Math.ceil(width / tile) + 2;
   const startRow = Math.floor(camY / tile) - 1;
-  const endRow = startRow + Math.ceil(height / tile) + 3;
+  const endRow = startRow + Math.ceil(height / tile) + 2;
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
 
-  // Pass 1: Ground tiles
+  // Pass 1: Ground tiles (cached biome/road metadata avoids per-frame simplex-noise)
   for (let r = startRow; r <= endRow; r++) {
     const roadR = isRoadRow(r, mapId);
+    const sy = Math.round(r * tile - camY);
     for (let c = startCol; c <= endCol; c++) {
       const roadC = isRoadCol(c, mapId);
       const sx = Math.round(c * tile - camX);
-      const sy = Math.round(r * tile - camY);
-      const hash = tileHash(c, r, 1);
-      const variant = Math.floor(hash * 6);
-
-      let kind = 'ruins';
-      if (isSanctuaryTile(c, r)) {
-        kind = 'sanctuary';
-      } else if (roadR && roadC) {
-        kind = 'road_cross';
-      } else if (roadR) {
-        kind = 'road_h';
-      } else if (roadC) {
-        kind = 'road_v';
-      } else {
-        const b = biomeValue(c, r);
-        kind = b > 0.62 ? 'forest' : b < 0.36 ? 'blood' : 'ruins';
-      }
-
-      const tileCanvas = getGroundTileCanvas(mapId, kind, variant);
+      const meta = getTileMeta(mapId, c, r, roadR, roadC);
+      const tileCanvas = getGroundTileCanvas(mapId, meta.kind, meta.variant);
       if (tileCanvas) {
         ctx.drawImage(tileCanvas, sx, sy);
       }
@@ -634,130 +771,17 @@ export function drawBackground(
   // Pass 2: Environmental Props, Torchlight & Landmarks per Biome
   for (let r = startRow; r <= endRow; r++) {
     const roadR = isRoadRow(r, mapId);
+    const sy = Math.round(r * tile - camY);
     for (let c = startCol; c <= endCol; c++) {
       const roadC = isRoadCol(c, mapId);
-      if (c === 0 && r === 0) continue;
+      const meta = getTileMeta(mapId, c, r, roadR, roadC);
+      const propId = meta.propId;
+      if (!propId) continue;
 
       const sx = Math.round(c * tile - camX);
-      const sy = Math.round(r * tile - camY);
-      const hash = tileHash(c, r, 1);
-      const subHash = tileHash(c, r, 2);
-      const cx = Math.round(sx + tile * 0.5 + (subHash - 0.5) * 22);
-      const cy = Math.round(sy + tile * 0.5 + (hash - 0.5) * 18);
-
-      const isSanctuaryCorner = Math.abs(c) === 2 && Math.abs(r) === 2;
-      const isRoadLamp = (roadR && !roadC && Math.abs(c) % 4 === 0 && hash > 0.42) || isSanctuaryCorner;
-
-      let propId: string | null = null;
-      let propSize = 44;
-
-      if (isRoadLamp) {
-        propId =
-          mapId === 'glacier'
-            ? 'ice_crystal'
-            : mapId === 'swamp'
-              ? 'cauldron_mire'
-              : mapId === 'cathedral'
-                ? 'candelabra'
-                : mapId === 'abyss'
-                  ? 'void_crystal'
-                  : mapId === 'volcano'
-                    ? 'brazier'
-                    : 'iron_lantern';
-        propSize = 42;
-      } else if (!roadR && !roadC && !isSanctuaryTile(c, r)) {
-        if (mapId === 'volcano') {
-          if (hash > 0.945) {
-            propId = 'lava_vent';
-            propSize = 50;
-          } else if (hash > 0.915) {
-            propId = 'obelisk';
-            propSize = 52;
-          } else if (hash > 0.885) {
-            propId = 'pillar';
-            propSize = 46;
-          } else if (hash < 0.055) {
-            propId = 'bones';
-            propSize = 38;
-          }
-        } else if (mapId === 'glacier') {
-          if (hash > 0.945) {
-            propId = 'ice_crystal';
-            propSize = 50;
-          } else if (hash > 0.895) {
-            propId = 'pine_snow';
-            propSize = 52;
-          } else if (hash > 0.865) {
-            propId = 'pillar';
-            propSize = 46;
-          } else if (hash < 0.045) {
-            propId = 'obelisk';
-            propSize = 48;
-          }
-        } else if (mapId === 'swamp') {
-          if (hash > 0.95) {
-            propId = 'cauldron_mire';
-            propSize = 48;
-          } else if (hash > 0.9) {
-            propId = 'tree';
-            propSize = 54;
-          } else if (hash > 0.855) {
-            propId = 'mushrooms';
-            propSize = 42;
-          } else if (hash < 0.055) {
-            propId = 'bones';
-            propSize = 36;
-          }
-        } else if (mapId === 'cathedral') {
-          if (hash > 0.952) {
-            propId = 'stained_arch';
-            propSize = 54;
-          } else if (hash > 0.915) {
-            propId = 'gargoyle_statue';
-            propSize = 48;
-          } else if (hash > 0.88) {
-            propId = 'pillar';
-            propSize = 50;
-          } else if (hash < 0.045) {
-            propId = 'candelabra';
-            propSize = 42;
-          }
-        } else if (mapId === 'abyss') {
-          if (hash > 0.945) {
-            propId = 'astral_monolith';
-            propSize = 54;
-          } else if (hash > 0.902) {
-            propId = 'void_crystal';
-            propSize = 48;
-          } else if (hash > 0.87) {
-            propId = 'obelisk';
-            propSize = 50;
-          }
-        } else {
-          if (hash > 0.968) {
-            propId = 'gargoyle_statue';
-            propSize = 46;
-          } else if (hash > 0.942) {
-            propId = 'obelisk';
-            propSize = 52;
-          } else if (hash > 0.918) {
-            propId = 'pillar';
-            propSize = 48;
-          } else if (hash > 0.885) {
-            propId = 'tombstone';
-            propSize = 42;
-          } else if (hash > 0.855) {
-            propId = 'tree';
-            propSize = 52;
-          } else if (hash < 0.032) {
-            propId = 'mushrooms';
-            propSize = 36;
-          } else if (hash < 0.068) {
-            propId = 'bones';
-            propSize = 36;
-          }
-        }
-      }
+      const cx = Math.round(sx + meta.offsetX);
+      const cy = Math.round(sy + meta.offsetY);
+      const propSize = meta.propSize;
 
       if (propId) {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';

@@ -169,7 +169,7 @@ export class Enemy {
     }
 
     // Ground contact shadow
-    ctx.fillStyle = `rgba(0,0,0,${(0.42 * spawnEase).toFixed(2)})`;
+    ctx.fillStyle = spawnEase >= 0.99 ? 'rgba(0,0,0,0.42)' : `rgba(0,0,0,${(0.42 * spawnEase).toFixed(2)})`;
     ctx.beginPath();
     ctx.ellipse(
       sx,

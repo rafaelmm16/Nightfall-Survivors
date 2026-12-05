@@ -508,7 +508,9 @@ export function updateEngine(
   const curseSpawnMult = curses.includes("frenzy") ? 1.45 : 1;
   const modeSpawnMult = eng.mode === "hyper" ? 1.2 : eng.mode === "boss_rush" ? 1.15 : 1;
   eng.spawnTimer -= dt;
-  const maxEnemies = Math.min(420, 44 + Math.floor(eng.elapsed * 1.65));
+  const maxEnemies = eng.isTouch
+    ? Math.min(200, 36 + Math.floor(eng.elapsed * 1.25))
+    : Math.min(420, 44 + Math.floor(eng.elapsed * 1.65));
   const spawnInterval = Math.max(
     0.08,
     (0.78 - eng.elapsed * 0.0055) / (diff.spawnRateMult * curseSpawnMult * modeSpawnMult),
@@ -1454,7 +1456,8 @@ export function updateEngine(
   }
 
   eng.hudTick += dt;
-  if (eng.hudTick >= 0.08 || leveledUp) {
+  const hudSyncInterval = eng.isTouch ? 0.16 : 0.08;
+  if (eng.hudTick >= hudSyncInterval || leveledUp) {
     eng.hudTick = 0;
     cb.onDailyProgress?.({ elapsed: Math.floor(eng.elapsed), level: p.level });
     cb.onSyncHud(activeBoss);
