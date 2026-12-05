@@ -128,8 +128,9 @@ export function createInitialEngineState(
 export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boolean {
   const p = eng.player;
   if (!p || eng.state !== "playing" || p.dashCooldown > 0) return false;
-  let dx = dirX ?? p.facingX;
-  let dy = dirY ?? p.facingY;
+  const useJoyDir = dirX === undefined && dirY === undefined && eng.joyVec.active;
+  let dx = dirX ?? (useJoyDir ? eng.joyVec.x : p.facingX);
+  let dy = dirY ?? (useJoyDir ? eng.joyVec.y : p.facingY);
   const mag = Math.hypot(dx, dy);
   if (mag > 0.01) {
     dx /= mag;

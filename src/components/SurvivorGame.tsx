@@ -788,7 +788,7 @@ export default function SurvivorGame() {
   return (
     <div
       ref={shellRef}
-      className="game-shell"
+      className={`game-shell${gameState === 'playing' ? ' is-playing' : ''}`}
       onContextMenu={(e) => {
         if (gameState === 'playing') e.preventDefault();
       }}

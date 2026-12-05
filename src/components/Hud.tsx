@@ -43,67 +43,9 @@ export function Hud({
 }: HudProps) {
   const joyBaseRef = useRef<HTMLDivElement | null>(null);
   const joyKnobRef = useRef<HTMLDivElement | null>(null);
-  const nippleZoneRef = useRef<HTMLDivElement | null>(null);
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
-  const isTouchRef = useRef(isTouch);
-  isTouchRef.current = isTouch;
   const resetDragRef = useRef<() => void>(() => {});
-
-  // Analog 360° touch joystick powered by nipplejs on touch devices
-  useEffect(() => {
-    if (!isTouch || !isPlaying) return;
-    const zone = nippleZoneRef.current;
-    if (!zone) return;
-
-    let cancelled = false;
-    let manager: { destroy: () => void } | null = null;
-
-    import('nipplejs')
-      .then((mod) => {
-        if (cancelled || !zone) return;
-        const nipple = mod.default ?? mod;
-        const mgr = nipple.create({
-          zone,
-          mode: 'dynamic',
-          color: '#cfa34e',
-          size: 108,
-          restOpacity: 0.45,
-          fadeTime: 180,
-          multitouch: false,
-        }) as unknown as {
-          on: (
-            event: string,
-            cb: (evt: unknown, data?: { vector?: { x: number; y: number } }) => void
-          ) => void;
-          destroy: () => void;
-        };
-        mgr.on('move', (_evt, data) => {
-          if (!isPlayingRef.current) return;
-          const vx = data?.vector?.x ?? 0;
-          const vy = -(data?.vector?.y ?? 0);
-          const mag = Math.hypot(vx, vy);
-          if (mag < 0.08) {
-            onJoystickMove(0, 0, false);
-          } else {
-            onJoystickMove(vx, vy, true);
-          }
-        });
-        mgr.on('end', () => {
-          onJoystickMove(0, 0, false);
-        });
-        manager = mgr;
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-      onJoystickMove(0, 0, false);
-      try {
-        manager?.destroy();
-      } catch {}
-    };
-  }, [isPlaying, isTouch, onJoystickMove]);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -123,7 +65,7 @@ export function Hud({
       const knob = joyKnobRef.current;
       if (!base || !knob) return;
       base.style.opacity = '1';
-      base.style.transform = `translate3d(${ox - 44}px, ${oy - 44}px, 0)`;
+      base.style.transform = `translate3d(${ox - maxR}px, ${oy - maxR}px, 0)`;
       knob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
     };
 
@@ -134,15 +76,20 @@ export function Hud({
 
     const isInteractiveTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof Element)) return false;
-      return Boolean(target.closest('button, a, input, select, textarea, .overlay, .dev-hud-panel, .hud-mobile-abilities'));
+      return Boolean(
+        target.closest(
+          'button, a, input, select, textarea, .overlay, .dev-hud-panel, .hud-mobile-abilities, #stats-panel, [data-sonner-toaster]'
+        )
+      );
     };
 
     const updateFromPoint = (clientX: number, clientY: number, isTouchInput: boolean) => {
       let dx = clientX - originX;
       let dy = clientY - originY;
       const dist = Math.hypot(dx, dy);
+      const deadzone = isTouchInput ? 5 : 3;
 
-      if (dist < 3) {
+      if (dist < deadzone) {
         onJoystickMove(0, 0, false);
         if (isTouchInput) showJoyVisual(originX, originY, 0, 0);
         return;
@@ -168,25 +115,42 @@ export function Hud({
     resetDragRef.current = resetDrag;
 
     const handleTouchStart = (e: TouchEvent) => {
-      if (isTouchRef.current) return; // Handled by nipplejs analog touch zone
-      if (!isPlayingRef.current || isInteractiveTarget(e.target)) return;
-      if (activeTouchId !== null || e.changedTouches.length === 0) return;
+      if (!isPlayingRef.current || activeTouchId !== null) return;
 
-      const touch = e.changedTouches[0];
-      activeTouchId = touch.identifier;
-      originX = touch.clientX;
-      originY = touch.clientY;
-      showJoyVisual(originX, originY, 0, 0);
-      onJoystickMove(0, 0, false);
-      if (e.cancelable) e.preventDefault();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const touch = e.changedTouches[i];
+        if (isInteractiveTarget(touch.target ?? e.target)) continue;
+        activeTouchId = touch.identifier;
+        originX = touch.clientX;
+        originY = touch.clientY;
+        showJoyVisual(originX, originY, 0, 0);
+        onJoystickMove(0, 0, false);
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (activeTouchId === null) return;
       if (!isPlayingRef.current) {
-        resetDrag();
+        if (activeTouchId !== null) resetDrag();
         return;
       }
+
+      if (activeTouchId === null) {
+        if (activePointerId !== null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const candidate = e.changedTouches[i];
+          if (isInteractiveTarget(candidate.target ?? e.target)) continue;
+          activeTouchId = candidate.identifier;
+          originX = candidate.clientX;
+          originY = candidate.clientY;
+          showJoyVisual(originX, originY, 0, 0);
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        return;
+      }
+
       let touch: Touch | null = null;
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === activeTouchId) {
@@ -209,14 +173,14 @@ export function Hud({
 
     const handleTouchEnd = (e: TouchEvent) => {
       if (activeTouchId === null) return;
-      let ended = e.touches.length === 0;
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === activeTouchId) {
-          ended = true;
+      let stillActive = false;
+      for (let i = 0; i < e.touches.length; i++) {
+        if (e.touches[i].identifier === activeTouchId) {
+          stillActive = true;
           break;
         }
       }
-      if (ended) {
+      if (!stillActive) {
         resetDrag();
       }
     };
@@ -307,6 +271,7 @@ export function Hud({
 
   const triggerMobileDash = (e: React.PointerEvent) => {
     e.stopPropagation();
+    e.preventDefault();
     if (!dashReady) return;
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       navigator.vibrate(16);
@@ -316,6 +281,7 @@ export function Hud({
 
   const triggerMobileUlt = (e: React.PointerEvent) => {
     e.stopPropagation();
+    e.preventDefault();
     if (!ultReady) return;
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       navigator.vibrate([22, 26, 36]);
@@ -639,26 +605,7 @@ export function Hud({
         </button>
       )}
 
-      {/* Analog 360° nipplejs touch zone on the left half of the screen */}
-      {isTouch && isPlaying && (
-        <div
-          ref={nippleZoneRef}
-          className="mobile-nipple-zone"
-          style={{
-            position: 'fixed',
-            left: 0,
-            top: 90,
-            bottom: 0,
-            width: '55vw',
-            zIndex: 6,
-            touchAction: 'none',
-            pointerEvents: 'auto',
-          }}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Floating touch joystick indicator (desktop drag fallback) */}
+      {/* Floating analog 360° touch joystick indicator */}
       <div ref={joyBaseRef} className="mobile-joy-base" aria-hidden="true">
         <div ref={joyKnobRef} className="mobile-joy-knob" />
       </div>

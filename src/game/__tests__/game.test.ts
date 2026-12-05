@@ -1354,4 +1354,47 @@ describe('Survivor Game Core Logic', () => {
     expect(neighbors).toContain(near);
     expect(neighbors).not.toContain(far);
   });
+
+  it('moves player smoothly via touch joystick vector and dashes in the live joystick direction', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const p = new Player(CHARACTERS[0], {});
+    eng.player = p;
+    eng.state = 'playing';
+    eng.isTouch = true;
+
+    const noopCb = {
+      unlockedWeapons: DEFAULT_UNLOCKED_WEAPONS,
+      onUnlock: () => {},
+      onGameOver: () => {},
+      onLevelUp: () => {},
+      onChestOpen: () => {},
+      onSyncHud: () => {},
+      onClearInputs: () => {},
+    };
+
+    // Diagonal touch joystick movement (down-right)
+    eng.joyVec = { x: 0.6, y: 0.8, active: true };
+    updateEngine(eng, 0.1, 390, 844, noopCb);
+    expect(p.x).toBeGreaterThan(0);
+    expect(p.y).toBeGreaterThan(0);
+    expect(p.isMoving).toBe(true);
+    expect(p.facingX).toBeCloseTo(0.6, 2);
+    expect(p.facingY).toBeCloseTo(0.8, 2);
+
+    // Triggering mobile dash mid-change immediately follows active joyVec direction
+    eng.joyVec = { x: -1, y: 0, active: true };
+    expect(triggerDash(eng)).toBe(true);
+    expect(p.dashDirX).toBeCloseTo(-1, 2);
+    expect(p.dashDirY).toBeCloseTo(0, 2);
+
+    // Releasing joystick stops movement after dash finishes
+    p.dashTimer = 0;
+    eng.joyVec = { x: 0, y: 0, active: false };
+    const xBefore = p.x;
+    const yBefore = p.y;
+    updateEngine(eng, 0.05, 390, 844, noopCb);
+    expect(p.x).toBe(xBefore);
+    expect(p.y).toBe(yBefore);
+    expect(p.isMoving).toBe(false);
+  });
 });

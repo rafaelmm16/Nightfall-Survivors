@@ -425,6 +425,7 @@
   background: #1a1614;
   color: var(--text-main);
   cursor: pointer;
+  touch-action: manipulation;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -493,6 +494,7 @@
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.12s ease;
+  will-change: transform, opacity;
   z-index: 18;
 }
 
@@ -503,6 +505,7 @@
   border: 1.5px solid var(--border-brass-bright);
   background: rgba(34, 28, 24, 0.82);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  will-change: transform;
 }
 
 .hud-mobile-abilities {

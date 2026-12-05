@@ -125,6 +125,10 @@ input[type='checkbox'] {
   color: var(--text-main);
 }
 
+.game-shell.is-playing {
+  touch-action: none;
+}
+
 .game-canvas {
   display: block;
   width: 100%;
