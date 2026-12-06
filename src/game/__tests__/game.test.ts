@@ -1,4 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import {
+  getAdaptiveMultipliers,
+  recordAdaptiveDamage,
+  recordAdaptiveKill,
+  recordAdaptiveRevival,
+  updateAdaptiveDifficulty,
+} from '../adaptiveDifficulty';
 import { MUSIC_TRACKS, SoundEngine } from '../audio';
 import { DEFAULT_SETTINGS } from '../types';
 import {
@@ -1396,5 +1403,61 @@ describe('Survivor Game Core Logic', () => {
     expect(p.x).toBe(xBefore);
     expect(p.y).toBe(yBefore);
     expect(p.isMoving).toBe(false);
+  });
+
+  it('adapts difficulty dynamically based on player build power, survival pressure, and revivals', () => {
+    // 1) Dominating build with evolutions, high combo, no hits taken -> ramps intensity up
+    const strongEng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const strongPlayer = new Player(CHARACTERS[0], { might: 5, haste: 5, vitality: 5 });
+    strongPlayer.level = 16;
+    strongPlayer.weapons.whip = { level: 8, timer: 0, damageDealt: 10000, evolved: true };
+    strongPlayer.weapons.wand = { level: 8, timer: 0, damageDealt: 10000, evolved: true };
+    strongPlayer.weapons.lightning = { level: 6, timer: 0, damageDealt: 5000, evolved: false };
+    strongEng.player = strongPlayer;
+    strongEng.elapsed = 120;
+    strongEng.comboCount = 180;
+
+    for (let step = 0; step < 30; step++) {
+      recordAdaptiveKill(strongEng);
+      recordAdaptiveKill(strongEng);
+      updateAdaptiveDifficulty(strongEng, 1.0, 120);
+    }
+    const strongMult = getAdaptiveMultipliers(strongEng);
+    expect(strongMult.intensity).toBeGreaterThan(1.15);
+    expect(strongMult.hpMult).toBeGreaterThan(1.1);
+    expect(strongMult.spawnMult).toBeGreaterThan(1.05);
+    expect(strongMult.healDropBonus).toBe(0);
+
+    // 2) Struggling player at low HP taking repeated damage -> eases pressure & grants heal relief
+    const weakEng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const weakPlayer = new Player(CHARACTERS[0], {});
+    weakPlayer.hp = Math.round(weakPlayer.maxHp * 0.25);
+    weakEng.player = weakPlayer;
+    weakEng.elapsed = 120;
+    // Simulate crowded screen
+    for (let i = 0; i < 95; i++) {
+      weakEng.enemies.push(new Enemy(ENEMY_TYPES.bat, i * 10, 0, 1, 1, 1));
+    }
+    recordAdaptiveDamage(weakEng, 45, 0);
+    recordAdaptiveDamage(weakEng, 30, 0);
+    for (let step = 0; step < 15; step++) {
+      updateAdaptiveDifficulty(weakEng, 1.0, 120);
+    }
+    const weakMult = getAdaptiveMultipliers(weakEng);
+    expect(weakMult.intensity).toBeLessThan(strongMult.intensity);
+    expect(weakMult.hpMult).toBeLessThan(1.0);
+    expect(weakMult.dmgMult).toBeLessThan(1.0);
+    expect(weakMult.healDropBonus).toBeGreaterThan(0);
+
+    // 3) Spawned enemies actually reflect the adaptive scaling difference
+    const strongFoe = spawnEnemy(strongEng, 1280, 720, 'skeleton');
+    const weakFoe = spawnEnemy(weakEng, 1280, 720, 'skeleton');
+    expect(strongFoe.maxHp).toBeGreaterThan(weakFoe.maxHp);
+    expect(strongFoe.damage).toBeGreaterThan(weakFoe.damage);
+
+    // 4) Revival grants immediate intensity relief
+    const preReviveIntensity = strongEng.adaptive!.intensity;
+    recordAdaptiveRevival(strongEng);
+    expect(strongEng.adaptive!.intensity).toBeLessThan(preReviveIntensity);
   });
 });

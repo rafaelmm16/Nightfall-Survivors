@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Toaster } from 'sonner';
+import { getAdaptiveMultipliers } from '@/game/adaptiveDifficulty';
 import { gameAudio } from '@/game/audio';
 import { applyConstellationTalents } from '@/game/constellation';
 import { ArcanaId, CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
@@ -215,6 +216,9 @@ export default function SurvivorGame() {
       areaMult: p.areaMult,
       xpMult: p.xpMult,
       goldMult: p.goldBonusMult,
+      adaptiveIntensity: Number(getAdaptiveMultipliers(eng).intensity.toFixed(2)),
+      adaptiveTier: getAdaptiveMultipliers(eng).tier,
+      adaptiveLabel: getAdaptiveMultipliers(eng).label,
     });
   }, []);
 
@@ -791,6 +795,7 @@ export default function SurvivorGame() {
       <Toaster
         theme="dark"
         position="top-center"
+        offset={isTouch ? 34 : 16}
         toastOptions={{
           style: {
             background: '#181513',

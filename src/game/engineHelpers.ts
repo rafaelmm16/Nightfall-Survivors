@@ -1,3 +1,4 @@
+import { recordAdaptiveDamage, recordAdaptiveRevival } from "./adaptiveDifficulty";
 import { gameAudio } from "./audio";
 import { EnemyId, WEAPONS, WeaponId } from "./data";
 import { Enemy, FloatingText, Pickup, Player, Projectile } from "./entities";
@@ -144,6 +145,7 @@ export function applyPlayerHazardDamage(
     );
   }
   if (hpLost > 0 || shieldLost > 0) {
+    recordAdaptiveDamage(eng, hpLost, shieldLost);
     if ((eng.unlockedTalents ?? []).includes("blood_3")) {
       p.furyBuffTimer = Math.max(p.furyBuffTimer, 3.5);
     }
@@ -185,6 +187,7 @@ export function applyPlayerHazardDamage(
   if (p.hp <= 0) {
     if (p.revivalsUsed < (p.passives.revival || 0) + p.bonusRevivals) {
       p.revivalsUsed += 1;
+      recordAdaptiveRevival(eng);
       p.hp = Math.max(1, Math.round(p.maxHp * 0.5));
       p.invulnTimer = 2.5;
       eng.screenShake = 14;

@@ -197,6 +197,34 @@ export interface UpgradeChoice {
   desc: string;
 }
 
+export type AdaptiveTier = 'calm' | 'balanced' | 'intense' | 'frenzied' | 'apex';
+
+export interface AdaptiveDifficultyState {
+  intensity: number;
+  targetIntensity: number;
+  playerPowerScore: number;
+  pressureScore: number;
+  recentDamageTaken: number;
+  recentHits: number;
+  timeSinceLastHit: number;
+  recentKillRate: number;
+  killsWindow: number;
+  windowTimer: number;
+  tier: AdaptiveTier;
+  label: string;
+}
+
+export interface AdaptiveMultipliers {
+  intensity: number;
+  hpMult: number;
+  dmgMult: number;
+  speedMult: number;
+  spawnMult: number;
+  healDropBonus: number;
+  tier: AdaptiveTier;
+  label: string;
+}
+
 export interface HudSnapshot {
   charName: string;
   charIcon: string;
@@ -239,6 +267,9 @@ export interface HudSnapshot {
   areaMult?: number;
   xpMult?: number;
   goldMult?: number;
+  adaptiveIntensity?: number;
+  adaptiveTier?: AdaptiveTier;
+  adaptiveLabel?: string;
 }
 
 export type NightEventKind =
@@ -574,6 +605,7 @@ export interface EngineState {
   nextGoblinTime?: number;
   nextFormationTime?: number;
   formationCount?: number;
+  adaptive?: AdaptiveDifficultyState;
 }
 
 export function getUpgradeCost(baseCost: number, costStep: number, currentLvl: number): number {

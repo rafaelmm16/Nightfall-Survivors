@@ -381,6 +381,15 @@ export function Hud({
               <span>
                 Horda {Math.floor(hud.elapsed / 30) + 1} · {activeDiff.name}
               </span>
+              {hud.adaptiveTier && (
+                <span
+                  className={`hud-adaptive-pill tier-${hud.adaptiveTier}`}
+                  title={`Dificuldade adaptativa: ${hud.adaptiveLabel ?? 'Equilibrada'} (×${(hud.adaptiveIntensity ?? 1).toFixed(2)})`}
+                >
+                  <span className="hud-adaptive-dot" />
+                  <span className="hud-hide-xs">{hud.adaptiveLabel}</span>
+                </span>
+              )}
             </div>
           </div>
 
@@ -447,20 +456,24 @@ export function Hud({
               <Wind size={13} />
               <span>{dashReady ? 'Dash' : `${(hud.dashCooldown ?? 0).toFixed(1)}s`}</span>
             </button>
-            <div className="stat-pill" title="Abates">
-              <Skull size={13} />
-              <span>{hud.kills}</span>
+            <div className="hud-counters">
+              <div className="stat-pill" title="Abates">
+                <Skull size={13} />
+                <span>{hud.kills}</span>
+              </div>
+              <div className="stat-pill" title="Ouro">
+                <GameIcon kind="pickup" id="gold" size={14} />
+                <span>{hud.gold}</span>
+              </div>
             </div>
-            <div className="stat-pill" title="Ouro">
-              <GameIcon kind="pickup" id="gold" size={14} />
-              <span>{hud.gold}</span>
+            <div className="hud-action-btns">
+              <button type="button" className="icon-btn" onClick={onToggleMute} title="Som (M)" aria-label="Alternar som">
+                {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+              <button type="button" className="icon-btn" onClick={onTogglePause} title="Pausar (ESC)" aria-label="Pausar jogo">
+                <Pause size={16} />
+              </button>
             </div>
-            <button className="icon-btn" onClick={onToggleMute} title="Som (M)" aria-label="Alternar som">
-              {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-            </button>
-            <button className="icon-btn" onClick={onTogglePause} title="Pausar (ESC)" aria-label="Pausar jogo">
-              <Pause size={15} />
-            </button>
           </div>
         </div>
       </div>

@@ -439,16 +439,16 @@ export function MainMenu({
   const threatScore =
     activeDiff.enemyHpMult * activeDiff.enemyDmgMult * activeMap.enemyDmgMult +
     selectedCurses.length * 0.45 +
-    (selectedMode === 'boss_rush' ? 0.55 : 0);
+    (selectedMode === 'boss_rush' ? 0.45 : 0);
 
   const threatMeta =
-    threatScore < 0.8
-      ? { label: 'Baixa', tone: 'low' }
+    threatScore < 0.85
+      ? { label: 'Suave', tone: 'low' }
       : threatScore < 1.35
-        ? { label: 'Equilibrada', tone: 'balanced' }
-        : threatScore < 2.2
+        ? { label: 'Adaptativa', tone: 'balanced' }
+        : threatScore < 2.15
           ? { label: 'Elevada', tone: 'high' }
-          : threatScore < 3.1
+          : threatScore < 2.95
             ? { label: 'Extrema', tone: 'extreme' }
             : { label: 'Lendária', tone: 'nightmare' };
 
@@ -549,6 +549,7 @@ export function MainMenu({
             title="Histórico e Recordes"
           >
             <BarChart3 size={16} />
+            <span className="mm-rail-util-label">Recordes</span>
           </button>
           <button
             type="button"
@@ -557,6 +558,7 @@ export function MainMenu({
             title="Guia de Controles e Mecânicas"
           >
             <HelpCircle size={16} />
+            <span className="mm-rail-util-label">Guia</span>
           </button>
           <button
             type="button"
@@ -565,6 +567,7 @@ export function MainMenu({
             title="Configurações"
           >
             <Settings size={16} />
+            <span className="mm-rail-util-label">Config</span>
           </button>
         </div>
       </aside>
@@ -1115,7 +1118,7 @@ export function MainMenu({
 
                       <div className="mm-exp-group">
                         <div className="mm-exp-head">
-                          <span className="mm-section-label">Dificuldade</span>
+                          <span className="mm-section-label">Dificuldade · Adaptativa</span>
                           <small>{activeDiff.name}</small>
                         </div>
                         <div className="mm-diff-strip">

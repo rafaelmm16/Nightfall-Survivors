@@ -1,3 +1,4 @@
+import { getAdaptiveMultipliers } from "./adaptiveDifficulty";
 import { DIFFICULTIES, DifficultyId, ENEMY_TYPES, MapId, MAPS } from "./data";
 import { Enemy, Particle, Pickup } from "./entities";
 import { EngineState } from "./types";
@@ -132,35 +133,38 @@ export function spawnEnemy(
   const typeKey = forceType ?? pickEnemyType(eng.elapsed);
   const diff = getDifficultyDef(eng.difficulty);
   const mapDef = getMapDef(eng.mapId);
+  const adaptive = getAdaptiveMultipliers(eng);
   const infOvertime =
     eng.mode === "infinite" ? Math.max(0, eng.elapsed - 480) : 0;
-  const lateRamp = Math.max(0, eng.elapsed - 80) / 42;
+  const lateRamp = Math.max(0, eng.elapsed - 110) / 72;
   const modeHpMult =
-    eng.mode === "boss_rush" ? 1.2 : eng.mode === "hyper" ? 1.15 : 1;
+    eng.mode === "boss_rush" ? 1.18 : eng.mode === "hyper" ? 1.12 : 1;
   const modeDmgMult =
-    eng.mode === "boss_rush" || eng.mode === "hyper" ? 1.15 : 1;
+    eng.mode === "boss_rush" || eng.mode === "hyper" ? 1.12 : 1;
   const hpMult =
-    (1 + eng.elapsed / 42 + lateRamp * 1.45 + infOvertime / 30) *
+    (1 + eng.elapsed / 56 + lateRamp * 0.95 + infOvertime / 34) *
     diff.enemyHpMult *
+    adaptive.hpMult *
     modeHpMult;
   const dmgMult =
-    (1 + eng.elapsed / 85 + infOvertime / 58) *
+    (1 + eng.elapsed / 110 + infOvertime / 64) *
     diff.enemyDmgMult *
+    adaptive.dmgMult *
     mapDef.enemyDmgMult *
     modeDmgMult;
-  const globalTimeSpd = 1 + Math.min(0.42, eng.elapsed / 650);
+  const globalTimeSpd = 1 + Math.min(0.28, eng.elapsed / 820);
   const infSpeedScale =
     eng.mode === "infinite"
-      ? 1 + Math.min(0.55, Math.max(0, eng.elapsed - 240) / 720)
+      ? 1 + Math.min(0.42, Math.max(0, eng.elapsed - 260) / 800)
       : 1;
-  const dailyEnemySpd = (eng.dailyMutators ?? []).includes("turbo_speed") ? 1.18 : 1;
+  const dailyEnemySpd = (eng.dailyMutators ?? []).includes("turbo_speed") ? 1.15 : 1;
   const enemy = new Enemy(
     ENEMY_TYPES[typeKey],
     x,
     y,
     hpMult,
     dmgMult,
-    diff.enemySpeedMult * mapDef.enemySpeedMult * globalTimeSpd * infSpeedScale * dailyEnemySpd,
+    diff.enemySpeedMult * adaptive.speedMult * mapDef.enemySpeedMult * globalTimeSpd * infSpeedScale * dailyEnemySpd,
   );
   eng.enemies.push(enemy);
   return enemy;
@@ -180,8 +184,10 @@ export function spawnWaveFormation(
   if (!p) return;
   const ringR = Math.min(390, Math.max(255, Math.min(viewW, viewH) * 0.48));
 
+  const adaptive = getAdaptiveMultipliers(eng);
   if (kind === "ring") {
-    const count = eng.isTouch ? 10 : 14;
+    const baseCount = eng.isTouch ? 8 : 12;
+    const count = Math.max(6, Math.min(eng.isTouch ? 12 : 16, Math.round(baseCount * (0.75 + adaptive.spawnMult * 0.28))));
     const fastType: keyof typeof ENEMY_TYPES =
       eng.elapsed < 45 ? "spider" : eng.elapsed < 95 ? "hellhound" : "werewolf";
     const rangedType: keyof typeof ENEMY_TYPES = eng.elapsed < 55 ? "cultist" : "banshee";
