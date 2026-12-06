@@ -4005,6 +4005,24 @@
 }
 
 @media (max-width: 600px) {
+  .mm-rail {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .mm-rail-crest {
+    display: none;
+  }
+
+  .mm-rail-item {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .mm-header-strip {
+    padding: 4px 2px;
+  }
+
   .mm-title-block h1 {
     font-size: 14px;
     letter-spacing: 0.08em;
@@ -4014,12 +4032,69 @@
     display: none;
   }
 
-  .mm-alert-chip span {
+  .mm-altar-stage {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .mm-altar-hero-col {
+    flex-direction: row;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+  }
+
+  .mm-altar-dais {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+  }
+
+  .mm-hero-figure svg,
+  .mm-hero-figure canvas {
+    width: 58px !important;
+    height: 58px !important;
+  }
+
+  .mm-altar-identity {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .mm-altar-name {
+    font-size: 20px;
+  }
+
+  .mm-weapon-card p,
+  .mm-weapon-evo-hint {
     display: none;
   }
 
+  .mm-weapon-card {
+    padding: 7px 9px;
+  }
+
+  .mm-stats-grid-2x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .mm-stat-card {
+    padding: 5px 7px;
+  }
+
   .mm-portrait-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .mm-biome-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .mm-exp-card {
+    padding: 6px 8px;
   }
 
   .mm-back-to-play-btn {
@@ -4042,14 +4117,9 @@
   }
 
   .mm-quick-start-btn {
-    padding: 8px 12px;
-    font-size: 11.5px;
-  }
-}
-
-@media (max-width: 480px) {
-  .mm-biome-grid,
-  .mm-stats-grid-2x2 {
-    grid-template-columns: 1fr;
+    width: 100%;
+    justify-content: center;
+    padding: 10px 14px;
+    font-size: 13px;
   }
 }

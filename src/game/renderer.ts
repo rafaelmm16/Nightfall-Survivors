@@ -232,27 +232,6 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       proj.draw(ctx, camX, camY);
     }
   }
-  if (eng.activeChallenge) {
-    const ch = eng.activeChallenge;
-    const px = p.x - camX;
-    const py = p.y - camY + 6;
-    const pct = Math.max(0, Math.min(1, ch.progress / ch.target));
-    ctx.save();
-    ctx.strokeStyle = 'rgba(207, 163, 78, 0.16)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(px, py, 33, 0, Math.PI * 2);
-    ctx.stroke();
-
-    if (pct > 0) {
-      ctx.strokeStyle = 'rgba(230, 201, 135, 0.72)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(px, py, 33, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
   if (eng.telegraphs && eng.telegraphs.length > 0) {
     for (const t of eng.telegraphs) {
       const tx = t.x - camX;
@@ -582,10 +561,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.restore();
   }
 
-  // Impact / Ultimate / Parry Screen Flash
+  // Impact / Ultimate / Parry Screen Flash (capped softly so visibility is never lost)
   if (eng.screenFlash && eng.screenFlash.alpha > 0.01) {
     ctx.save();
-    ctx.globalAlpha = eng.screenFlash.alpha;
+    ctx.globalAlpha = Math.min(0.15, eng.screenFlash.alpha);
     ctx.fillStyle = eng.screenFlash.color;
     ctx.fillRect(0, 0, viewW, viewH);
     ctx.restore();
@@ -647,7 +626,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.restore();
   }
 
-  if (eng.state !== 'menu') {
+  // Keep bottom-left clear on narrow mobile screens (left thumb movement zone); offscreen pointers already guide to bosses/chests/shrines
+  if (eng.state !== 'menu' && viewW >= 640) {
     drawMinimap(ctx, viewW, viewH, eng);
   }
 }

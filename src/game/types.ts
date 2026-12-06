@@ -572,6 +572,8 @@ export interface EngineState {
   comboTimer?: number;
   ultCharge?: number;
   nextGoblinTime?: number;
+  nextFormationTime?: number;
+  formationCount?: number;
 }
 
 export function getUpgradeCost(baseCost: number, costStep: number, currentLvl: number): number {

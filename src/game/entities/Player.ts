@@ -299,8 +299,8 @@ export class Player {
     if (reduced > 0) {
       this.hp = Math.max(0, this.hp - reduced);
     }
-    this.invulnTimer = 0.42;
-    this.hurtAnimTimer = 0.24;
+    this.invulnTimer = 0.30;
+    this.hurtAnimTimer = 0.22;
     return true;
   }
 

@@ -308,56 +308,39 @@ export class Enemy {
       ctx.restore();
     }
 
-    // Animated status effect overlays (burn embers, poison bubbles, frost glint)
+    // Clean, minimal status indicators (readable without visual clutter)
     if (this.burnTimer > 0) {
-      ctx.save();
-      for (let f = 0; f < 3; f++) {
-        const ft = (time * 3.4 + this.seed + f * 0.33) % 1;
-        const fx = sx + Math.sin(time * 9 + f * 2.1) * (this.radius * 0.55);
-        const fy = sy + bounceY + this.radius * 0.4 - ft * (this.radius * 1.45);
-        ctx.globalAlpha = (1 - ft) * 0.9;
-        ctx.fillStyle = f === 0 ? '#fef08a' : '#f97316';
-        ctx.beginPath();
-        ctx.arc(fx, fy, (1 - ft) * 3.2 + 1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
+      const ft = (time * 3.4 + this.seed) % 1;
+      ctx.fillStyle = '#fb923c';
+      ctx.beginPath();
+      ctx.arc(
+        sx + Math.sin(time * 8 + this.seed) * (this.radius * 0.4),
+        sy + bounceY - ft * (this.radius * 1.1),
+        (1 - ft) * 2.6 + 1,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
     }
     if (this.poisonTimer > 0) {
-      ctx.save();
-      for (let b = 0; b < 3; b++) {
-        const bt = (time * 2.4 + this.seed + b * 0.33) % 1;
-        const bx = sx + Math.cos(time * 5 + b * 2.3) * (this.radius * 0.6);
-        const by = sy + bounceY + this.radius * 0.3 - bt * (this.radius * 1.3);
-        ctx.globalAlpha = (1 - bt) * 0.85;
-        ctx.strokeStyle = '#bef264';
-        ctx.fillStyle = 'rgba(132, 204, 22, 0.55)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(bx, by, 2.2 + bt * 1.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-      ctx.restore();
+      const bt = (time * 2.4 + this.seed) % 1;
+      ctx.fillStyle = '#a3e635';
+      ctx.beginPath();
+      ctx.arc(
+        sx + Math.cos(time * 5 + this.seed) * (this.radius * 0.45),
+        sy + bounceY - bt * (this.radius * 1.0),
+        2.1,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
     }
     if (this.slowTimer > 0 || isFrozen) {
-      ctx.save();
-      ctx.strokeStyle = isFrozen ? 'rgba(186, 230, 253, 0.9)' : 'rgba(125, 211, 252, 0.72)';
-      ctx.fillStyle = isFrozen ? 'rgba(56, 189, 248, 0.25)' : 'rgba(56, 189, 248, 0.14)';
-      ctx.lineWidth = isFrozen ? 1.8 : 1.4;
-      const r = this.radius + 3;
+      ctx.strokeStyle = isFrozen ? 'rgba(186, 230, 253, 0.78)' : 'rgba(125, 211, 252, 0.5)';
+      ctx.lineWidth = isFrozen ? 1.6 : 1.2;
       ctx.beginPath();
-      for (let s = 0; s < 6; s++) {
-        const a = (Math.PI / 3) * s + (isFrozen ? 0 : time * 0.9);
-        const ix = sx + Math.cos(a) * r;
-        const iy = sy + bounceY + Math.sin(a) * r;
-        if (s === 0) ctx.moveTo(ix, iy);
-        else ctx.lineTo(ix, iy);
-      }
-      ctx.closePath();
-      ctx.fill();
+      ctx.arc(sx, sy + bounceY, this.radius + 2, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.restore();
     }
   }
 }

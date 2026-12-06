@@ -242,26 +242,6 @@ export function Hud({
   const currentChar = CHARACTERS.find((c) => c.name === hud.charName) || CHARACTERS[0];
   const ultCharge = Math.max(0, Math.min(100, hud.ultCharge ?? 0));
   const ultReady = ultCharge >= 100;
-  const [ultNoticeState, setUltNoticeState] = React.useState<'hidden' | 'visible' | 'fading'>('hidden');
-  const prevUltReadyRef = React.useRef(false);
-
-  useEffect(() => {
-    if (!ultReady || !isPlaying) {
-      prevUltReadyRef.current = ultReady;
-      setUltNoticeState('hidden');
-      return;
-    }
-    if (!prevUltReadyRef.current && ultReady) {
-      prevUltReadyRef.current = true;
-      setUltNoticeState('visible');
-      const fadeTimer = setTimeout(() => setUltNoticeState('fading'), 2200);
-      const hideTimer = setTimeout(() => setUltNoticeState('hidden'), 3600);
-      return () => {
-        clearTimeout(fadeTimer);
-        clearTimeout(hideTimer);
-      };
-    }
-  }, [ultReady, isPlaying]);
   const dashCd = Math.max(0, hud.dashCooldown ?? 0);
   const dashMaxCd = Math.max(0.5, hud.dashMaxCooldown ?? 4);
   const dashReady = dashCd <= 0;
@@ -295,7 +275,6 @@ export function Hud({
     <div id="hud" className={isTouch ? 'is-touch' : ''}>
       <div id="xp-bar-container">
         <div id="xp-bar-fill" style={{ width: `${hud.xpPercent}%` }} />
-        <span id="level-badge">NV {hud.level}</span>
       </div>
 
       <div id="hud-top">
@@ -303,18 +282,18 @@ export function Hud({
           <div className="hud-hp-card">
             <div className="hud-hp-header">
               <span className="hud-char-label">
-                <GameIcon kind="char" id={currentChar.id} size={16} />
+                <GameIcon kind="char" id={currentChar.id} size={15} />
                 <span className="hud-char-name">{hud.charName}</span>
-                <span className="hud-mobile-lvl">NV {hud.level}</span>
+                <span className="hud-lvl-chip">NV {hud.level}</span>
               </span>
               <span className="hud-hp-text">
                 <span className="hud-hp-icon">
-                  <Heart size={11} fill="currentColor" />
+                  <Heart size={10} fill="currentColor" />
                 </span>
                 {hud.hp}/{hud.maxHp}
                 {(hud.shield ?? 0) > 0 && (
                   <span className="hud-shield-readout">
-                    <Shield size={11} />
+                    <Shield size={10} />
                     {hud.shield}
                   </span>
                 )}
@@ -337,72 +316,51 @@ export function Hud({
           </div>
 
           <div id="inventory-panel">
-            <div className="inv-row">
-              {Array.from({ length: Math.max(6, hud.weapons.length) }).map((_, i) => {
-                const w = hud.weapons[i];
-                const wDef = w ? WEAPONS[w.id] : null;
-                const canEvolve = Boolean(
-                  w &&
-                    wDef &&
+            {hud.weapons.length > 0 && (
+              <div className="inv-row">
+                {hud.weapons.map((w) => {
+                  const wDef = WEAPONS[w.id];
+                  if (!wDef) return null;
+                  const canEvolve = Boolean(
                     !w.evolved &&
-                    w.level >= wDef.maxLevel &&
-                    hud.passives.some((ps) => ps.id === wDef.evolution.passive)
-                );
-                return (
+                      w.level >= wDef.maxLevel &&
+                      hud.passives.some((ps) => ps.id === wDef.evolution.passive)
+                  );
+                  return (
+                    <div
+                      key={w.id}
+                      className={`inv-slot filled ${w.evolved ? 'evolved' : ''} ${canEvolve ? 'evo-ready' : ''}`}
+                      title={`${w.evolved ? wDef.evolution.name : `${wDef.name} (Nv.${w.level}/${wDef.maxLevel})`}`}
+                    >
+                      <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={20} />
+                      <span className="inv-slot-lvl">
+                        {w.evolved
+                          ? w.level > wDef.maxLevel
+                            ? `★+${w.level - wDef.maxLevel}`
+                            : '★'
+                          : canEvolve
+                            ? '!'
+                            : w.level}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {hud.passives.length > 0 && (
+              <div className="inv-row">
+                {hud.passives.map((ps) => (
                   <div
-                    key={`w-${i}`}
-                    className={`inv-slot ${w ? 'filled' : ''} ${w?.evolved ? 'evolved' : ''} ${canEvolve ? 'evo-ready' : ''}`}
-                    title={
-                      w && wDef
-                        ? `${w.evolved ? `${wDef.evolution.name} (Evoluída${w.level > wDef.maxLevel ? ` +${w.level - wDef.maxLevel}` : ''})` : `${wDef.name} (Nv.${w.level}/${wDef.maxLevel})`}${
-                            canEvolve ? ' — Pronta para evoluir' : ''
-                          }\nDano: ${w.damageDealt.toLocaleString('pt-BR')} (${Math.round(
-                            w.damageDealt / Math.max(1, hud.elapsed)
-                          )} DPS)\nPassivo: ${PASSIVES[wDef.evolution.passive]?.name || ''}`
-                        : 'Slot de Arma vazio'
-                    }
+                    key={ps.id}
+                    className="inv-slot filled passive"
+                    title={`${PASSIVES[ps.id].name} (Nv.${ps.level}/${PASSIVES[ps.id].maxLevel})`}
                   >
-                    {w && wDef && (
-                      <>
-                        <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={22} />
-                        <span className="inv-slot-lvl">
-                          {w.evolved
-                            ? w.level > wDef.maxLevel
-                              ? `★+${w.level - wDef.maxLevel}`
-                              : '★'
-                            : canEvolve
-                              ? '!'
-                              : w.level}
-                        </span>
-                      </>
-                    )}
+                    <GameIcon kind="passive" id={ps.id} size={18} />
+                    <span className="inv-slot-lvl">{ps.level}</span>
                   </div>
-                );
-              })}
-            </div>
-            <div className="inv-row">
-              {Array.from({ length: Math.max(6, hud.passives.length) }).map((_, i) => {
-                const ps = hud.passives[i];
-                return (
-                  <div
-                    key={`p-${i}`}
-                    className={`inv-slot ${ps ? 'filled' : ''}`}
-                    title={
-                      ps
-                        ? `${PASSIVES[ps.id].name} (Nv.${ps.level}/${PASSIVES[ps.id].maxLevel})\n${PASSIVES[ps.id].description}`
-                        : 'Slot Passivo vazio'
-                    }
-                  >
-                    {ps && (
-                      <>
-                        <GameIcon kind="passive" id={ps.id} size={20} />
-                        <span className="inv-slot-lvl">{ps.level}</span>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -457,37 +415,16 @@ export function Hud({
 
         <div id="stats-panel">
           <div className="hud-status-pills">
-            {(hud.revivalsLeft ?? 0) > 0 && (
-              <div className="stat-pill status-crimson" title="Ressurreições restantes">
-                <Flame size={12} />x{hud.revivalsLeft}
-              </div>
-            )}
-            {(hud.parryChance ?? 0) > 0 && (
-              <div
-                className="stat-pill hud-hide-xs status-ice"
-                title="Chance de Aparar (Parry) golpes e contra-atacar"
-              >
-                <Swords size={12} />
-                Parry {hud.parryChance}%
-              </div>
-            )}
             {(hud.furyTimer ?? 0) > 0 && (
               <div className="stat-pill status-ember">
-                <Flame size={12} />
+                <Flame size={11} />
                 {Math.ceil(hud.furyTimer ?? 0)}s
               </div>
             )}
             {(hud.freezeTimer ?? 0) > 0 && (
               <div className="stat-pill status-ice">
-                <Hourglass size={12} />
+                <Hourglass size={11} />
                 {Math.ceil(hud.freezeTimer ?? 0)}s
-              </div>
-            )}
-            {hud.curses && hud.curses.length > 0 && (
-              <div className="stat-pill hud-hide-xs status-crimson" title="Maldições Ativas">
-                {hud.curses.map((cId) => (
-                  <CurseIcon key={cId} id={cId} size={12} />
-                ))}
               </div>
             )}
           </div>
@@ -542,13 +479,14 @@ export function Hud({
           key={hud.activeChallenge.id}
           className={`hud-challenge-card ${hud.activeChallenge.timeLeft <= 7 ? 'urgent' : ''}`}
         >
-          <div className="hud-challenge-tag">MISSÃO</div>
           <div className="hud-challenge-head">
             <span className="hud-challenge-title">
-              <ChallengeKindIcon kind={hud.activeChallenge.kind} size={13} />
-              {hud.activeChallenge.title}
+              <ChallengeKindIcon kind={hud.activeChallenge.kind} size={12} />
+              <span>{hud.activeChallenge.title}</span>
             </span>
-            <span className="hud-challenge-timer">{Math.max(0, Math.ceil(hud.activeChallenge.timeLeft))}s</span>
+            <span className="hud-challenge-timer">
+              {Math.floor(hud.activeChallenge.progress)}/{hud.activeChallenge.target} · {Math.max(0, Math.ceil(hud.activeChallenge.timeLeft))}s
+            </span>
           </div>
           <div className="hud-challenge-bar">
             <div
@@ -558,51 +496,7 @@ export function Hud({
               }}
             />
           </div>
-          <div className="hud-challenge-foot">
-            <span>
-              {Math.floor(hud.activeChallenge.progress)} / {hud.activeChallenge.target}
-            </span>
-            <span>
-              +{hud.activeChallenge.rewardGold} ouro · +{hud.activeChallenge.rewardXp} XP
-            </span>
-          </div>
         </div>
-      )}
-
-      {ultNoticeState !== 'hidden' && isPlaying && (
-        <button
-          type="button"
-          onClick={onTriggerUlt}
-          style={{
-            position: 'fixed',
-            top: 96,
-            left: '50%',
-            transform:
-              ultNoticeState === 'fading'
-                ? 'translateX(-50%) translateY(-8px)'
-                : 'translateX(-50%) translateY(0)',
-            opacity: ultNoticeState === 'fading' ? 0 : 1,
-            transition: 'opacity 1.4s ease-out, transform 1.4s ease-out',
-            zIndex: 25,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '7px 16px',
-            borderRadius: 999,
-            border: '1px solid rgba(253, 224, 71, 0.75)',
-            background: 'linear-gradient(135deg, rgba(120, 53, 15, 0.9), rgba(88, 28, 135, 0.9))',
-            color: '#fef08a',
-            fontWeight: 700,
-            fontSize: 12,
-            letterSpacing: '0.06em',
-            boxShadow: '0 0 18px rgba(253, 224, 71, 0.45)',
-            cursor: 'pointer',
-            pointerEvents: ultNoticeState === 'fading' ? 'none' : 'auto',
-          }}
-        >
-          <UltimateIcon charId={currentChar.id} size={15} />
-          <span>ESPECIAL PRONTO! ({currentChar.ultimate.name.toUpperCase()}) · Q / E</span>
-        </button>
       )}
 
       {/* Floating analog 360° touch joystick indicator */}
@@ -659,7 +553,7 @@ export function Hud({
         </button>
       </div>
 
-      {(hud.combo ?? 0) >= 5 && (() => {
+      {(hud.combo ?? 0) >= 15 && (() => {
         const combo = hud.combo ?? 0;
         const timerPct = Math.max(0, Math.min(100, ((hud.comboTimer ?? 0) / 3.8) * 100));
         const mult = combo >= 400 ? 2.0 : combo >= 200 ? 1.5 : combo >= 80 ? 1.25 : combo >= 25 ? 1.1 : 1;

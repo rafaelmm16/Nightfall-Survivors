@@ -584,35 +584,6 @@ export function MainMenu({
           </div>
 
           <div className="mm-header-right">
-            {claimableCount > 0 && menuTab !== 'daily' && (
-              <button
-                type="button"
-                className="mm-alert-chip reward"
-                onClick={() => setMenuTab('daily')}
-              >
-                <Gift size={13} />
-                <span>{claimableCount} recompensa(s)</span>
-                <ArrowRight size={12} />
-              </button>
-            )}
-
-            {claimableCount === 0 &&
-              menuTab === 'play' &&
-              (hasAffordableTalent || hasAffordableShop) &&
-              meta.totalGold >= 120 && (
-                <button
-                  type="button"
-                  className="mm-alert-chip upgrade"
-                  onClick={() =>
-                    hasAffordableTalent ? setMenuTab('talents') : openShopAt('blessings')
-                  }
-                >
-                  <Coins size={13} />
-                  <span>{hasAffordableTalent ? 'Talento disponível' : 'Melhoria na Loja'}</span>
-                  <ArrowRight size={12} />
-                </button>
-              )}
-
             {highScore && highScore.time > 0 && (
               <button
                 type="button"
@@ -664,22 +635,13 @@ export function MainMenu({
                 >
                   {/* Visual Pedestal + Hero Identity */}
                   <div className="mm-altar-hero-col">
-                    <div className="mm-altar-status-row">
-                      <span
-                        className={`mm-hero-state-pill ${isInspectedUnlocked ? 'ready' : 'locked'}`}
-                      >
-                        {isInspectedUnlocked ? (
-                          <>
-                            <Check size={11} /> Em Combate
-                          </>
-                        ) : (
-                          <>
-                            <Lock size={11} /> Prévia
-                          </>
-                        )}
-                      </span>
-                      <span className="mm-archetype-pill">{inspectedArchetype.style}</span>
-                    </div>
+                    {!isInspectedUnlocked && (
+                      <div className="mm-altar-status-row">
+                        <span className="mm-hero-state-pill locked">
+                          <Lock size={11} /> Prévia
+                        </span>
+                      </div>
+                    )}
 
                     <div
                       className="mm-altar-dais"
@@ -1076,25 +1038,6 @@ export function MainMenu({
                             );
                           })}
                         </div>
-                        {(activeMap.atmosphere || activeMap.hazardLabel) && (
-                          <div
-                            className="mm-biome-brief"
-                            style={{ '--accent-color': activeMap.accentColor } as React.CSSProperties}
-                          >
-                            {activeMap.atmosphere && (
-                              <div className="mm-biome-brief-row">
-                                <span>Ambiente</span>
-                                <strong>{activeMap.atmosphere}</strong>
-                              </div>
-                            )}
-                            {activeMap.hazardLabel && (
-                              <div className="mm-biome-brief-row">
-                                <span>Fenômeno</span>
-                                <strong>{activeMap.hazardLabel}</strong>
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </div>
 
                       <div className="mm-exp-group">

@@ -298,10 +298,10 @@ export default function SurvivorGame() {
 
       const viewW = window.innerWidth;
       const viewH = window.innerHeight;
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 6; i++) {
         spawnEnemy(fresh, viewW, viewH);
       }
-      spawnScatteredItems(fresh, 14, 180, 760);
+      spawnScatteredItems(fresh, 5, 220, 740);
 
       clearInputs();
       setUpgradeChoices([]);
@@ -362,22 +362,10 @@ export default function SurvivorGame() {
           p.evolveWeapon(wId);
           gameAudio.playFusion();
           incrementTotalEvos();
-          confetti({
-            particleCount: 75,
-            spread: 85,
-            origin: { y: 0.6 },
-            colors: ['#f0abfc', '#fde047', '#38bdf8', '#e879f9'],
-          });
         } else if (choice.isEvolution) {
           p.evolveWeapon(wId);
           gameAudio.playEvolution();
           incrementTotalEvos();
-          confetti({
-            particleCount: 55,
-            spread: 70,
-            origin: { y: 0.65 },
-            colors: ['#fde047', '#f59e0b', '#fef3c7'],
-          });
         } else {
           p.addWeapon(wId, eng.mode === 'infinite' || Boolean(p.weapons[wId]?.evolved));
           gameAudio.playUiClick();
@@ -392,19 +380,11 @@ export default function SurvivorGame() {
         const dx = e.x - p.x;
         const dy = e.y - p.y;
         const d = Math.hypot(dx, dy);
-        if (d > 0 && d < 160) {
-          e.knockX += (dx / d) * 360;
-          e.knockY += (dy / d) * 360;
+        if (d > 0 && d < 105) {
+          e.knockX += (dx / d) * 165;
+          e.knockY += (dy / d) * 165;
         }
       }
-      eng.visualEffects.push({
-        kind: 'explosion',
-        x: p.x,
-        y: p.y,
-        radius: 150,
-        life: 0.3,
-        maxLife: 0.3,
-      });
 
       eng.state = 'playing';
       if (!preserveJoystick) clearTransientInputs();
@@ -724,14 +704,6 @@ export default function SurvivorGame() {
           onChestOpen: (reward) => {
             setChestReward(reward);
             setGameState('chest');
-            if (reward.isEvolution || reward.tier >= 3) {
-              confetti({
-                particleCount: reward.tier === 5 ? 90 : 55,
-                spread: 85,
-                origin: { y: 0.55 },
-                colors: ['#fde047', '#f59e0b', '#c084fc', '#38bdf8'],
-              });
-            }
           },
           onMerchantOpen: () => {
             const offers = engRef.current.merchant?.offers ?? [];
