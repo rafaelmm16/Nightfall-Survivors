@@ -47,8 +47,16 @@ export type WeaponId =
   | 'frost_scythe'
   | 'thunder_bell';
 
-export type CurseId = 'frenzy' | 'glass' | 'no_heal';
-export type ArcanaId = 'multishot' | 'cataclysm' | 'harvest' | 'wind_fury';
+export type CurseId = 'frenzy' | 'glass' | 'no_heal' | 'titan_foes' | 'swift_night' | 'blood_tithe';
+export type ArcanaId =
+  | 'multishot'
+  | 'cataclysm'
+  | 'harvest'
+  | 'wind_fury'
+  | 'vampiric_frenzy'
+  | 'chrono_echo'
+  | 'midas_touch'
+  | 'titan_aegis';
 
 export type PassiveId =
   | 'boots'

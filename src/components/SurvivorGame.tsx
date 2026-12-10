@@ -5,7 +5,16 @@ import confetti from 'canvas-confetti';
 import { Toaster } from 'sonner';
 import { gameAudio } from '@/game/audio';
 import { applyConstellationTalents } from '@/game/constellation';
-import { ArcanaId, CHARACTERS, CurseId, DifficultyId, MapId, MAPS, WeaponId } from '@/game/data';
+import {
+  ArcanaId,
+  CHARACTERS,
+  CurseId,
+  DifficultyId,
+  getHeroMasteryProgress,
+  MapId,
+  MAPS,
+  WeaponId,
+} from '@/game/data';
 import { Enemy, FloatingText, Player } from '@/game/entities';
 import { getDailySeedConfig } from '@/game/dailySeed';
 import {
@@ -250,6 +259,29 @@ export default function SurvivorGame() {
       // Apply Constellation Talents
       const { bonusRerolls, bonusBanishes, bonusStartGold } = applyConstellationTalents(fresh.player, talents);
       if (bonusStartGold > 0) fresh.player.gold += bonusStartGold;
+
+      // Apply Hero Mastery permanent character bonuses
+      const mastery = getHeroMasteryProgress(metaRef.current.charMastery?.[charDef.id]?.xp ?? 0);
+      if (mastery.level > 1) {
+        fresh.player.baseDamageMult *= 1 + mastery.damageBonusPct / 100;
+        fresh.player.baseMaxHp += mastery.maxHpBonus;
+        fresh.player.maxHp += mastery.maxHpBonus;
+        fresh.player.hp += mastery.maxHpBonus;
+        fresh.player.baseGoldMult *= 1 + mastery.goldXpBonusPct / 100;
+        fresh.player.baseXpMult *= 1 + mastery.goldXpBonusPct / 100;
+      }
+
+      // Apply run-start Arcana bonuses
+      if (selectedArcana === 'vampiric_frenzy') {
+        fresh.player.baseLifestealChance += 0.06;
+      } else if (selectedArcana === 'midas_touch') {
+        fresh.player.gold += 100;
+      } else if (selectedArcana === 'titan_aegis') {
+        fresh.player.baseMaxHp += 45;
+        fresh.player.maxHp += 45;
+        fresh.player.hp += 45;
+        fresh.player.shield += 35;
+      }
 
       // Apply Daily Seed Mutators
       if (fresh.dailyMutators.includes('turbo_speed')) fresh.player.baseSpeed *= 1.3;

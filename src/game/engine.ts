@@ -497,6 +497,19 @@ export function updateEngine(
   }
 
   if (p.invulnTimer > 0) p.invulnTimer -= dt;
+  // Sync Combo Fever tier (50 / 120 / 250 consecutive kills grant real combat overdrive)
+  const cCount = eng.comboCount ?? 0;
+  const nextFever: 0 | 1 | 2 | 3 = cCount >= 250 ? 3 : cCount >= 120 ? 2 : cCount >= 50 ? 1 : 0;
+  if (nextFever > p.comboFeverTier) {
+    const label =
+      nextFever === 3
+        ? "🔥 ÊXTASE DO ECLIPSE! (+30% DMG · -15% CD · +20% OURO)"
+        : nextFever === 2
+          ? "⚡ FRENESI CARMESIM! (+18% DMG · -10% CD)"
+          : "💨 RITMO SOMBRIO! (+10% VEL · +10% XP)";
+    eng.floatingTexts.push(new FloatingText(p.x, p.y - 46, label, "#fde047", 15, { isCrit: true }));
+  }
+  p.comboFeverTier = nextFever;
   const curses = eng.curses || [];
   const noHeal = curses.includes("no_heal");
   if (!noHeal && p.regenPerSec > 0 && p.hp < p.maxHp) {
@@ -1310,8 +1323,14 @@ export function updateEngine(
       eng.pickups[i] = eng.pickups[eng.pickups.length - 1];
       eng.pickups.pop();
       const mapDef = getMapDef(eng.mapId);
-      const curseXpMult = curses.includes("no_heal") ? 1.25 : 1;
-      const curseGoldMult = curses.includes("frenzy") ? 1.3 : 1;
+      const curseXpMult =
+        (curses.includes("no_heal") ? 1.25 : 1) *
+        (curses.includes("swift_night") ? 1.3 : 1) *
+        (curses.includes("blood_tithe") ? 1.2 : 1);
+      const curseGoldMult =
+        (curses.includes("frenzy") ? 1.3 : 1) *
+        (curses.includes("titan_foes") ? 1.35 : 1) *
+        (curses.includes("blood_tithe") ? 1.4 : 1);
       if (pk.kind.startsWith("xp_")) {
         gameAudio.playGem();
         const lvls = p.gainXpLevels(

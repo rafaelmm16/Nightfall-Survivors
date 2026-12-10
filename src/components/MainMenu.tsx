@@ -41,6 +41,7 @@ import {
   DIFFICULTIES,
   DifficultyId,
   getDailyChallengesForDate,
+  getHeroMasteryProgress,
   MapId,
   MAPS,
   PASSIVES,
@@ -416,25 +417,40 @@ export function MainMenu({
   const forgeFortuneMult = activeExpBuffs.includes('fortune_charm') ? 1.35 : 1;
   const shadowMastered = isBranchMastered('shadow', unlockedTalents);
 
+  const selectedHeroMastery = getHeroMasteryProgress(
+    meta.charMastery?.[selectedChar.id]?.xp ?? 0
+  );
   const totalGoldMult =
     activeMap.goldMult *
     activeDiff.goldMult *
     permGoldMult *
     forgeFortuneMult *
+    (1 + selectedHeroMastery.goldXpBonusPct / 100) *
+    (selectedArcana === 'midas_touch' ? 1.35 : 1) *
     (selectedCurses.includes('frenzy') ? 1.3 : 1) *
+    (selectedCurses.includes('titan_foes') ? 1.35 : 1) *
+    (selectedCurses.includes('blood_tithe') ? 1.4 : 1) *
     (selectedMode === 'daily_seed' && dailySeed.mutators.some((m) => m.id === 'gold_rush')
       ? 1.6
       : 1) *
     (unlockedTalents.includes('shadow_2') ? 1.2 : 1) *
-    (shadowMastered ? 1.15 : 1);
+    (unlockedTalents.includes('eclipse_2b') ? 1.18 : 1) *
+    (shadowMastered ? 1.15 : 1) *
+    (isBranchMastered('eclipse', unlockedTalents) ? 1.15 : 1);
 
   const totalXpMult =
     activeMap.xpMult *
     permXpMult *
     forgeFortuneMult *
+    (1 + selectedHeroMastery.goldXpBonusPct / 100) *
+    (selectedArcana === 'midas_touch' ? 1.2 : 1) *
     (selectedCurses.includes('no_heal') ? 1.25 : 1) *
+    (selectedCurses.includes('swift_night') ? 1.3 : 1) *
+    (selectedCurses.includes('blood_tithe') ? 1.2 : 1) *
     (unlockedTalents.includes('shadow_2') ? 1.12 : 1) *
-    (shadowMastered ? 1.15 : 1);
+    (unlockedTalents.includes('eclipse_2b') ? 1.12 : 1) *
+    (shadowMastered ? 1.15 : 1) *
+    (isBranchMastered('vanguard', unlockedTalents) ? 1.15 : 1);
 
   const threatScore =
     activeDiff.enemyHpMult * activeDiff.enemyDmgMult * activeMap.enemyDmgMult +
@@ -933,8 +949,12 @@ export function MainMenu({
                         const mapPick = MAPS[Math.floor(Math.random() * MAPS.length)];
                         if (selectedMode === 'daily_seed') onSelectMode('timed');
                         onSelectMap(mapPick.id);
+                        if (onSelectArcana) {
+                          const arcPick = ARCANAS[Math.floor(Math.random() * ARCANAS.length)];
+                          onSelectArcana(arcPick.id);
+                        }
                       }}
-                      title="Sortear Caçador liberado e Cenário"
+                      title="Sortear Caçador liberado, Cenário e Arcano"
                     >
                       <Dices size={13} />
                       <span>Sortear</span>
@@ -950,6 +970,7 @@ export function MainMenu({
                       const buyCost = c.unlockCost ?? 0;
                       const canBuyChar = !isUnlocked && buyCost > 0 && meta.totalGold >= buyCost;
                       const arch = CHAR_ARCHETYPE[c.id];
+                      const charMast = getHeroMasteryProgress(meta.charMastery?.[c.id]?.xp ?? 0);
 
                       return (
                         <button
@@ -992,7 +1013,22 @@ export function MainMenu({
                               !isSelected && <span className="mm-rec-pip">Ideal</span>}
                           </div>
 
-                          <div className="mm-portrait-name">{c.name}</div>
+                          <div className="mm-portrait-name">
+                            {c.name}
+                            {isUnlocked && charMast.level > 1 && (
+                              <span
+                                style={{
+                                  marginLeft: 4,
+                                  fontSize: 9.5,
+                                  color: '#fbbf24',
+                                  fontWeight: 800,
+                                }}
+                                title={`Maestria Nv.${charMast.level} (+${charMast.damageBonusPct}% Dano, +${charMast.maxHpBonus} HP, +${charMast.goldXpBonusPct}% Ouro/XP)`}
+                              >
+                                ★{charMast.level}
+                              </span>
+                            )}
+                          </div>
                           {isUnlocked ? (
                             <div className="mm-portrait-sub">
                               <GameIcon kind="weapon" id={w.id} size={11} />
@@ -1396,8 +1432,10 @@ export function MainMenu({
                       <kbd className="mm-launch-kbd">Enter</kbd>
                     </span>
                     <small className="mm-launch-sub">
-                      {selectedChar.name} · {MAP_SHORT_LABELS[activeMap.id]?.label ?? activeMap.name}{' '}
-                      · {activeDiff.name} · {modeLabel}
+                      {selectedChar.name}
+                      {selectedHeroMastery.level > 1 ? ` ★${selectedHeroMastery.level}` : ''} ·{' '}
+                      {MAP_SHORT_LABELS[activeMap.id]?.label ?? activeMap.name} · {activeDiff.name}{' '}
+                      · {modeLabel}
                       {coOpMode ? ' · Co-op 2P' : ''}
                     </small>
                   </button>

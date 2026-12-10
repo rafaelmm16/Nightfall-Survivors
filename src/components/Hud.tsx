@@ -716,13 +716,20 @@ export function Hud({
         const combo = hud.combo ?? 0;
         const timerPct = Math.max(0, Math.min(100, ((hud.comboTimer ?? 0) / 3.8) * 100));
         const mult = combo >= 400 ? 2.0 : combo >= 200 ? 1.5 : combo >= 80 ? 1.25 : combo >= 25 ? 1.1 : 1;
-        const dmgBonus = combo >= 400 ? 25 : combo >= 200 ? 18 : combo >= 80 ? 10 : combo >= 25 ? 5 : 0;
+        const feverLabel =
+          combo >= 250
+            ? 'ÊXTASE (+30% ATQ · -15% CD · +20% OURO)'
+            : combo >= 120
+              ? 'FRENESI (+18% ATQ · -10% CD)'
+              : combo >= 50
+                ? 'RITMO (+10% VEL · +10% XP)'
+                : null;
         const tierColor =
-          combo >= 400
+          combo >= 250
             ? '#c796db'
-            : combo >= 200
+            : combo >= 120
               ? '#d6525f'
-              : combo >= 80
+              : combo >= 50
                 ? '#d68842'
                 : combo >= 25
                   ? '#cfa34e'
@@ -734,10 +741,16 @@ export function Hud({
                 <Flame size={13} />
                 {combo}x <span className="hud-hide-xs">ABATES</span>
               </span>
-              {mult > 1 && (
-                <span className="hud-combo-mult">
-                  ×{mult.toFixed(2)} <span className="hud-hide-xs">XP/Ouro · +{dmgBonus}% ATQ</span>
+              {feverLabel ? (
+                <span className="hud-combo-mult" style={{ color: tierColor }}>
+                  {feverLabel}
                 </span>
+              ) : (
+                mult > 1 && (
+                  <span className="hud-combo-mult">
+                    ×{mult.toFixed(2)} <span className="hud-hide-xs">XP/Ouro</span>
+                  </span>
+                )
               )}
             </div>
             <div className="hud-combo-bar">

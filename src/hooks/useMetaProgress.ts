@@ -11,6 +11,7 @@ import {
   DAMAGE_STYLES,
   DASH_STYLES,
   getDailyChallengesForDate,
+  getHeroMasteryLevel,
   HERO_ACCESSORIES,
   KILL_EFFECTS,
   PERM_UPGRADES,
@@ -758,7 +759,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
   }, [updateSettings]);
 
   const recordRunEnd = useCallback(
-    (entry: RunHistoryEntry, extra?: { maxCombo?: number; hasCurse?: boolean }) => {
+    (entry: RunHistoryEntry, extra?: { maxCombo?: number; hasCurse?: boolean; victory?: boolean }) => {
       flushPendingDailyProgress();
       historyVersionRef.current += 1;
       setHighScore(saveHighScoreIfBetter(entry.elapsed, entry.kills, entry.level));
@@ -796,9 +797,39 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         totalGoldEarned:
           Math.max(cur.totalGold, prevAch.stats.totalGoldEarned ?? 0) + Math.max(0, entry.gold),
       };
+      const matchedChar = CHARACTERS.find((c) => c.name === entry.charName);
+      const nextCharMastery = { ...(cur.charMastery ?? {}) };
+      if (matchedChar) {
+        const prevM = nextCharMastery[matchedChar.id] ?? {
+          xp: 0,
+          runs: 0,
+          wins: 0,
+          kills: 0,
+          bestTime: 0,
+        };
+        const wonRun = Boolean(extra?.victory);
+        const gainedXp = Math.max(
+          25,
+          Math.round(entry.elapsed * 0.45 + entry.kills * 0.35 + (wonRun ? 160 : 0))
+        );
+        const oldLvl = getHeroMasteryLevel(prevM.xp);
+        const nextXp = prevM.xp + gainedXp;
+        const newLvl = getHeroMasteryLevel(nextXp);
+        nextCharMastery[matchedChar.id] = {
+          xp: nextXp,
+          runs: prevM.runs + 1,
+          wins: prevM.wins + (wonRun ? 1 : 0),
+          kills: prevM.kills + Math.max(0, entry.kills),
+          bestTime: Math.max(prevM.bestTime, Math.floor(entry.elapsed)),
+        };
+        if (newLvl > oldLvl) {
+          toast.success(`Maestria de ${matchedChar.name} subiu para o Nv.${newLvl}!`);
+        }
+      }
       commitMeta({
         ...cur,
         totalGold: cur.totalGold + Math.max(0, entry.gold),
+        charMastery: nextCharMastery,
         daily: { ...daily, dateKey: today, progress: nextDailyProgress },
         achievements: { ...prevAch, stats: nextStats },
       });

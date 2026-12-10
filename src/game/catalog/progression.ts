@@ -955,6 +955,9 @@ export const CURSES: CurseDef[] = [
   { id: 'frenzy', name: 'Horda Frenética', icon: '🔥', description: '+40% inimigos • +30% Ouro' },
   { id: 'glass', name: 'Canhão de Vidro', icon: '💎', description: '+45% Dano • -35% HP Máx' },
   { id: 'no_heal', name: 'Sem Misericórdia', icon: '🩸', description: 'Sem cura • +25% XP' },
+  { id: 'titan_foes', name: 'Inimigos Titânicos', icon: '🗿', description: 'Inimigos +35% HP • +35% Ouro' },
+  { id: 'swift_night', name: 'Noite Veloz', icon: '🌪️', description: 'Inimigos +22% Velocidade • +30% XP' },
+  { id: 'blood_tithe', name: 'Dízimo Sombrio', icon: '☠️', description: 'Inimigos +30% Dano • +40% Ouro e +20% XP' },
 ];
 
 export const ARCANAS: ArcanaDef[] = [
@@ -962,6 +965,55 @@ export const ARCANAS: ArcanaDef[] = [
   { id: 'cataclysm', name: 'Arcano do Cataclismo', icon: '💥', description: '+28% Área & Dano de Explosão' },
   { id: 'harvest', name: 'Arcano da Colheita', icon: '🩸', description: 'A cada 30 abates: +8 HP e +10 Ouro' },
   { id: 'wind_fury', name: 'Arcano do Vento', icon: '⚡', description: 'Converte velocidade extra em +25% Dano' },
+  { id: 'vampiric_frenzy', name: 'Arcano do Sangue', icon: '🦇', description: '+6% Roubo de Vida e +20% Dano Crítico' },
+  { id: 'chrono_echo', name: 'Arcano do Tempo', icon: '⏳', description: '-14% Recarga das armas e +20% Duração' },
+  { id: 'midas_touch', name: 'Arcano de Midas', icon: '👑', description: '+35% Ouro, +20% XP e começa com +100 Ouro' },
+  { id: 'titan_aegis', name: 'Arcano do Titã', icon: '🛡️', description: '+45 HP Máx, +3 Armadura e +35 Escudo Inicial' },
 ];
+
+export const HERO_MASTERY_MAX_LEVEL = 10;
+
+export function getHeroMasteryLevel(xp: number): number {
+  let lvl = 1;
+  let remaining = Math.max(0, Math.floor(xp));
+  while (lvl < HERO_MASTERY_MAX_LEVEL) {
+    const req = 180 + (lvl - 1) * 140;
+    if (remaining < req) break;
+    remaining -= req;
+    lvl++;
+  }
+  return lvl;
+}
+
+export function getHeroMasteryProgress(xp: number): {
+  level: number;
+  currentXp: number;
+  nextXp: number;
+  pct: number;
+  damageBonusPct: number;
+  maxHpBonus: number;
+  goldXpBonusPct: number;
+} {
+  let level = 1;
+  let remaining = Math.max(0, Math.floor(xp));
+  let req = 180;
+  while (level < HERO_MASTERY_MAX_LEVEL) {
+    req = 180 + (level - 1) * 140;
+    if (remaining < req) break;
+    remaining -= req;
+    level++;
+  }
+  const isMax = level >= HERO_MASTERY_MAX_LEVEL;
+  const ranks = level - 1;
+  return {
+    level,
+    currentXp: isMax ? req : remaining,
+    nextXp: req,
+    pct: isMax ? 100 : Math.min(100, Math.round((remaining / req) * 100)),
+    damageBonusPct: ranks * 2,
+    maxHpBonus: ranks * 4,
+    goldXpBonusPct: ranks * 2,
+  };
+}
 
 

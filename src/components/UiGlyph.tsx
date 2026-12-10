@@ -91,6 +91,12 @@ export function CurseIcon({ id, size = 13 }: { id: string; size?: number }) {
       return <Gem size={size} strokeWidth={2} />;
     case 'no_heal':
       return <Droplets size={size} strokeWidth={2} />;
+    case 'titan_foes':
+      return <Mountain size={size} strokeWidth={2} />;
+    case 'swift_night':
+      return <Wind size={size} strokeWidth={2} />;
+    case 'blood_tithe':
+      return <Skull size={size} strokeWidth={2} />;
     default:
       return <Skull size={size} strokeWidth={2} />;
   }
@@ -106,6 +112,14 @@ export function ArcanaIcon({ id, size = 14 }: { id: string; size?: number }) {
       return <Droplets size={size} strokeWidth={2} />;
     case 'wind_fury':
       return <Wind size={size} strokeWidth={2} />;
+    case 'vampiric_frenzy':
+      return <Heart size={size} strokeWidth={2} />;
+    case 'chrono_echo':
+      return <Hourglass size={size} strokeWidth={2} />;
+    case 'midas_touch':
+      return <Coins size={size} strokeWidth={2} />;
+    case 'titan_aegis':
+      return <Shield size={size} strokeWidth={2} />;
     default:
       return <Sparkles size={size} strokeWidth={2} />;
   }

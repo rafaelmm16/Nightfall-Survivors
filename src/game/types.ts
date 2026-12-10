@@ -486,6 +486,14 @@ export interface EclipseArena {
   pillars: EclipsePillar[];
 }
 
+export interface HeroMasteryEntry {
+  xp: number;
+  runs: number;
+  wins: number;
+  kills: number;
+  bestTime: number;
+}
+
 export interface MetaProgress {
   totalGold: number;
   permUpgrades: Partial<Record<PermUpgradeId, number>>;
@@ -499,6 +507,7 @@ export interface MetaProgress {
   unlockedAccessories?: AccessorySkinId[];
   unlockedTalents?: TalentId[];
   expeditionBuffs?: ExpeditionBuffId[];
+  charMastery?: Record<string, HeroMasteryEntry>;
   settings?: Partial<GameSettings>;
   daily?: DailyProgress;
   achievements?: AchievementProgress;

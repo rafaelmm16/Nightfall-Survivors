@@ -137,15 +137,21 @@ export function spawnEnemy(
     eng.mode === "boss_rush" ? 1.2 : eng.mode === "hyper" ? 1.15 : 1;
   const modeDmgMult =
     eng.mode === "boss_rush" || eng.mode === "hyper" ? 1.15 : 1;
+  const curses = eng.curses || [];
+  const curseHpMult = curses.includes("titan_foes") ? 1.35 : 1;
+  const curseDmgMult = curses.includes("blood_tithe") ? 1.3 : 1;
+  const curseSpdMult = curses.includes("swift_night") ? 1.22 : 1;
   const hpMult =
     (1 + eng.elapsed / 42 + lateRamp * 1.45 + infOvertime / 30) *
     diff.enemyHpMult *
-    modeHpMult;
+    modeHpMult *
+    curseHpMult;
   const dmgMult =
     (1 + eng.elapsed / 85 + infOvertime / 58) *
     diff.enemyDmgMult *
     mapDef.enemyDmgMult *
-    modeDmgMult;
+    modeDmgMult *
+    curseDmgMult;
   const globalTimeSpd = 1 + Math.min(0.42, eng.elapsed / 650);
   const infSpeedScale =
     eng.mode === "infinite"
@@ -158,7 +164,7 @@ export function spawnEnemy(
     y,
     hpMult,
     dmgMult,
-    diff.enemySpeedMult * mapDef.enemySpeedMult * globalTimeSpd * infSpeedScale * dailyEnemySpd,
+    diff.enemySpeedMult * mapDef.enemySpeedMult * globalTimeSpd * infSpeedScale * dailyEnemySpd * curseSpdMult,
   );
   eng.enemies.push(enemy);
   return enemy;

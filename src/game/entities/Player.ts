@@ -69,6 +69,7 @@ export class Player {
   public bonusPierce = 0;
   public bonusProjCount = 0;
   public bloodPactEnabled = false;
+  public comboFeverTier: 0 | 1 | 2 | 3 = 0;
 
   public weapons: Partial<Record<WeaponId, WeaponState>> = {};
   public passives: Partial<Record<PassiveId, number>> = {};
@@ -124,7 +125,8 @@ export class Player {
   get speed(): number {
     const boots = this.passives.boots || 0;
     const expSwift = this.expeditionBuffs.includes('swift_boots') ? 1.18 : 1;
-    return this.baseSpeed * (1 + boots * 0.12) * expSwift;
+    const feverSpd = this.comboFeverTier >= 1 ? 1.1 : 1;
+    return this.baseSpeed * (1 + boots * 0.12) * expSwift * feverSpd;
   }
 
   get damageMult(): number {
@@ -137,12 +139,15 @@ export class Player {
     const berserkLvl = this.passives.berserk_totem || 0;
     const missingHpRatio = this.maxHp > 0 ? Math.max(0, 1 - this.hp / this.maxHp) : 0;
     const berserkBonus = 1 + berserkLvl * 0.06 + berserkLvl * 0.16 * missingHpRatio;
-    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana * expFury * midasBonus * bloodPact * berserkBonus;
+    const feverDmg = this.comboFeverTier >= 3 ? 1.3 : this.comboFeverTier >= 2 ? 1.18 : 1;
+    return this.baseDamageMult * (1 + gauntlet * 0.15) * fury * windArcana * expFury * midasBonus * bloodPact * berserkBonus * feverDmg;
   }
 
   get cooldownMult(): number {
     const tome = this.passives.tome || 0;
-    return Math.max(0.45, this.baseCooldownMult * Math.pow(0.92, tome));
+    const chronoArcana = this.arcanas.includes('chrono_echo') ? 0.86 : 1;
+    const feverCd = this.comboFeverTier >= 3 ? 0.85 : this.comboFeverTier >= 2 ? 0.9 : 1;
+    return Math.max(0.4, this.baseCooldownMult * Math.pow(0.92, tome) * chronoArcana * feverCd);
   }
 
   get pickupRadius(): number {
@@ -167,7 +172,8 @@ export class Player {
   get armor(): number {
     const armorLvl = this.passives.armor || 0;
     const expArmor = this.expeditionBuffs.includes('iron_aegis') ? 2 : 0;
-    return this.baseArmor + armorLvl * 3 + expArmor;
+    const titanArmor = this.arcanas.includes('titan_aegis') ? 3 : 0;
+    return this.baseArmor + armorLvl * 3 + expArmor + titanArmor;
   }
 
   get critChance(): number {
@@ -179,18 +185,23 @@ export class Player {
   get xpMult(): number {
     const crownLvl = this.passives.crown || 0;
     const expFortune = this.expeditionBuffs.includes('fortune_charm') ? 1.35 : 1;
-    return this.baseXpMult * (1 + crownLvl * 0.12) * expFortune;
+    const midasXp = this.arcanas.includes('midas_touch') ? 1.2 : 1;
+    const feverXp = this.comboFeverTier >= 1 ? 1.1 : 1;
+    return this.baseXpMult * (1 + crownLvl * 0.12) * expFortune * midasXp * feverXp;
   }
 
   get goldBonusMult(): number {
     const cloverLvl = this.passives.clover || 0;
     const greedLvl = this.passives.greed_coin || 0;
     const expFortune = this.expeditionBuffs.includes('fortune_charm') ? 1.35 : 1;
-    return this.baseGoldMult * (1 + cloverLvl * 0.1 + greedLvl * 0.18) * expFortune;
+    const midasGold = this.arcanas.includes('midas_touch') ? 1.35 : 1;
+    const feverGold = this.comboFeverTier >= 3 ? 1.2 : 1;
+    return this.baseGoldMult * (1 + cloverLvl * 0.1 + greedLvl * 0.18) * expFortune * midasGold * feverGold;
   }
 
   get critDmgMult(): number {
-    return 1.85 + this.baseCritDmgBonus + (this.passives.crit_dmg || 0) * 0.18;
+    const vampCrit = this.arcanas.includes('vampiric_frenzy') ? 0.2 : 0;
+    return 1.85 + this.baseCritDmgBonus + vampCrit + (this.passives.crit_dmg || 0) * 0.18;
   }
 
   get projSpeedMult(): number {
@@ -199,7 +210,8 @@ export class Player {
   }
 
   get durationMult(): number {
-    return 1 + (this.passives.duration || 0) * 0.15;
+    const chronoDur = this.arcanas.includes('chrono_echo') ? 0.2 : 0;
+    return 1 + (this.passives.duration || 0) * 0.15 + chronoDur;
   }
 
   get areaMult(): number {

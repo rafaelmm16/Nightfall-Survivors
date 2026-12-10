@@ -54,6 +54,19 @@ const MetaProgressSchema = z.object({
   unlockedAccessories: z.array(z.string()).optional().catch(undefined),
   unlockedTalents: z.array(z.string()).optional().catch(undefined),
   expeditionBuffs: z.array(z.string()).optional().catch(undefined),
+  charMastery: z
+    .record(
+      z.string(),
+      z.object({
+        xp: z.number().nonnegative().catch(0),
+        runs: z.number().int().nonnegative().catch(0),
+        wins: z.number().int().nonnegative().catch(0),
+        kills: z.number().int().nonnegative().catch(0),
+        bestTime: z.number().nonnegative().catch(0),
+      }),
+    )
+    .optional()
+    .catch(undefined),
   settings: z
     .object({
       musicVol: z.number().min(0).max(1).optional().catch(undefined),
@@ -199,6 +212,7 @@ function parseMetaObject(rawObj: unknown): MetaProgress | null {
     unlockedAccessories: parsed.unlockedAccessories as AccessorySkinId[] | undefined,
     unlockedTalents: parsed.unlockedTalents as TalentId[] | undefined,
     expeditionBuffs: parsed.expeditionBuffs as ExpeditionBuffId[] | undefined,
+    charMastery: parsed.charMastery,
     settings: parsed.settings as MetaProgress["settings"],
     daily,
     achievements,
@@ -405,6 +419,7 @@ export function importSaveData(raw: string): MetaProgress | null {
       expeditionBuffs: parsed.meta.expeditionBuffs as
         | ExpeditionBuffId[]
         | undefined,
+      charMastery: parsed.meta.charMastery,
       settings: parsed.meta.settings as MetaProgress["settings"],
       daily,
     };

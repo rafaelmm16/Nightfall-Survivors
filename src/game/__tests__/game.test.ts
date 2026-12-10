@@ -3,6 +3,7 @@ import { MUSIC_TRACKS, SoundEngine } from '../audio';
 import { DEFAULT_SETTINGS } from '../types';
 import {
   ACHIEVEMENTS,
+  ARCANAS,
   AURA_SKINS,
   CHARACTERS,
   CURSES,
@@ -10,6 +11,7 @@ import {
   DASH_STYLES,
   DEFAULT_UNLOCKED_WEAPONS,
   getDailyChallengesForDate,
+  getHeroMasteryProgress,
   getWeaponStats,
   HERO_ACCESSORIES,
   KILL_EFFECTS,
@@ -1353,5 +1355,33 @@ describe('Survivor Game Core Logic', () => {
     grid.forEachNeighbor(120_020, -85_000, (e) => neighbors.push(e));
     expect(neighbors).toContain(near);
     expect(neighbors).not.toContain(far);
+  });
+
+  it('tracks Hero Mastery progression, 8 Arcanas, 6 Curses, and Combo Fever combat buffs', () => {
+    expect(ARCANAS.length).toBeGreaterThanOrEqual(8);
+    expect(CURSES.length).toBeGreaterThanOrEqual(6);
+
+    const lvl1 = getHeroMasteryProgress(0);
+    expect(lvl1.level).toBe(1);
+    expect(lvl1.damageBonusPct).toBe(0);
+
+    const lvlHigher = getHeroMasteryProgress(1200);
+    expect(lvlHigher.level).toBeGreaterThan(2);
+    expect(lvlHigher.damageBonusPct).toBe((lvlHigher.level - 1) * 2);
+    expect(lvlHigher.maxHpBonus).toBe((lvlHigher.level - 1) * 4);
+
+    // New Arcanas & Combo Fever apply real stat boosts on Player
+    const p = new Player(CHARACTERS[0], {});
+    const baseDmg = p.damageMult;
+    const baseCd = p.cooldownMult;
+    const baseSpd = p.speed;
+    p.arcanas = ['chrono_echo', 'midas_touch', 'titan_aegis', 'vampiric_frenzy'];
+    expect(p.cooldownMult).toBeLessThan(baseCd);
+    expect(p.armor).toBeGreaterThanOrEqual(3);
+    expect(p.goldBonusMult).toBeGreaterThan(1.3);
+
+    p.comboFeverTier = 3;
+    expect(p.damageMult).toBeCloseTo(baseDmg * 1.3);
+    expect(p.speed).toBeCloseTo(baseSpd * 1.1);
   });
 });
