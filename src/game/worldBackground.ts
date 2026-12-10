@@ -459,6 +459,64 @@ function getGroundTileCanvas(
       alt2 = '#070510';
       detail = '#4c1d95';
     }
+  } else if (mapId === 'desert') {
+    curbColor = '#d97706';
+    borderAccent = 'rgba(251, 191, 36, 0.38)';
+    if (kind === 'sanctuary') {
+      base = '#3a2714';
+      alt1 = '#4a3319';
+      alt2 = '#291a0c';
+      detail = '#fbbf24';
+    } else if (kind.startsWith('road')) {
+      base = '#47321b';
+      alt1 = '#593f22';
+      alt2 = '#332211';
+      detail = '#f59e0b';
+    } else if (kind === 'forest') {
+      base = '#2e1f10';
+      alt1 = '#3b2814';
+      alt2 = '#211509';
+      detail = '#b45309';
+    } else if (kind === 'blood') {
+      base = '#361b12';
+      alt1 = '#472417';
+      alt2 = '#26110b';
+      detail = '#f97316';
+    } else {
+      base = '#26190d';
+      alt1 = '#332212';
+      alt2 = '#1c1208';
+      detail = '#92400e';
+    }
+  } else if (mapId === 'citadel') {
+    curbColor = '#0284c7';
+    borderAccent = 'rgba(56, 189, 248, 0.42)';
+    if (kind === 'sanctuary') {
+      base = '#132036';
+      alt1 = '#1c2f4f';
+      alt2 = '#0c1526';
+      detail = '#fde047';
+    } else if (kind.startsWith('road')) {
+      base = '#19263b';
+      alt1 = '#233552';
+      alt2 = '#101929';
+      detail = '#38bdf8';
+    } else if (kind === 'forest') {
+      base = '#101b2e';
+      alt1 = '#172742';
+      alt2 = '#0a1221';
+      detail = '#0ea5e9';
+    } else if (kind === 'blood') {
+      base = '#181833';
+      alt1 = '#24234a';
+      alt2 = '#0f0f24';
+      detail = '#818cf8';
+    } else {
+      base = '#0c1524';
+      alt1 = '#121f36';
+      alt2 = '#070d17';
+      detail = '#1e3a5f';
+    }
   } else {
     if (kind === 'sanctuary') {
       base = '#231d36';
@@ -892,7 +950,11 @@ export function drawBackground(
             ? '#fde68a'
             : mapId === 'abyss'
               ? '#e9d5ff'
-              : '#c4b5fd';
+              : mapId === 'desert'
+                ? '#fde68a'
+                : mapId === 'citadel'
+                  ? '#7dd3fc'
+                  : '#c4b5fd';
 
   for (let m = 0; m < moteCount; m++) {
     const seedX = tileHash(m, 11, 7) * width;
@@ -915,6 +977,14 @@ export function drawBackground(
     } else if (mapId === 'abyss') {
       driftX = posMod(seedX - camX * parallax + Math.sin(time * 0.7 + m) * 10, width);
       driftY = posMod(seedY - camY * parallax + Math.cos(time * 0.6 + m) * 10, height);
+    } else if (mapId === 'desert') {
+      const gust = isNear ? 78 : 44;
+      driftX = posMod(seedX + time * gust - camX * parallax, width);
+      driftY = posMod(seedY + Math.sin(time * 2.5 + m) * 12 - camY * parallax, height);
+    } else if (mapId === 'citadel') {
+      const drop = isNear ? 88 : 52;
+      driftX = posMod(seedX + time * 18 - camX * parallax, width);
+      driftY = posMod(seedY + time * drop - camY * parallax, height);
     } else {
       driftX = posMod(seedX + Math.sin(time * 1.4 + m) * 26 - camX * parallax, width);
       driftY = posMod(seedY - time * (16 + (m % 5) * 5) - camY * parallax, height);

@@ -1,4 +1,11 @@
-import { PASSIVES, PassiveId, WEAPONS, WeaponId } from "./data";
+import {
+  EVOLVED_WEAPON_MAX_EXTRA_LEVELS,
+  getEvolvedWeaponMaxLevel,
+  PASSIVES,
+  PassiveId,
+  WEAPONS,
+  WeaponId,
+} from "./data";
 import { ChestReward, ChestRewardItem, EngineState, UpgradeChoice } from "./types";
 
 export const SECRET_FUSION_RECIPES: Array<{
@@ -99,17 +106,29 @@ export function buildUpgradePool(
           icon: def.evolution.icon,
           desc: def.evolution.description,
         });
-      } else if (owned.evolved || eng.mode === "infinite") {
+      } else if (owned.evolved) {
+        const evoCap = getEvolvedWeaponMaxLevel(id);
+        if (owned.level < evoCap) {
+          const nextExtra = owned.level + 1 - def.maxLevel;
+          pool.push({
+            kind: "weapon",
+            id,
+            nextLevel: owned.level + 1,
+            isNew: false,
+            name: def.evolution.name,
+            icon: def.evolution.icon,
+            desc: `Maestria Evoluída (+${nextExtra}/${EVOLVED_WEAPON_MAX_EXTRA_LEVELS}): +18% de dano e -4% recarga (+1 projétil em +3).`,
+          });
+        }
+      } else if (eng.mode === "infinite") {
         pool.push({
           kind: "weapon",
           id,
           nextLevel: owned.level + 1,
           isNew: false,
-          name: owned.evolved ? def.evolution.name : def.name,
-          icon: owned.evolved ? def.evolution.icon : def.icon,
-          desc: owned.evolved
-            ? "+18% de dano e -4% recarga (+1 projétil a cada 3 níveis além do máximo)."
-            : "+18% de dano e -4% recarga (Escala Infinita).",
+          name: def.name,
+          icon: def.icon,
+          desc: "+18% de dano e -4% recarga (Escala Infinita).",
         });
       }
     } else if (weaponCount < 6 && unlockedWeapons.includes(id)) {

@@ -110,7 +110,15 @@ export type EnemyId =
   | 'boss_eclipse';
 
 export type DifficultyId = 'easy' | 'normal' | 'hard' | 'nightmare';
-export type MapId = 'graveyard' | 'volcano' | 'glacier' | 'swamp' | 'cathedral' | 'abyss';
+export type MapId =
+  | 'graveyard'
+  | 'volcano'
+  | 'glacier'
+  | 'swamp'
+  | 'cathedral'
+  | 'abyss'
+  | 'desert'
+  | 'citadel';
 export type PermUpgradeId =
   | 'might'
   | 'vitality'

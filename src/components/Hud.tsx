@@ -13,7 +13,15 @@ import {
   VolumeX,
   Wind,
 } from 'lucide-react';
-import { CHARACTERS, DIFFICULTIES, MAPS, PASSIVES, WEAPONS } from '@/game/data';
+import {
+  CHARACTERS,
+  DIFFICULTIES,
+  EVOLVED_WEAPON_MAX_EXTRA_LEVELS,
+  getEvolvedWeaponMaxLevel,
+  MAPS,
+  PASSIVES,
+  WEAPONS,
+} from '@/game/data';
 import { formatTime, HudSnapshot, HYPER_MODE_DURATION, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
 import { BiomeIcon, ChallengeKindIcon, CurseIcon, ModeIcon, NightEventIcon, UltimateIcon } from './UiGlyph';
@@ -330,7 +338,15 @@ export function Hud({
                     <div
                       key={w.id}
                       className={`inv-slot filled ${w.evolved ? 'evolved' : ''} ${canEvolve ? 'evo-ready' : ''}`}
-                      title={`${w.evolved ? wDef.evolution.name : `${wDef.name} (Nv.${w.level}/${wDef.maxLevel})`}`}
+                      title={`${
+                        w.evolved
+                          ? `${wDef.evolution.name} (${
+                              w.level >= getEvolvedWeaponMaxLevel(w.id)
+                                ? '★ MÁX'
+                                : `★ +${Math.max(0, w.level - wDef.maxLevel)}/${EVOLVED_WEAPON_MAX_EXTRA_LEVELS}`
+                            })`
+                          : `${wDef.name} (Nv.${w.level}/${wDef.maxLevel})`
+                      }`}
                     >
                       <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={20} />
                       <span className="inv-slot-lvl">

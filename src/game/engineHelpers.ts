@@ -844,9 +844,9 @@ export function updateBiomeZones(
   damageEnemyFn: (e: Enemy, dmg: number, wId: WeaponId) => void,
 ): void {
   eng.biomeZones = eng.biomeZones || [];
-  if (eng.biomeZones.length < 3 && eng.elapsed >= 10 && Math.random() < dt * 0.2) {
+  if (eng.biomeZones.length < 3 && eng.elapsed >= 8 && Math.random() < dt * 0.24) {
     const ang = Math.random() * Math.PI * 2;
-    const dist = 160 + Math.random() * 250;
+    const dist = 155 + Math.random() * 245;
     const kind =
       eng.mapId === "volcano"
         ? "magma"
@@ -858,15 +858,19 @@ export function updateBiomeZones(
               ? "sanctified"
               : eng.mapId === "abyss"
                 ? "void_well"
-                : "spirit";
+                : eng.mapId === "desert"
+                  ? "sandstorm"
+                  : eng.mapId === "citadel"
+                    ? "storm_spire"
+                    : "spirit";
     eng.biomeZones.push({
       id: `bz_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
       kind,
       x: p.x + Math.cos(ang) * dist,
       y: p.y + Math.sin(ang) * dist,
-      radius: kind === "void_well" ? 84 : 76,
-      life: 13,
-      maxLife: 13,
+      radius: kind === "void_well" || kind === "sandstorm" ? 88 : 78,
+      life: 14,
+      maxLife: 14,
     });
   }
 
@@ -878,15 +882,50 @@ export function updateBiomeZones(
       continue;
     }
     const playerDist = Math.hypot(p.x - z.x, p.y - z.y);
-    if (z.kind === "spirit" && playerDist <= z.radius + p.radius) {
-      p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.35);
-    } else if (z.kind === "sanctified" && playerDist <= z.radius + p.radius) {
-      p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.35);
-      const maxShield = Math.round(p.maxHp * 0.35);
-      if (p.shield < maxShield) {
-        p.shield = Math.min(maxShield, p.shield + dt * 7);
+    const playerInside = playerDist <= z.radius + p.radius;
+
+    // Tactical player interactions per biome
+    if (playerInside) {
+      if (z.kind === "spirit") {
+        p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.45);
+        eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + dt * 3.0);
+      } else if (z.kind === "sanctified") {
+        p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.45);
+        if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt * 0.8);
+        const maxShield = Math.round(p.maxHp * 0.38);
+        if (p.shield < maxShield) {
+          p.shield = Math.min(maxShield, p.shield + dt * 8);
+        }
+      } else if (z.kind === "magma") {
+        // Fighting near volcanic fissures ignites ember fury
+        p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.35);
+      } else if (z.kind === "frost") {
+        // Ice skating: rapid dash cooldown recovery inside frost zones
+        if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt * 1.4);
+      } else if (z.kind === "sandstorm") {
+        // Tailwind surge: rapid dash recharge + mild fury
+        p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.3);
+        if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt * 1.6);
+      } else if (z.kind === "storm_spire") {
+        // Voltaic conduit: rapidly charges Ultimate while fighting inside the spire
+        eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + dt * 5.5);
       }
     }
+
+    // Abyss void_well also pulls nearby XP/Gold pickups toward the center for huge combos
+    if (z.kind === "void_well") {
+      for (const pk of eng.pickups) {
+        if (!pk.kind.startsWith("xp_") && pk.kind !== "gold") continue;
+        const pdx = z.x - pk.x;
+        const pdy = z.y - pk.y;
+        const pd = Math.hypot(pdx, pdy);
+        if (pd > 12 && pd <= z.radius * 1.9) {
+          pk.x += (pdx / pd) * 110 * dt;
+          pk.y += (pdy / pd) * 110 * dt;
+        }
+      }
+    }
+
     for (const e of eng.enemies) {
       if (e.hp <= 0) continue;
       const dx = z.x - e.x;
@@ -894,26 +933,38 @@ export function updateBiomeZones(
       const d = Math.hypot(dx, dy);
       if (d <= z.radius + e.radius) {
         if (z.kind === "magma") {
-          e.burnTimer = Math.max(e.burnTimer, 1.5);
-          if (Math.random() < dt * 2.5) damageEnemyFn(e, 18, "fireball");
+          e.burnTimer = Math.max(e.burnTimer, 2.0);
+          if (Math.random() < dt * 2.6) damageEnemyFn(e, 24, "fireball");
         } else if (z.kind === "frost") {
-          e.slowTimer = Math.max(e.slowTimer, 1.2);
-          if (Math.random() < dt * 2) damageEnemyFn(e, 10, "frost");
+          e.slowTimer = Math.max(e.slowTimer, 2.0);
+          if (Math.random() < dt * 2.2) damageEnemyFn(e, 14, "frost");
         } else if (z.kind === "acid") {
-          e.poisonTimer = Math.max(e.poisonTimer, 2.0);
-          if (Math.random() < dt * 2.2) damageEnemyFn(e, 14, "poison");
+          e.poisonTimer = Math.max(e.poisonTimer, 2.8);
+          if (Math.random() < dt * 2.4) damageEnemyFn(e, 20, "poison");
         } else if (z.kind === "sanctified") {
-          if (Math.random() < dt * 2.4) damageEnemyFn(e, 16, "holy_sword");
+          if (Math.random() < dt * 2.5) damageEnemyFn(e, 20, "holy_sword");
         } else if (z.kind === "void_well") {
-          e.slowTimer = Math.max(e.slowTimer, 0.8);
+          e.slowTimer = Math.max(e.slowTimer, 1.0);
           if (!e.isBoss && d > 8) {
-            const pull = 54 * dt;
+            const pull = 72 * dt;
             e.x += (dx / d) * pull;
             e.y += (dy / d) * pull;
           }
-          if (Math.random() < dt * 2.2) damageEnemyFn(e, 15, "void_orb");
+          if (Math.random() < dt * 2.4) damageEnemyFn(e, 18, "void_orb");
+        } else if (z.kind === "sandstorm") {
+          // Swirl enemies tangentially + pull lightly
+          if (!e.isBoss && d > 8) {
+            const nx = dx / d;
+            const ny = dy / d;
+            e.x += (nx * 24 - ny * 68) * dt;
+            e.y += (ny * 24 + nx * 68) * dt;
+          }
+          if (Math.random() < dt * 2.3) damageEnemyFn(e, 16, "boomerang");
+        } else if (z.kind === "storm_spire") {
+          e.slowTimer = Math.max(e.slowTimer, 1.1);
+          if (Math.random() < dt * 2.8) damageEnemyFn(e, 24, "thunder_bell");
         } else if (z.kind === "spirit") {
-          if (Math.random() < dt * 2) damageEnemyFn(e, 12, "aura");
+          if (Math.random() < dt * 2.2) damageEnemyFn(e, 15, "aura");
         }
       }
     }

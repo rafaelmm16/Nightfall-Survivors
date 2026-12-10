@@ -311,7 +311,7 @@ export interface MapShrine {
 
 export interface BiomeZone {
   id: string;
-  kind: 'magma' | 'frost' | 'acid' | 'spirit' | 'sanctified' | 'void_well';
+  kind: 'magma' | 'frost' | 'acid' | 'spirit' | 'sanctified' | 'void_well' | 'sandstorm' | 'storm_spire';
   x: number;
   y: number;
   radius: number;

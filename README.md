@@ -2,14 +2,14 @@
 
 # 🌙 Nightfall Survivors
 
-**Jogo web de sobrevivência gótica e ação roguelite estilo _Vampire Survivors_, construído com Next.js 16, React 19, TypeScript, Canvas 2D + PixiJS v8 (WebGL), Motion, Zustand e Tone.js.**
+**Jogo web de sobrevivência gótica e ação roguelite estilo _Vampire Survivors_, construído com Next.js 16, React 19, TypeScript, Canvas 2D + PixiJS v8 (`pixi-filters` WebGL), RBush (R-Tree), Motion, Zustand, Tone.js e nipplejs.**
 
 [![Jogar Online](https://img.shields.io/badge/🎮_Jogar_Online-GitHub_Pages-7c3aed?style=for-the-badge)](https://rafaelmm16.github.io/Nightfall-Survivors/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react&logoColor=61dafb)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![PixiJS](https://img.shields.io/badge/PixiJS-v8_WebGL-e91e63?style=for-the-badge)](https://pixijs.com/)
-[![Vitest](https://img.shields.io/badge/Vitest-45_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![PixiJS](https://img.shields.io/badge/PixiJS-v8_+_Filters-e91e63?style=for-the-badge)](https://pixijs.com/)
+[![Vitest](https://img.shields.io/badge/Vitest-50_Tests-6e9f18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 
 [Modos de Jogo](#-modos-de-jogo--co-op) •
 [Arsenal & Fusões](#%EF%B8%8F-caçadores-arsenal--fusões-secretas) •
@@ -26,7 +26,7 @@
 
 ## ✨ Visão Geral
 
-**Nightfall Survivors** combina ação intensa contra hordas crescentes com combate ativo (**Parry Perfeito**, **Dash Ofensivo**, **Especiais Únicos** e **Reações Elementais**), **6 mapas procedurais** gerados com **`simplex-noise`** e clima dinâmico, **Co-op Local para 2 jogadores**, suporte nativo a **Gamepad com vibração (`dual-rumble`)**, controles touch dedicados para **mobile**, **trilha sonora multi-camada com 9 temas** na Web Audio API, **Menu Principal em estilo Santuário Gótico**, **Tela de Dádivas (Level-Up) tática com prévia do arsenal e deltas reais**, **Constelação de Talentos (6 constelações / 36 nós / 6 Maestrias)**, **5 categorias de personalização cosmética**, **Loja de Campo rotativa** (Mercador Errante) e **6 Eventos Aleatórios no Mapa**.
+**Nightfall Survivors** combina ação intensa contra hordas de até **420 inimigos simultâneos** (aceleradas por índice espacial **R-Tree `rbush`**) com combate ativo (**Parry Perfeito**, **Dash Ofensivo**, **Combo Fever**, **Especiais Únicos**, **Dificuldade Adaptativa** e **Reações Elementais**), **8 mapas procedurais** gerados com **`simplex-noise`** e zonas interativas, **Co-op Local para 2 jogadores**, suporte nativo a **Gamepad com vibração (`dual-rumble`)**, joystick analógico 360° via **`nipplejs`** para mobile/Android (Capacitor), **trilha sonora multi-camada com 11 temas** na Web Audio API + Tone.js, **Maestria de Herói (Nv. 1–10 por personagem)**, **Constelação de Talentos (8 constelações · 48 nós · 4 marcos de Ascensão Astral)**, **6 categorias de personalização cosmética com Estúdio Ao Vivo em Canvas**, **Loja de Campo rotativa** e **6 Eventos Aleatórios no Mapa**.
 
 ---
 
@@ -41,17 +41,18 @@
 | **📅 Corrida Diária (Daily Seed)** | Seed determinística diária com bioma, dificuldade e **2 mutadores rotativos** (_Velocidade Turbo_, _Aceleração Arcana_, _Febre do Ouro_, _Frenesi Crítico_ ou _Impacto Colossal_). |
 | **🎮 Co-op Local (2 Jogadores)**   | Ativável no menu principal — **P1** joga com `WASD`/Controle e **P2** com as `Setas` na mesma tela, ambos exibidos no minimapa.                                                    |
 
-- **4 Dificuldades:** **Fácil**, **Normal**, **Difícil (`+45% Ouro`)** e **Pesadelo (`+100% Ouro`)**.
-- **3 Maldições de Risco:** modificadores pré-partida (_Horda Frenética_, _Canhão de Vidro_ e _Sem Misericórdia_) que elevam o desafio e as recompensas.
-- **4 Cartas de Arcana:** _Multidão_ (`+1` projétil), _Cataclismo_ (`+28%` área & dano explosivo), _Colheita_ (HP e ouro a cada 30 abates) e _Vento_ (`+25%` dano).
+- **4 Dificuldades + Dificuldade Adaptativa:** **Fácil**, **Normal**, **Difícil (`+45% Ouro`)** e **Pesadelo (`+100% Ouro`)**, com escalonamento dinâmico que acompanha o poder da build e alivia pressão em momentos críticos.
+- **6 Maldições de Risco:** modificadores pré-partida (_Horda Frenética_, _Canhão de Vidro_, _Sem Misericórdia_, _Inimigos Titânicos_, _Noite Veloz_ e _Dízimo Sombrio_) que elevam o desafio e os multiplicadores de Ouro/XP.
+- **8 Cartas de Arcana:** _Multidão_ (`+1` projétil), _Cataclismo_ (`+28%` área & dano explosivo), _Colheita_ (HP e ouro a cada 30 abates), _Vento_ (`+25%` dano), _Sangue_ (`+6%` roubo de vida & `+20%` dano crítico), _Tempo_ (`-14%` recarga & `+20%` duração), _Midas_ (`+35%` ouro, `+20%` XP & `+100` ouro inicial) e _Titã_ (`+45` HP, `+3` armadura & `+35` escudo).
+- **Botão Sortear Completo:** sorteia automaticamente **Caçador desbloqueado + Cenário + Arcano** para máxima rejogabilidade.
 
 ---
 
 ## ⚔️ Caçadores, Arsenal & Fusões Secretas
 
-- **12 Caçadores Únicos com Sprites 4-Quadros & Especiais Exclusivos (`Q` / `E`):** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões recrutáveis (**Aurelia**, **Selene**, **Moros**, **Kaelen**, **Seraphina**, **Valerius** e **Pyra**). Cada herói possui conjunto animado de 4 quadros (`idle`, `idle2`, `walk1`, `walk2`), capa dinâmica, arma inicial, atributos, passiva própria e um **Especial (Ultimate)** dedicado:
-  - _Tempestade Carmesim_, _Chuva de Cometas_, _Bastião da Aurora_, _Mil Adagas_, _Cataclismo Vulcânico_, _Julgamento Solar_, _Zero Temporal_, _Ceifa do Eclipse_, _Prisão do Abismo_, _Espelho Infinito_, _Aurora Purificadora_ e _Erupção Solar_.
-- **44 Armas (34 Base + 10 Fusões Secretas) & 23 Relíquias Passivas:** cada arma possui **identidade mecânica e visual própria** (feixes laser instantâneos em tela inteira, serras que ricocheteiam nas bordas da tela, sinos gravitacionais que puxam hordas, prismas que se estilhaçam em 4–6 feixes, lanças com cadeia elétrica, frascos em arco parabólico, ondas crescentes luminosas e vórtices gravitacionais), sprites 16×16 redesenhados, **26 sprites exclusivos de evoluções** e **6 sprites dedicados de projéteis**, além de **Maestria Evoluída** em todos os modos. Inclui o _Corvo Arcano_ autônomo (forma ascendida no Nv. 5) e os passivos _Cristal de Eco_, _Totem Berserker_ e _Lanterna de Almas_.
+- **15 Caçadores Únicos com Maestria Individual (Nv. 1–10), Sprites 4-Quadros & Especiais Exclusivos (`Q` / `E`):** jogue com **Alaric**, **Lyra**, **Gideon**, **Vesper**, **Ignis** e os campeões recrutáveis (**Aurelia**, **Selene**, **Moros**, **Kaelen**, **Seraphina**, **Valerius**, **Pyra**, **Orion**, **Freya** e **Nyx**). Cada partida acumula **XP de Maestria** para o herói usado (`+2% Dano`, `+4 HP` e `+2% Ouro/XP` por nível até o Nv. 10), e cada herói possui 4 quadros animados (`idle`, `idle2`, `walk1`, `walk2`), capa dinâmica e um **Especial (Ultimate)** dedicado:
+  - _Tempestade Carmesim_, _Chuva de Cometas_, _Bastião da Aurora_, _Mil Adagas_, _Cataclismo Vulcânico_, _Julgamento Solar_, _Zero Temporal_, _Ceifa do Eclipse_, _Prisão do Abismo_, _Espelho Infinito_, _Aurora Purificadora_, _Erupção Solar_, _Alinhamento Estelar_, _Tempestade Nórdica_ e _Fúria do Relâmpago_.
+- **47 Armas (37 Base + 10 Fusões Secretas) & 23 Relíquias Passivas:** inclui as novas **Chuva Estelar** (_Supernova Estelar_), **Foice Glacial** (_Ceifadora do Inverno_) e **Sino do Trovão** (_Campana da Tempestade_), somadas a feixes laser instantâneos, serras ricocheteantes, sinos gravitacionais, prismas fragmentáveis, lanças voltaicas e frascos em arco — todas com sprites 16×16, evoluções dedicadas e **Maestria Evoluída** em todos os modos. Inclui o _Corvo Arcano_ autônomo (forma ascendida no Nv. 5) e os passivos _Cristal de Eco_, _Totem Berserker_ e _Lanterna de Almas_.
 - **Tela de Escolha de Dádiva (Level-Up) Reformulada:**
   - **Faixa de Arsenal e Vitalidade ao vivo** exibindo HP/Escudo e os 6 slots de Armas + 6 slots de Relíquias, com **destaque cruzado** ao passar o mouse/focar uma carta para identificar evoluções e ingredientes de fusão na hora.
   - **Deltas numéricos reais (`antes → depois`)** para dano, recarga, quantidade, perfuração e área, além de receitas visuais de Fusão Secreta, sinergias com ícones, **Reroll gratuito/com Ouro**, **Poção de Cura (`+35 HP`)**, **Banimento** (também acessível no mobile) e **Auto-Escolher (6/6)**.
@@ -77,16 +78,18 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 
 ## 🗺️ Cenários, Hordas & Chefe Final
 
-### 6 Biomas Procedurais (`simplex-noise`), Clima Dinâmico & Trilhas Próprias
+### 8 Biomas Procedurais (`simplex-noise`), Zonas Interativas & Trilhas Próprias
 
-| Cenário                       | Bônus                   | Destaques, Fenômeno & Trilha Sonora                                                                                                                                       |
+| Cenário                       | Bônus                   | Destaques, Fenômeno Interativo & Trilha Sonora                                                                                                                            |
 | :---------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **🪦 Cemitério da Madrugada** | Padrão                  | Calçamento gótico, lampiões de ferro, gárgulas, lápides, névoa prateada em paralaxe, **Santuário Espiritual (`+Fúria`)** e tema barroco em Ré menor harmônico.            |
-| **🌋 Cripta Vulcânica**       | `+25% Ouro`             | Estradas de obsidiana com magma, fissuras/gêiseres de lava, brasas em duas camadas com rastro luminoso, **Fissuras de Magma** e riff frenético em Lá Frígio Dominante.    |
-| **❄️ Picos Glaciais**         | `+20% XP`               | Avenidas de gelo cristalino, pinheiros congelados, cristais arcanos, nevasca diagonal em duas camadas, **Zonas de Geada** e tema cristalino em Lá Dórico.                 |
-| **🧪 Pântano Maldito**        | `+30% XP` • `+15% Ouro` | Passarelas de madeira sobre o brejo, caldeirões borbulhantes, cogumelos gigantes, esporos e névoa verde, **Poças de Miasma** e tema sombrio sincopado em Dó menor.        |
-| **⛪ Catedral Carmesim**      | `+25% XP` • `+20% Ouro` | Mármore quadriculado, tapetes carmesim com borda dourada, feixes de vitral, candelabros, gárgulas, arcos de vitral, **Círculo Sagrado (Escudo & Dano)** e tema em Sol menor. |
-| **🌌 Abismo Astral**          | `+35% XP` • `+30% Ouro` | Ardósia estelar, passarelas rúnicas, cristais e monólitos flutuantes, nebulosa violeta com estrelas cintilantes, **Poço Gravitacional** e tema cósmico em Fá♯ menor.      |
+| **🪦 Cemitério da Madrugada** | Padrão                  | Calçamento gótico, lampiões, gárgulas, névoa prateada, **Santuário Espiritual (`+Fúria` & `+3%/s Especial`)** e tema barroco em Ré menor harmônico.                        |
+| **🌋 Cripta Vulcânica**       | `+25% Ouro`             | Estradas de obsidiana, fissuras de lava, brasas em duas camadas, **Fissuras de Magma (Queimadura & Fúria de Brasa)** e riff em Lá Frígio Dominante.                        |
+| **❄️ Picos Glaciais**         | `+20% XP`               | Avenidas de gelo, pinheiros congelados, nevasca diagonal, **Zonas de Geada (Congela inimigos & acelera Dash)** e tema cristalino em Lá Dórico.                             |
+| **🧪 Pântano Maldito**        | `+30% XP` • `+15% Ouro` | Passarelas sobre o brejo, caldeirões borbulhantes, esporos, **Poças de Miasma (Veneno corrosivo ampliado)** e tema sombrio sincopado em Dó menor.                          |
+| **⛪ Catedral Carmesim**      | `+25% XP` • `+20% Ouro` | Mármore quadriculado, tapetes carmesim, vitrais e candelabros, **Círculo Sagrado (Escudo, Fúria & Dash veloz)** e tema solene em Sol menor.                                |
+| **🌌 Abismo Astral**          | `+35% XP` • `+30% Ouro` | Ardósia estelar, monólitos flutuantes, nebulosa violeta, **Poço Gravitacional (Puxa inimigos e magnetiza XP/Ouro)** e tema cósmico em Fá♯ menor.                           |
+| **🏜️ Dunas do Crepúsculo**    | `+30% Ouro` • `+15% XP` | Areias douradas com rajadas de vento solar, **Redemoinho de Areia (gira inimigos em espiral & acelera Dash)** e tema hipnótico em Ré Frígio Dominante.                     |
+| **⛈️ Cidadela do Relâmpago**  | `+40% XP` • `+35% Ouro` | Aço tempestuoso com chuva elétrica, **Espiral Voltaica (arcos de Tesla que chocam inimigos & carregam `+5.5%/s` Especial)** e tema acelerado em Mi menor.                  |
 
 - **Ambientação Imersiva:** toda expedição inicia sobre um **Medalhão Rúnico Gravado** exclusivo do bioma, com **halos de luz cintilantes** em props luminosos, **color grading radial cinematográfico**, poeira de passos na cor do terreno, até **3 zonas elementais ativas** simultaneamente e prévia de **Ambiente & Fenômeno** no seletor do menu.
 
@@ -106,7 +109,7 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 ### Sistemas de Combate em Partida
 
 - **⚔️ Parry Ativo & Perfeito + Dash Ofensivo:** esquivar (`Espaço`/`Shift` ou botão touch dedicado) abre uma janela de **Parry Perfeito (`0,35s`)** com escudo hexagonal — anula o dano, **reflete projéteis inimigos de volta como disparos teleguiados**, dispara onda de choque com lentidão, cura HP/Escudo, reduz 50% da recarga do Dash e carrega o Especial.
-- **🔥 Multiplicador de Combo (até `400x+`) & Especial Cadenciado:** barra ao vivo no centro inferior que concede até **`×2.00` XP & Ouro**, **`+25%` ATQ** e recarga do Especial em marcos (`50x`, `100x`, `200x`, `400x`).
+- **🔥 Combo Fever (`50x / 120x / 250x`) & Especial Cadenciado:** manter abates consecutivos ativa tiers reais de sobrecarga em combate — **Ritmo Sombrio (`50x`: `+10% Vel · +10% XP`)**, **Frenesi Carmesim (`120x`: `+18% ATQ · -10% Recarga`)** e **Êxtase do Eclipse (`250x`: `+30% ATQ · -15% Recarga · +20% Ouro`)** — exibidos ao vivo no HUD.
 - **🛒 Loja de Campo (Mercador Errante):** acampamento periódico com **estoque rotativo de 6 ofertas** (catálogo de **10 itens** em 4 raridades: `COMUM`, `RARA`, `MÍTICA` e `PACTO`), **1 Oferta do Dia com `-30% Ouro`**, botão **Renovar Estoque (`[R]`)** e barra de vitais (Ouro, HP e Escudo) no cabeçalho. Inclui **4 Relíquias exclusivas da partida** (*Crítico Explosivo*, *Ímã Cósmico*, *Sinete Carmesim* e *Ampulheta Arcana*), *Forja Portátil* (`+1` nível em arma equipada), *Tomo de Sabedoria* (surto de XP + `+12%` EXP), *Cristal de Supernova* (`100%` Especial + Dash zerado + Frenesi), *Pacto de Sangue*, *Baú do Contrabandista* e *Elixir Supremo*.
 - **🌩️ 6 Eventos Aleatórios no Mapa:** ciclo sem repetição consecutiva com **banner dedicado no HUD** (ícone, efeito e barra regressiva), **aura atmosférica nas bordas da tela** e **moldura reativa no minimapa**:
   - _Lua de Sangue_ (`2x XP & Ouro` + inimigos mais velozes), _Cerco do Enxame_ (duas ondas cercadoras), _Tempestade Arcana_ (raios escaláveis), _Chuva de Meteoros_ (detonações flamejantes que soltam ouro/XP), _Corrida dos Goblins_ (Goblins do Tesouro + moedas + `1.5x Ouro`) e _Fenda do Eclipse_ (elites poderosos + orbe raro garantido + `+50% XP`).
@@ -117,24 +120,25 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 ### Santuário Principal, Constelação & Personalização
 
 - **🏰 Menu Principal Santuário Gótico:** layout redesenhado com **Trilho Lateral Gótico**, **Altar do Herói** em destaque, **Dock de Retratos** de 6 colunas (com prévia de heróis bloqueados) e **Tomo de Expedição** com termômetro ao vivo de Ouro, XP e Ameaça.
-- **🌌 Constelação de Talentos (6 Constelações · 36 Nós · 6 Maestrias):** árvore permanente em grafos diamante de 4 níveis nos ramos **Carnificina**, **Bastião**, **Arcano**, **Tempestade**, **Sangue** e **Sombra**, com barra de filtro, painel inspetor, reembolso individual seguro ou total, **6 Pedras Angulares (Keystones)** e **6 bônus passivos de Maestria de Ramo** ao completar cada constelação.
-- **🏪 Mercador (4 Abas) & Personalização Expandida:**
-  - **20 Bênçãos Permanentes** com reembolso total, **Caçadores & Armas**, e **🔥 Forja de Expedição** (8 consumíveis de uso único com reembolso antes da partida).
-  - **✨ Aba Estilo com Palco de Pré-visualização ao Vivo**, filtros por categoria e botão `Estilo Padrão`, cobrindo **5 categorias cosméticas**:
-    - **10 Auras** (incluindo _Coroa Glacial_ hexagonal, _Rosa Fantasma_ e _Eclipse Total_ com corona solar)
-    - **9 Rastros de Passos** bicolores
-    - **6 Efeitos de Dash** (explosão, anel/relâmpago e pós-imagem temática)
-    - **6 Efeitos de Abate** (explosões temáticas ao derrotar inimigos)
-    - **7 Estilos de Números de Dano**
-- **📜 Contratos Diários & 24 Conquistas Permanentes:** **12 contratos diários rotativos** (3 tipos distintos por dia, **1 troca gratuita diária** e **Baú Bônus Diário `+250 Ouro`**), **24 conquistas permanentes em camadas** divididas em 4 categorias, **Patente de Caçador**, botão **Resgatar Tudo** em 1 clique, Grimório com busca/filtros, Bestiário, histórico de **50 caçadas** via **IndexedDB (`idb-keyval`)** e backup/restauração validado por **`zod`**.
-- **⚡ Arquitetura, VFX em GPU & Pós-Partida:** camada **PixiJS v8 (WebGL/WebGPU)** de partículas atmosféricas e halos *additive* em GPU (com fallback automático para Canvas 2D), transições *spring* via **`motion`**, estado global via **`zustand`**, síntese polifônica com reverb via **`tone`**, câmera com antecipação suave (*look-ahead*), **tela de Fim de Jogo com Nota da Caçada (`S+`–`C`)**, retrato do caçador, Relíquias equipadas e grade espacial (`EnemySpatialGrid`) $O(1)$.
+- **🌌 Constelação de Talentos (8 Constelações · 48 Nós · 4 Marcos de Ascensão Astral):** árvore permanente em grafos diamante de 4 níveis nos ramos **Carnificina**, **Bastião**, **Arcano**, **Tempestade**, **Sangue**, **Sombra**, **Eclipse** e **Vanguarda**, com custos unificados (`100 / 180 / 280 / 440`), barra de progresso por ramo, navegação bidirecional no Inspetor (`Requer:` e `Desbloqueia:`), compra e reembolso rápido por constelação e **4 marcos globais de Ascensão Astral (`2 / 4 / 6 / 8 Domínios`)**.
+- **🏪 Mercador (4 Abas) & Estúdio Cosmético Ao Vivo (6 Categorias):**
+  - Economia rebalanceada em **20 Bênçãos Permanentes**, **Caçadores & Armas**, e **🔥 Forja de Expedição** (8 consumíveis acessíveis entre `65–120` ouro com reembolso antes da partida).
+  - **✨ Aba Estilo com Estúdio Ao Vivo em Canvas 60fps**, pré-visualização instantânea ao passar o mouse em qualquer card (mesmo bloqueado), botões **Testar Dash / Abate / Dano**, botão **Aleatorizar** e troca rápida no **Menu de Pausa** durante a partida:
+    - **7 Adornos & Coroas do Herói** desenhados diretamente no caçador (_Coroa da Aurora_, _Auréola Astral_, _Chifres Carmesim_, _Diadema Glacial_, _Asas do Eclipse_ e _Manto do Vazio_)
+    - **10 Auras** com geometria exclusiva + halo aditivo GPU no PixiJS
+    - **9 Rastros de Passos** com partículas em formas próprias (pétalas, cristais, faíscas, fumaça)
+    - **6 Efeitos de Dash** com silhuetas *afterimage* do próprio herói e linhas de velocidade
+    - **6 Efeitos de Abate** com anéis de choque e fragmentos temáticos
+    - **7 Estilos de Números de Dano** com contorno e brilho próprios
+- **📜 Contratos Diários & 24 Conquistas Permanentes:** **12 contratos diários rotativos** (3 tipos distintos por dia, **1 troca gratuita diária** e **Baú Bônus Diário `+320 Ouro`**), **24 conquistas permanentes em camadas** divididas em 4 categorias, **Patente de Caçador**, botão **Resgatar Tudo** em 1 clique, Grimório com busca/filtros, Bestiário, histórico de **50 caçadas** via **IndexedDB (`idb-keyval`)** e backup/restauração validado por **`zod`**.
+- **⚡ Arquitetura, Shaders GPU & Pós-Partida:** camada **PixiJS v8 + `pixi-filters`** com **`AdvancedBloomFilter`**, **`ShockwaveFilter`** (Ultimate, Parry Perfeito, Nuke, Boss) e **`GlitchFilter`** (impacto de dano), índice espacial **R-Tree (`rbush`)** $O(\log N)$ para até **420 inimigos simultâneos**, transições *spring* via **`motion`**, estado global via **`zustand`**, síntese polifônica com reverb via **`tone`**, câmera com antecipação suave (*look-ahead*) e **tela de Fim de Jogo com Nota da Caçada (`S+`–`C`)**.
 
 ---
 
 ## 🎵 Áudio, Trilha Sonora & Animações
 
-- **🎼 Trilha Sonora Multi-Camada (9 Temas na Web Audio API):** motor de áudio com **compressor master**, barramentos independentes de Música e SFX, **ducking automático** em modais (Dádivas, Baú, Mercador e Pausa) e arranjos completos de 32 tempos com pad harmônico, baixo, melodia, contramelodia e percussão sintetizada:
-  - _Santuário da Noite_ (menu), _Cemitério dos Esquecidos_, _Cratera de Obsidiana_, _Abismo Glacial_, _Pântano Sombrio_, _Catedral Carmesim_, _Abismo Astral_, _Ira do Chefe_ e _O Senhor do Eclipse_ — todos testáveis ao vivo pelo **Jukebox nas Configurações**.
+- **🎼 Trilha Sonora Multi-Camada (11 Temas na Web Audio API + Tone.js):** motor de áudio com **compressor master**, barramentos independentes de Música e SFX, **ducking automático** em modais e arranjos completos de 32 tempos com pad harmônico, baixo, melodia, contramelodia e percussão sintetizada:
+  - _Santuário da Noite_ (menu), _Cemitério dos Esquecidos_, _Cratera de Obsidiana_, _Abismo Glacial_, _Pântano Sombrio_, _Catedral Carmesim_, _Abismo Astral_, _Dunas do Crepúsculo_, _Cidadela do Relâmpago_, _Ira do Chefe_ e _O Senhor do Eclipse_ — todos testáveis ao vivo pelo **Jukebox nas Configurações**.
 - **🔊 12 Vozes de Armas & 25+ Efeitos Sonoros:** vozes dedicadas por elemento/categoria (`fire`, `frost`, `blade`, `holy`, `void`, `poison`, `bow`, `whip`, `wand`, `axe`, `lightning`, `totem`), além de SFX próprios para críticos, reações elementais, dash, parry perfeito, esquiva rente, abates comuns/elites/chefes, evoluções, fusões secretas, altares, eventos noturnos, loja, reroll, banimento e vitória.
 - **🎞️ Animações Fluídas de Personagens & Inimigos:**
   - **Caçadores:** 4 quadros 16×16 (`idle`, `idle2`, `walk1`, `walk2`), virada suave, capa animada na cor do herói, impulso ao atacar/conjurar, recuo com flash carmesim pixel-a-pixel ao sofrer dano, linhas de velocidade e aterrissagem elástica no dash e barra de HP com rastro suave de dano.
@@ -146,9 +150,9 @@ Combinar duas armas evoluídas específicas cria uma arma mítica e **libera 1 s
 
 | Ação                           | Teclado (P1 / P2 Co-op)                                        | Gamepad (com vibração)                  | Mobile / Touch           |
 | :----------------------------- | :------------------------------------------------------------- | :-------------------------------------- | :----------------------- |
-| **Movimentar**                 | `W` `A` `S` `D` ou `Setas` _(P2 usa `Setas` no Co-op)_         | Analógico Esquerdo / D-Pad              | Joystick virtual         |
-| **Dash + Parry Perfeito**      | `Espaço` ou `Shift`                                            | `A` ou `RB`                             | Botão `DASH` no HUD      |
-| **Especial do Caçador**        | `Q` ou `E` _(em `100%`)_                                       | `Y` ou `LB`                             | Botão `ULT` no HUD       |
+| **Movimentar**                 | `W` `A` `S` `D` ou `Setas` _(P2 usa `Setas` no Co-op)_         | Analógico Esquerdo / D-Pad              | Joystick analógico 360° (`nipplejs`) |
+| **Dash + Parry Perfeito**      | `Espaço` ou `Shift`                                            | `A`, `RB` ou `LT`                       | Botão `DASH` no HUD                  |
+| **Especial do Caçador**        | `Q` ou `E` _(em `100%`)_                                       | `Y`, `LB` ou `RT`                       | Botão `ULT` no HUD                   |
 | **Escolher Dádiva (Level-Up)** | `1`, `2`, `3` ou `←`/`→` + `Enter` (`R` rerolla · `H` poção)   | `X`/`LB` (1), `A` (2), `B`/`RB` (3)     | Toque na carta / `Banir` |
 | **Loja de Campo (Mercador)**   | `1`–`6` compra · `R` renova estoque · `ESC` sai                | `B` fechar                              | Toque na oferta / botão  |
 | **Baú / Game Over**            | `Enter`/`Espaço` coleta · `Enter`/`R` reinicia · `ESC`/`M` sai | `A` coletar/reiniciar · `B` fechar/menu | Toque no botão           |
@@ -179,8 +183,10 @@ Acesse `http://localhost:3000` no navegador.
 ### Scripts disponíveis
 
 ```bash
-npm test            # Executa a suíte de 45 testes unitários (Vitest)
+npm test            # Executa a suíte de 50 testes unitários (Vitest)
 npm run typecheck   # Verificação de tipos TypeScript (tsc --noEmit)
+npm run lint        # Verificação de lint/estilo com Biome
+npm run format      # Formatação automática de código com Biome
 npm run build       # Gera o build estático de produção (pasta out/)
 ```
 
@@ -212,73 +218,76 @@ src/
 │   ├── menu/
 │   │   ├── BestiaryTab.tsx         # Aba Bestiário com filtros e escalonamento por dificuldade
 │   │   ├── CodexTab.tsx            # Aba Grimório, busca, filtros & 10 Fusões Secretas
-│   │   ├── ConstellationTab.tsx    # Aba Constelação (6 constelações, 36 nós, 6 Maestrias & Inspetor)
+│   │   ├── ConstellationTab.tsx    # Aba Constelação (8 constelações, 48 nós, 4 Ascensões & ações por ramo)
+│   │   ├── CosmeticPreviewCanvas.tsx # Estúdio Ao Vivo em Canvas 60fps (hover preview + testar Dash/Abate/Dano)
 │   │   ├── DailyTab.tsx            # Aba Contratos Diários (troca + baú bônus), 24 Conquistas & Patente
 │   │   ├── MenuPopovers.tsx        # Histórico/Recorde, Guia, Configurações, Jukebox de Áudio & Save
-│   │   └── ShopTab.tsx             # Aba Mercador (Bênçãos, Arsenal, Forja e Palco de Estilo 5 categorias)
+│   │   └── ShopTab.tsx             # Aba Mercador (Bênçãos, Arsenal, Forja e Estúdio de Estilo 6 categorias)
 │   ├── modals/
 │   │   ├── ChestModal.tsx          # Abertura de Baús (Comum, Raro, Mítico e Evolução)
 │   │   ├── GameOverModal.tsx       # Relatório Pós-Partida, Nota (S+–C), Relíquias, Dano/DPS (MVP) e Medalhas
 │   │   ├── LevelUpModal.tsx        # Tela de Dádivas animada (Motion), faixa de arsenal, deltas e Auto-Pick 6/6
 │   │   ├── MerchantModal.tsx       # Loja de Campo rotativa com raridades, desconto -30%, vitais e reroll
 │   │   ├── MotionModalShell.tsx    # Wrapper reutilizável de modais com física spring (Motion)
-│   │   └── PauseModal.tsx          # Resumo de atributos, DPS em tempo real e áudio/vídeo
+│   │   └── PauseModal.tsx          # Resumo de atributos, DPS, áudio/vídeo e seletor rápido de cosméticos
 │   ├── GameIcon.tsx                # Renderizador SVG 16×16 de ícones pixel art (armas e evoluções)
-│   ├── Hud.tsx                     # XP, HP, Escudo, Ultimate, Parry, banner de eventos, combo e joystick mobile
-│   ├── MainMenu.tsx                # Santuário Gótico: trilho lateral, altar do herói, dock e expedição
+│   ├── Hud.tsx                     # XP, HP, Escudo, Ultimate, Parry, Combo Fever, eventos e nipplejs touch
+│   ├── MainMenu.tsx                # Santuário Gótico: Maestria de Herói, 8 Arcanos, 6 Maldições e Sortear
 │   ├── Modals.tsx                  # Barrel de re-exportação dos modais
 │   ├── SurvivorGame.tsx            # Coordenador do loop principal, PixiJS VFX, áudio e estado (Zustand)
-│   └── UiGlyph.tsx                 # Glifos vetoriais de biomas, modos, dificuldades, arcanos e talentos
+│   └── UiGlyph.tsx                 # Glifos vetoriais de 8 biomas, modos, dificuldades, 8 arcanos e 8 constelações
 ├── types/
 │   └── zzfx.d.ts                   # Declaração de tipos para a biblioteca zzfx
 └── game/
     ├── __tests__/
-    │   └── game.test.ts            # Suíte com 45 testes unitários e de regressão (Vitest)
+    │   └── game.test.ts            # Suíte com 50 testes unitários e de regressão (Vitest)
     ├── audio/
     │   └── toneLayer.ts            # Síntese polifônica com reverb para fanfarras e alertas (Tone.js)
     ├── catalog/
     │   ├── enemies.ts              # Definições dos 24 inimigos e chefes
-    │   ├── progression.ts          # 12 Caçadores, 6 mapas, 23 passivos, 20 bênçãos, cosméticos, 12 diárias e 24 conquistas
+    │   ├── progression.ts          # 15 Caçadores, Maestria, 8 mapas, 23 passivos, 20 bênçãos, 6 categorias cosméticas
     │   ├── types.ts                # Tipos do catálogo de dados
-    │   └── weapons.ts              # Definições e escalonamento das 44 armas
+    │   └── weapons.ts              # Definições e escalonamento das 47 armas
     ├── entities/
-    │   ├── Effects.ts              # Pickup, Particle e FloatingText
+    │   ├── Effects.ts              # Pickup, Particle (com formas/rotação/gravidade) e FloatingText estilizado
     │   ├── Enemy.ts                # Enemy com animações 4 quadros, flash pixel-a-pixel e rastros
-    │   ├── Player.ts               # Player com capa animada, dash, atributos e armas/passivos
+    │   ├── Player.ts               # Player com Combo Fever, 8 Arcanos, capa animada, dash e armas/passivos
     │   └── Projectile.ts           # Projectile com física avançada e sprites dedicados
     ├── icons/
-    │   ├── characterSprites.ts     # Sprites 16×16 em 4 quadros (idle/idle2/walk1/walk2) dos 12 caçadores
+    │   ├── characterSprites.ts     # Sprites 16×16 em 4 quadros (idle/idle2/walk1/walk2) dos 15 caçadores
     │   ├── core.ts                 # Helpers de conversão SVG/Canvas e paleta base
     │   ├── enemySprites.ts         # Sprites 16×16 dos 24 inimigos e chefes
     │   ├── itemSprites.ts          # Sprites 16×16 de passivos, bênçãos e pickups/power-ups
-    │   ├── propSprites.ts          # Sprites 16×16 dos 17 objetos e estruturas dos 6 biomas
-    │   └── weaponSprites.ts        # Sprites 16×16 das 44 armas, 26 evoluções e 6 projéteis
+    │   ├── propSprites.ts          # Sprites 16×16 dos objetos e estruturas dos biomas
+    │   └── weaponSprites.ts        # Sprites 16×16 das 47 armas, evoluções e projéteis
     ├── render/
-    │   ├── pixiOverlay.ts          # Camada WebGL/WebGPU de partículas e glow (PixiJS v8)
+    │   ├── cosmetics.ts            # Renderizador compartilhado de Auras, Adornos, Dash Afterimages e Partículas
+    │   ├── pixiOverlay.ts          # Camada WebGL/WebGPU PixiJS v8 + shaders Bloom, Shockwave e Glitch
     │   ├── renderEffects.ts        # Ataques especiais, garras, correntes, partículas e textos flutuantes
-    │   ├── renderMinimap.ts        # Minimapa adaptativo aos 6 biomas e 6 eventos (com P2 e drops)
-    │   └── renderWorldEntities.ts  # 6 zonas de bioma, altares, mercador e overlay do Eclipse (3 lasers)
-    ├── audio.ts                    # Motor Web Audio + Tone.js: compressor, 9 trilhas, ducking e 25+ SFX
+    │   ├── renderMinimap.ts        # Minimapa adaptativo aos 8 biomas e 6 eventos (com P2 e drops)
+    │   └── renderWorldEntities.ts  # 8 zonas interativas de bioma, altares, mercador e overlay do Eclipse
+    ├── adaptiveDifficulty.ts       # Escalonamento adaptativo de intensidade conforme poder e sobrevivência
+    ├── audio.ts                    # Motor Web Audio + Tone.js: compressor, 11 trilhas, ducking e 25+ SFX
     ├── combatLoop.ts               # Projéteis, táticas de inimigos (knight/lich/banshee), despawn e colisões
-    ├── constellation.ts            # 6 Constelações (36 nós, 6 Keystones e 6 Maestrias de Ramo)
+    ├── constellation.ts            # 8 Constelações (48 nós, 8 Keystones, 8 Maestrias e 4 Ascensões Astrais)
     ├── dailySeed.ts                # Gerador determinístico (hash unsigned) da Corrida Diária
     ├── data.ts                     # Barrel de re-exportação do catálogo
-    ├── engine.ts                   # Loop da simulação, Co-op local, fila de level-up, cosméticos e combos
-    ├── engineHelpers.ts            # Dano, Parry Perfeito, altares, 6 eventos aleatórios, 6 zonas de bioma e missões
+    ├── engine.ts                   # Loop da simulação, Co-op local, Combo Fever, fila de level-up e cosméticos
+    ├── engineHelpers.ts            # Dano, Parry Perfeito, altares, 6 eventos aleatórios, 8 zonas de bioma e missões
     ├── entities.ts                 # Barrel de re-exportação das entidades (Player, Enemy, Projectile, Effects)
     ├── finalBoss.ts                # Arena Rúnica, pilares ativos e 3 fases do Chefe Final (Senhor do Eclipse)
     ├── gameIconsData.ts            # Barrel de re-exportação dos sprites
     ├── merchant.ts                 # Loja de Campo: 10 ofertas, estoque rotativo, desconto -30% e reroll
-    ├── renderer.ts                 # Câmera look-ahead, entidades, 10 auras, 6 rastros de dash e iluminação
-    ├── spatialGrid.ts              # Grade espacial O(1) para colisões e separação
-    ├── spawner.ts                  # Spawn de inimigos, escalonamento de dificuldade e itens no mapa
+    ├── renderer.ts                 # Câmera look-ahead, entidades, cosméticos no herói e iluminação por bioma
+    ├── spatialGrid.ts              # Índice espacial R-Tree (RBush) O(log N) para hordas densas (até 420 mobs)
+    ├── spawner.ts                  # Spawn de inimigos, dificuldade adaptativa, 6 Maldições e itens no mapa
     ├── sprites.ts                  # Cache offscreen 4-quadros de mobs + silhuetas de flash de impacto
-    ├── storage.ts                  # Persistência tolerante com Zod + fallback/histórico em IndexedDB
+    ├── storage.ts                  # Persistência tolerante com Zod (incluindo Maestria) + IndexedDB
     ├── types.ts                    # Tipos compartilhados, Forja de Expedição, cosméticos e helpers
-    ├── ultimates.ts                # Lógica dos 12 Especiais exclusivos dos caçadores
+    ├── ultimates.ts                # Lógica dos 15 Especiais exclusivos dos caçadores
     ├── upgradePool.ts              # Pool de Level-Up, Maestria Evoluída, 10 Fusões Secretas e baús
-    ├── weapons.ts                  # Lógica de disparo, físicas únicas e vozes sonoras das 44 armas
-    └── worldBackground.ts          # 6 biomas (simplex-noise), medalhão inicial, luzes, clima dinâmico e cache de tiles
+    ├── weapons.ts                  # Lógica de disparo, físicas únicas e vozes sonoras das 47 armas
+    └── worldBackground.ts          # 8 biomas (simplex-noise), medalhão inicial, luzes, clima dinâmico e cache de tiles
 ```
 
 ---

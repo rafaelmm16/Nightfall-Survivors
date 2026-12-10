@@ -9,6 +9,8 @@ export type MusicTrackId =
   | 'swamp'
   | 'cathedral'
   | 'abyss'
+  | 'desert'
+  | 'citadel'
   | 'boss'
   | 'eclipse_boss';
 
@@ -343,6 +345,88 @@ export const MUSIC_TRACKS: Record<MusicTrackId, TrackDef> = {
     hatMask: [1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1],
   },
 
+  desert: {
+    id: 'desert',
+    label: 'Dunas do Crepúsculo',
+    stepMs: 205,
+    leadWave: 'sawtooth',
+    leadFilterHz: 1950,
+    bassWave: 'triangle',
+    bassFilterHz: 420,
+    padWave: 'sine',
+    padVol: 0.044,
+    drumIntensity: 0.9,
+    // Hypnotic D Phrygian Dominant desert melody
+    melody: [
+      N.D4, 0, N.Ds4, N.Fs4, N.G4, 0, N.A4, 0,
+      N.As4, N.A4, N.G4, N.Fs4, N.Ds4, 0, N.D4, 0,
+      N.A4, 0, N.As4, N.A4, N.G4, 0, N.Fs4, N.G4,
+      N.Ds4, 0, N.Fs4, N.Ds4, N.D4, 0, 0, 0,
+    ],
+    counter: [
+      0, N.A3, 0, N.D4, 0, N.Ds4, 0, 0,
+      0, N.G3, 0, N.As3, 0, N.A3, 0, 0,
+      0, N.D4, 0, N.Fs4, 0, N.Ds4, 0, 0,
+      0, N.A3, 0, N.D4, 0, 0, 0, 0,
+    ],
+    bass: [
+      N.D2, 0, N.D2, N.A2, N.D2, 0, N.Ds2, 0,
+      N.G2, 0, N.G2, N.D3, N.G2, 0, N.Fs2, 0,
+      N.As2, 0, N.A2, 0, N.G2, 0, N.Fs2, 0,
+      N.Ds2, 0, N.Ds2, 0, N.D2, 0, N.A2, 0,
+    ],
+    chords: [
+      [N.D3, N.Fs3, N.A3],
+      [N.Ds3, N.G3, N.As3],
+      [N.G3, N.As3, N.D4],
+      [N.D3, N.Fs3, N.A3],
+    ],
+    kickMask: [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+    snareMask: [0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0],
+    hatMask: [1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1],
+  },
+
+  citadel: {
+    id: 'citadel',
+    label: 'Cidadela do Relâmpago',
+    stepMs: 185,
+    leadWave: 'square',
+    leadFilterHz: 2600,
+    bassWave: 'sawtooth',
+    bassFilterHz: 520,
+    padWave: 'triangle',
+    padVol: 0.04,
+    drumIntensity: 1.0,
+    // High-voltage E minor storm arpeggio
+    melody: [
+      N.E4, N.G4, N.B4, N.E5, 0, N.D5, N.B4, N.G4,
+      N.C5, 0, N.B4, N.A4, N.G4, 0, N.Fs4, 0,
+      N.E4, N.B4, N.E5, 0, N.Fs5, 0, N.E5, N.D5,
+      N.C5, N.B4, N.A4, N.G4, N.Fs4, 0, N.E4, 0,
+    ],
+    counter: [
+      0, N.B3, 0, N.E4, 0, N.G4, 0, N.B3,
+      0, N.C4, 0, N.E4, 0, N.D4, 0, N.B3,
+      0, N.E4, 0, N.G4, 0, N.B4, 0, N.E4,
+      0, N.A3, 0, N.C4, 0, N.B3, 0, 0,
+    ],
+    bass: [
+      N.E2, N.E2, 0, N.B2, N.E2, 0, N.G2, 0,
+      N.C2, N.C2, 0, N.G2, N.D2, 0, N.A2, 0,
+      N.E2, N.E2, 0, N.B2, N.E2, 0, N.D2, 0,
+      N.C2, 0, N.A2, 0, N.B2, 0, N.E2, 0,
+    ],
+    chords: [
+      [N.E3, N.G3, N.B3],
+      [N.C3, N.E3, N.G3],
+      [N.D3, N.Fs3, N.A3],
+      [N.B2, N.E3, N.Fs3],
+    ],
+    kickMask: [1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 0],
+    snareMask: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+    hatMask: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  },
+
   boss: {
     id: 'boss',
     label: 'Ira do Chefe',
@@ -549,10 +633,14 @@ export class SoundEngine {
     return this.musicTimer !== null;
   }
 
+  private resolveBiomeTrack(mapId: MapId): MusicTrackId {
+    return mapId;
+  }
+
   private resolveCombatTrack(): MusicTrackId {
     if (this.eclipseBossActive) return 'eclipse_boss';
     if (this.bossMusicActive) return 'boss';
-    return this.currentBiome;
+    return this.resolveBiomeTrack(this.currentBiome);
   }
 
   setBossMusic(active: boolean, isEclipse = false): void {
@@ -571,7 +659,7 @@ export class SoundEngine {
   setBiomeMusic(mapId: MapId): void {
     this.currentBiome = mapId;
     if (this.musicTimer && this.activeTrack !== 'menu' && !this.bossMusicActive) {
-      this.startTrack(mapId);
+      this.startTrack(this.resolveBiomeTrack(mapId));
     }
   }
 

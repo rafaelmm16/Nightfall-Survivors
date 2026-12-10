@@ -133,16 +133,20 @@ export function renderWorldEntities(
 
       const theme =
         z.kind === 'magma'
-          ? { primary: '#d96426', light: '#f6a76c', dark: 'rgba(64, 18, 8, 0.42)', label: 'FISSURA' }
+          ? { primary: '#d96426', light: '#f6a76c', dark: 'rgba(64, 18, 8, 0.42)', label: 'FISSURA (+FÚRIA)' }
           : z.kind === 'frost'
-            ? { primary: '#6ca9c2', light: '#cce8f4', dark: 'rgba(14, 34, 48, 0.4)', label: 'GEADA' }
+            ? { primary: '#6ca9c2', light: '#cce8f4', dark: 'rgba(14, 34, 48, 0.4)', label: 'GEADA (+DASH)' }
             : z.kind === 'acid'
               ? { primary: '#66a844', light: '#bce39a', dark: 'rgba(18, 40, 14, 0.42)', label: 'MIASMA' }
               : z.kind === 'sanctified'
                 ? { primary: '#e11d48', light: '#fde68a', dark: 'rgba(58, 12, 26, 0.42)', label: 'CÍRCULO SAGRADO' }
                 : z.kind === 'void_well'
                   ? { primary: '#a855f7', light: '#67e8f9', dark: 'rgba(26, 10, 48, 0.46)', label: 'POÇO DO VAZIO' }
-                  : { primary: '#a67cc4', light: '#dec8f0', dark: 'rgba(34, 20, 48, 0.4)', label: 'SANTUÁRIO (+FÚRIA)' };
+                  : z.kind === 'sandstorm'
+                    ? { primary: '#f59e0b', light: '#fef08a', dark: 'rgba(62, 38, 10, 0.44)', label: 'REDEMOINHO (+DASH)' }
+                    : z.kind === 'storm_spire'
+                      ? { primary: '#38bdf8', light: '#fde047', dark: 'rgba(10, 30, 56, 0.46)', label: 'ESPIRAL (+ULT)' }
+                      : { primary: '#a67cc4', light: '#dec8f0', dark: 'rgba(34, 20, 48, 0.4)', label: 'SANTUÁRIO (+FÚRIA)' };
 
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -237,13 +241,13 @@ export function renderWorldEntities(
         ctx.arc(0, 0, r * 0.46, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
-      } else if (z.kind === 'void_well') {
-        // Swirling gravity spiral arms pulling inward
+      } else if (z.kind === 'void_well' || z.kind === 'sandstorm') {
+        // Swirling vortex spiral arms (void gravity or golden desert sandstorm)
         ctx.save();
         ctx.translate(zx, zy);
-        ctx.rotate(-t * 1.15);
-        ctx.strokeStyle = `${theme.light}88`;
-        ctx.lineWidth = 1.5;
+        ctx.rotate((z.kind === 'sandstorm' ? 1.85 : -1.15) * t);
+        ctx.strokeStyle = `${theme.light}99`;
+        ctx.lineWidth = z.kind === 'sandstorm' ? 1.8 : 1.5;
         for (let arm = 0; arm < 3; arm++) {
           const baseA = (Math.PI * 2 * arm) / 3;
           ctx.beginPath();
@@ -258,6 +262,28 @@ export function renderWorldEntities(
           }
           ctx.stroke();
         }
+        ctx.restore();
+      } else if (z.kind === 'storm_spire') {
+        // Crackling Tesla voltaic arcs radiating from the center conduit
+        ctx.save();
+        ctx.translate(zx, zy);
+        ctx.strokeStyle = `${theme.light}cc`;
+        ctx.lineWidth = 1.6;
+        for (let bolt = 0; bolt < 5; bolt++) {
+          const ang = (Math.PI * 2 * bolt) / 5 + t * 0.9;
+          const midR = r * 0.45;
+          const endR = r * 0.84;
+          const jitter = Math.sin(t * 22 + bolt * 3.1) * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(ang + jitter) * midR, Math.sin(ang + jitter) * midR);
+          ctx.lineTo(Math.cos(ang) * endR, Math.sin(ang) * endR);
+          ctx.stroke();
+        }
+        ctx.fillStyle = theme.light;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5 + Math.sin(t * 10) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       } else {
         // Spirit sanctuary: rotating runic ticks + center emblem

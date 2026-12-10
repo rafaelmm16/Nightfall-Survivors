@@ -75,46 +75,140 @@ export function spawnScatteredItems(
   }
 }
 
-function pickEnemyType(elapsed: number): keyof typeof ENEMY_TYPES {
-  const r = Math.random();
-  if (elapsed < 16) {
-    return r < 0.48 ? "bat" : r < 0.8 ? "spider" : "skeleton";
-  }
-  if (elapsed < 40) {
-    return r < 0.2 ? "bat" : r < 0.46 ? "spider" : r < 0.72 ? "skeleton" : "cultist";
-  }
-  if (elapsed < 70) {
-    if (r < 0.14) return "spider";
-    if (r < 0.28) return "skeleton";
-    if (r < 0.44) return "cultist";
-    if (r < 0.58) return "zombie";
-    if (r < 0.72) return "hellhound";
-    if (r < 0.86) return "banshee";
-    return "bomber";
-  }
-  if (elapsed < 110) {
-    if (r < 0.1) return "cultist";
-    if (r < 0.22) return "zombie";
-    if (r < 0.35) return "wraith";
-    if (r < 0.49) return "werewolf";
-    if (r < 0.62) return "hellhound";
-    if (r < 0.74) return "banshee";
-    if (r < 0.84) return "leech";
-    if (r < 0.93) return "knight";
-    return "bomber";
-  }
-  if (r < 0.08) return "cultist";
-  if (r < 0.16) return "zombie";
-  if (r < 0.27) return "wraith";
-  if (r < 0.38) return "werewolf";
-  if (r < 0.48) return "lich_acolyte";
-  if (r < 0.58) return "banshee";
-  if (r < 0.69) return "leech";
-  if (r < 0.78) return "knight";
-  if (r < 0.86) return "bomber";
-  if (r < 0.92) return "summoner";
-  if (r < 0.96) return "demon";
-  return "gargoyle";
+export type WaveFormationKind = "ring" | "ambush" | "phalanx" | "pincer";
+
+export interface MapSpawnProfile {
+  early: Array<keyof typeof ENEMY_TYPES>;
+  mid: Array<keyof typeof ENEMY_TYPES>;
+  late: Array<keyof typeof ENEMY_TYPES>;
+  miniBossPool: Array<keyof typeof ENEMY_TYPES>;
+  bossOrder: Array<keyof typeof ENEMY_TYPES>;
+  bossEscort: keyof typeof ENEMY_TYPES;
+  fastMob: keyof typeof ENEMY_TYPES;
+  heavyMob: keyof typeof ENEMY_TYPES;
+  rangedMob: keyof typeof ENEMY_TYPES;
+  formations: WaveFormationKind[];
+}
+
+export const MAP_SPAWN_PROFILES: Record<MapId, MapSpawnProfile> = {
+  graveyard: {
+    early: ["bat", "bat", "skeleton", "zombie", "spider"],
+    mid: ["skeleton", "zombie", "cultist", "wraith", "werewolf", "banshee"],
+    late: ["wraith", "werewolf", "lich_acolyte", "banshee", "summoner", "knight", "leech"],
+    miniBossPool: ["skeleton", "werewolf", "wraith", "lich_acolyte", "summoner"],
+    bossOrder: ["boss_vampire", "boss_necromancer", "boss_reaper", "boss_golem", "boss_hydra", "boss_dragon"],
+    bossEscort: "skeleton",
+    fastMob: "bat",
+    heavyMob: "zombie",
+    rangedMob: "cultist",
+    formations: ["ring", "ambush", "pincer"],
+  },
+  volcano: {
+    early: ["hellhound", "spider", "bomber", "skeleton", "bat"],
+    mid: ["hellhound", "bomber", "demon", "cultist", "werewolf", "gargoyle"],
+    late: ["demon", "gargoyle", "bomber", "hellhound", "knight", "lich_acolyte"],
+    miniBossPool: ["hellhound", "bomber", "demon", "gargoyle"],
+    bossOrder: ["boss_dragon", "boss_golem", "boss_hydra", "boss_vampire", "boss_reaper", "boss_necromancer"],
+    bossEscort: "hellhound",
+    fastMob: "hellhound",
+    heavyMob: "demon",
+    rangedMob: "bomber",
+    formations: ["pincer", "phalanx", "ring"],
+  },
+  glacier: {
+    early: ["bat", "spider", "wraith", "skeleton"],
+    mid: ["wraith", "banshee", "werewolf", "skeleton", "knight", "cultist"],
+    late: ["knight", "lich_acolyte", "gargoyle", "banshee", "wraith", "werewolf"],
+    miniBossPool: ["wraith", "banshee", "werewolf", "knight", "gargoyle"],
+    bossOrder: ["boss_reaper", "boss_golem", "boss_necromancer", "boss_dragon", "boss_vampire", "boss_hydra"],
+    bossEscort: "wraith",
+    fastMob: "werewolf",
+    heavyMob: "knight",
+    rangedMob: "banshee",
+    formations: ["ambush", "phalanx", "ring"],
+  },
+  swamp: {
+    early: ["spider", "spider", "zombie", "leech", "bat"],
+    mid: ["leech", "zombie", "bomber", "spider", "cultist", "wraith"],
+    late: ["leech", "summoner", "bomber", "wraith", "zombie", "banshee", "demon"],
+    miniBossPool: ["leech", "zombie", "bomber", "summoner"],
+    bossOrder: ["boss_hydra", "boss_necromancer", "boss_golem", "boss_vampire", "boss_reaper", "boss_dragon"],
+    bossEscort: "leech",
+    fastMob: "spider",
+    heavyMob: "zombie",
+    rangedMob: "bomber",
+    formations: ["ring", "pincer", "ambush"],
+  },
+  cathedral: {
+    early: ["bat", "cultist", "skeleton", "leech"],
+    mid: ["knight", "cultist", "banshee", "leech", "wraith", "gargoyle"],
+    late: ["knight", "gargoyle", "lich_acolyte", "demon", "banshee", "summoner"],
+    miniBossPool: ["knight", "cultist", "gargoyle", "lich_acolyte"],
+    bossOrder: ["boss_vampire", "boss_reaper", "boss_necromancer", "boss_dragon", "boss_golem", "boss_hydra"],
+    bossEscort: "knight",
+    fastMob: "bat",
+    heavyMob: "knight",
+    rangedMob: "cultist",
+    formations: ["phalanx", "ambush", "ring"],
+  },
+  abyss: {
+    early: ["wraith", "cultist", "bat", "spider"],
+    mid: ["wraith", "banshee", "lich_acolyte", "summoner", "cultist", "leech"],
+    late: ["lich_acolyte", "summoner", "demon", "gargoyle", "banshee", "wraith"],
+    miniBossPool: ["wraith", "banshee", "lich_acolyte", "summoner", "demon"],
+    bossOrder: ["boss_necromancer", "boss_reaper", "boss_dragon", "boss_hydra", "boss_vampire", "boss_golem"],
+    bossEscort: "wraith",
+    fastMob: "wraith",
+    heavyMob: "gargoyle",
+    rangedMob: "lich_acolyte",
+    formations: ["ring", "pincer", "phalanx"],
+  },
+  desert: {
+    early: ["spider", "skeleton", "hellhound", "bat"],
+    mid: ["hellhound", "werewolf", "bomber", "skeleton", "cultist", "gargoyle"],
+    late: ["werewolf", "gargoyle", "knight", "demon", "bomber", "hellhound"],
+    miniBossPool: ["hellhound", "werewolf", "gargoyle", "knight"],
+    bossOrder: ["boss_golem", "boss_dragon", "boss_hydra", "boss_reaper", "boss_vampire", "boss_necromancer"],
+    bossEscort: "hellhound",
+    fastMob: "hellhound",
+    heavyMob: "gargoyle",
+    rangedMob: "cultist",
+    formations: ["pincer", "ambush", "ring"],
+  },
+  citadel: {
+    early: ["bat", "knight", "cultist", "hellhound"],
+    mid: ["knight", "banshee", "lich_acolyte", "hellhound", "gargoyle", "bomber"],
+    late: ["knight", "gargoyle", "lich_acolyte", "demon", "banshee", "summoner"],
+    miniBossPool: ["knight", "lich_acolyte", "gargoyle", "demon"],
+    bossOrder: ["boss_dragon", "boss_reaper", "boss_golem", "boss_vampire", "boss_necromancer", "boss_hydra"],
+    bossEscort: "knight",
+    fastMob: "hellhound",
+    heavyMob: "knight",
+    rangedMob: "lich_acolyte",
+    formations: ["phalanx", "pincer", "ambush"],
+  },
+};
+
+export function getMapSpawnProfile(mapId?: MapId): MapSpawnProfile {
+  return MAP_SPAWN_PROFILES[mapId ?? "graveyard"] ?? MAP_SPAWN_PROFILES.graveyard;
+}
+
+export function pickEnemyType(elapsed: number, mapId?: MapId): keyof typeof ENEMY_TYPES {
+  const profile = getMapSpawnProfile(mapId);
+  const pool =
+    elapsed < 42 ? profile.early : elapsed < 108 ? profile.mid : profile.late;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export function pickBiomeMiniBossType(mapId?: MapId): keyof typeof ENEMY_TYPES {
+  const profile = getMapSpawnProfile(mapId);
+  return profile.miniBossPool[Math.floor(Math.random() * profile.miniBossPool.length)];
+}
+
+export function getBiomeBossType(mapId: MapId | undefined, bossCount: number): keyof typeof ENEMY_TYPES {
+  const profile = getMapSpawnProfile(mapId);
+  const idx = Math.max(0, bossCount - 1) % profile.bossOrder.length;
+  return profile.bossOrder[idx];
 }
 
 export function spawnEnemy(
@@ -130,7 +224,7 @@ export function spawnEnemy(
   const x = overridePos ? overridePos.x : p.x + Math.cos(angle) * dist;
   const y = overridePos ? overridePos.y : p.y + Math.sin(angle) * dist;
 
-  const typeKey = forceType ?? pickEnemyType(eng.elapsed);
+  const typeKey = forceType ?? pickEnemyType(eng.elapsed, eng.mapId);
   const diff = getDifficultyDef(eng.difficulty);
   const mapDef = getMapDef(eng.mapId);
   const adaptive = getAdaptiveMultipliers(eng);
@@ -183,29 +277,33 @@ export function spawnEnemy(
 }
 
 /**
- * Spawns a coordinated tactical formation around the player (encirclement ring or forward ambush)
- * to create distinct combat peaks that reward active Dash and Perfect Parry positioning.
+ * Spawns a coordinated, biome-native tactical formation around the player
+ * (ring, ambush, phalanx, or pincer) to create distinct combat peaks.
  */
 export function spawnWaveFormation(
   eng: EngineState,
   viewW: number,
   viewH: number,
-  kind: "ring" | "ambush",
-): void {
+  kind?: WaveFormationKind,
+): WaveFormationKind {
   const p = eng.player;
-  if (!p) return;
-  const ringR = Math.min(390, Math.max(255, Math.min(viewW, viewH) * 0.48));
-
+  if (!p) return kind ?? "ring";
+  const profile = getMapSpawnProfile(eng.mapId);
+  const chosenKind =
+    kind ?? profile.formations[(eng.formationCount ?? 0) % profile.formations.length];
+  const ringR = Math.min(395, Math.max(255, Math.min(viewW, viewH) * 0.48));
   const adaptive = getAdaptiveMultipliers(eng);
-  if (kind === "ring") {
+  const forwardAng = Math.atan2(p.facingY || 0, p.facingX || 1);
+
+  if (chosenKind === "ring") {
     const baseCount = eng.isTouch ? 8 : 12;
-    const count = Math.max(6, Math.min(eng.isTouch ? 12 : 16, Math.round(baseCount * (0.75 + adaptive.spawnMult * 0.28))));
-    const fastType: keyof typeof ENEMY_TYPES =
-      eng.elapsed < 45 ? "spider" : eng.elapsed < 95 ? "hellhound" : "werewolf";
-    const rangedType: keyof typeof ENEMY_TYPES = eng.elapsed < 55 ? "cultist" : "banshee";
+    const count = Math.max(
+      6,
+      Math.min(eng.isTouch ? 12 : 16, Math.round(baseCount * (0.75 + adaptive.spawnMult * 0.28))),
+    );
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count;
-      const type = i % 4 === 0 ? rangedType : fastType;
+      const type = i % 4 === 0 ? profile.rangedMob : profile.fastMob;
       spawnEnemy(eng, viewW, viewH, type, {
         x: p.x + Math.cos(a) * ringR,
         y: p.y + Math.sin(a) * ringR,
@@ -213,35 +311,66 @@ export function spawnWaveFormation(
     }
     eng.bannerText = "CERCO DA HORDA!";
     eng.bannerTimer = 2.0;
+  } else if (chosenKind === "phalanx") {
+    // Double-line war phalanx perpendicular to player heading: heavy shields in front, ranged casters behind
+    const perpX = -Math.sin(forwardAng);
+    const perpY = Math.cos(forwardAng);
+    const dirX = Math.cos(forwardAng);
+    const dirY = Math.sin(forwardAng);
+    const frontDist = ringR * 0.92;
+    const backDist = ringR * 1.12;
+    const halfWidth = eng.isTouch ? 2 : 3;
+    for (let k = -halfWidth; k <= halfWidth; k++) {
+      spawnEnemy(eng, viewW, viewH, profile.heavyMob, {
+        x: p.x + dirX * frontDist + perpX * k * 44,
+        y: p.y + dirY * frontDist + perpY * k * 44,
+      });
+    }
+    for (let k = -halfWidth + 1; k <= halfWidth - 1; k++) {
+      spawnEnemy(eng, viewW, viewH, profile.rangedMob, {
+        x: p.x + dirX * backDist + perpX * k * 54,
+        y: p.y + dirY * backDist + perpY * k * 54,
+      });
+    }
+    eng.bannerText = "FALANGE DE GUERRA!";
+    eng.bannerTimer = 2.0;
+  } else if (chosenKind === "pincer") {
+    // Dual fast flanking wedges closing simultaneously from left and right
+    const wedgeCount = eng.isTouch ? 4 : 5;
+    for (const side of [-1, 1]) {
+      const sideAng = forwardAng + side * (Math.PI / 2);
+      for (let i = 0; i < wedgeCount; i++) {
+        const spread = (i - (wedgeCount - 1) / 2) * 0.22;
+        const a = sideAng + spread;
+        const r = ringR * (0.86 + Math.abs(i - (wedgeCount - 1) / 2) * 0.08);
+        const type = i === Math.floor(wedgeCount / 2) ? profile.heavyMob : profile.fastMob;
+        spawnEnemy(eng, viewW, viewH, type, {
+          x: p.x + Math.cos(a) * r,
+          y: p.y + Math.sin(a) * r,
+        });
+      }
+    }
+    eng.bannerText = "PINÇA DUPLA!";
+    eng.bannerTimer = 2.0;
   } else {
-    const forwardAng = Math.atan2(p.facingY || 0, p.facingX || 1);
-    const frontType: keyof typeof ENEMY_TYPES =
-      eng.elapsed < 50 ? "skeleton" : eng.elapsed < 100 ? "knight" : "gargoyle";
-    const flankType: keyof typeof ENEMY_TYPES =
-      eng.elapsed < 45 ? "spider" : "hellhound";
-    const rangedType: keyof typeof ENEMY_TYPES =
-      eng.elapsed < 55 ? "cultist" : "banshee";
-
-    // Front vanguard blocking the player's path
+    // Tactical ambush: heavy vanguard in front + fast flankers + ranged backline
     for (let k = -1; k <= 1; k++) {
       const a = forwardAng + k * 0.32;
-      spawnEnemy(eng, viewW, viewH, frontType, {
+      spawnEnemy(eng, viewW, viewH, profile.heavyMob, {
         x: p.x + Math.cos(a) * (ringR * 0.92),
         y: p.y + Math.sin(a) * (ringR * 0.92),
       });
     }
-    // Two fast flankers closing from the sides
     for (const side of [-1.25, 1.25]) {
       const a = forwardAng + side;
-      spawnEnemy(eng, viewW, viewH, flankType, {
+      spawnEnemy(eng, viewW, viewH, profile.fastMob, {
         x: p.x + Math.cos(a) * (ringR * 0.88),
         y: p.y + Math.sin(a) * (ringR * 0.88),
       });
     }
-    // Two ranged casters behind the vanguard
     for (const offset of [-0.5, 0.5]) {
       const a = forwardAng + offset;
-      spawnEnemy(eng, viewW, viewH, rangedType, {
+      spawnEnemy(eng, viewW, viewH, profile.rangedMob, {
         x: p.x + Math.cos(a) * (ringR * 1.1),
         y: p.y + Math.sin(a) * (ringR * 1.1),
       });
@@ -249,4 +378,39 @@ export function spawnWaveFormation(
     eng.bannerText = "EMBOSCADA TÁTICA!";
     eng.bannerTimer = 2.0;
   }
+  return chosenKind;
+}
+
+/**
+ * Spawns the biome's signature boss ahead of the player's movement arc
+ * together with a coordinated biome-native escort squad.
+ */
+export function spawnBiomeBoss(
+  eng: EngineState,
+  viewW: number,
+  viewH: number,
+  bossCount: number,
+): Enemy {
+  const p = eng.player!;
+  const profile = getMapSpawnProfile(eng.mapId);
+  const bossType = getBiomeBossType(eng.mapId, bossCount);
+  const forwardAng = Math.atan2(p.facingY || 0, p.facingX || 1);
+  const spawnDist = Math.min(460, Math.hypot(viewW, viewH) * 0.45 + 30);
+  const bx = p.x + Math.cos(forwardAng) * spawnDist;
+  const by = p.y + Math.sin(forwardAng) * spawnDist;
+
+  const boss = spawnEnemy(eng, viewW, viewH, bossType, { x: bx, y: by });
+
+  // Spawn biome-native escort wing flanking the boss
+  const escortCount = eng.isTouch ? 3 : 5;
+  for (let i = 0; i < escortCount; i++) {
+    const offset = (i - (escortCount - 1) / 2) * 0.42;
+    const ea = forwardAng + Math.PI + offset;
+    const ex = bx + Math.cos(ea) * 76;
+    const ey = by + Math.sin(ea) * 76;
+    const guardType = i === 0 || i === escortCount - 1 ? profile.rangedMob : profile.bossEscort;
+    spawnEnemy(eng, viewW, viewH, guardType, { x: ex, y: ey });
+  }
+
+  return boss;
 }

@@ -163,6 +163,8 @@ const MAP_SHORT_LABELS: Record<MapId, { label: string; tag: string }> = {
   swamp: { label: 'Pântano Maldito', tag: '+30% XP · +15% Ouro' },
   cathedral: { label: 'Catedral Carmesim', tag: '+25% XP · +20% Ouro' },
   abyss: { label: 'Abismo Astral', tag: '+35% XP · +30% Ouro' },
+  desert: { label: 'Dunas do Crepúsculo', tag: '+30% Ouro · +15% XP' },
+  citadel: { label: 'Cidadela do Relâmpago', tag: '+40% XP · +35% Ouro' },
 };
 
 type MenuTabId =

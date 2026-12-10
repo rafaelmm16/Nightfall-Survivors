@@ -1586,10 +1586,17 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
 };
 
+export const EVOLVED_WEAPON_MAX_EXTRA_LEVELS = 5;
+
+export function getEvolvedWeaponMaxLevel(id: WeaponId): number {
+  return WEAPONS[id].maxLevel + EVOLVED_WEAPON_MAX_EXTRA_LEVELS;
+}
+
 export function getWeaponStats(id: WeaponId, level: number, evolved = false): WeaponStats {
   const def = WEAPONS[id];
   const base = def.getStats(Math.min(level, def.maxLevel), evolved);
-  const extra = Math.max(0, level - def.maxLevel);
+  const rawExtra = Math.max(0, level - def.maxLevel);
+  const extra = evolved ? Math.min(EVOLVED_WEAPON_MAX_EXTRA_LEVELS, rawExtra) : rawExtra;
   if (extra === 0) return base;
 
   return {

@@ -46,6 +46,10 @@ export function BiomeIcon({ id, size = 14 }: { id: string; size?: number }) {
       return <Crown size={size} strokeWidth={2} />;
     case 'abyss':
       return <Sparkles size={size} strokeWidth={2} />;
+    case 'desert':
+      return <Wind size={size} strokeWidth={2} />;
+    case 'citadel':
+      return <Zap size={size} strokeWidth={2} />;
     default:
       return <Moon size={size} strokeWidth={2} />;
   }

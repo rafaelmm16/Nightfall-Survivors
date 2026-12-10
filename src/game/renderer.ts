@@ -46,6 +46,12 @@ function getCombinedAtmosphereCanvas(mapId: string): HTMLCanvasElement | null {
   } else if (mapId === 'abyss') {
     atmGrad.addColorStop(0, 'rgba(103, 232, 249, 0.04)');
     atmGrad.addColorStop(1, 'rgba(76, 29, 149, 0.26)');
+  } else if (mapId === 'desert') {
+    atmGrad.addColorStop(0, 'rgba(251, 191, 36, 0.06)');
+    atmGrad.addColorStop(1, 'rgba(120, 53, 15, 0.25)');
+  } else if (mapId === 'citadel') {
+    atmGrad.addColorStop(0, 'rgba(56, 189, 248, 0.05)');
+    atmGrad.addColorStop(1, 'rgba(15, 23, 42, 0.28)');
   } else {
     atmGrad.addColorStop(0, 'rgba(167, 139, 250, 0.03)');
     atmGrad.addColorStop(1, 'rgba(22, 16, 38, 0.22)');

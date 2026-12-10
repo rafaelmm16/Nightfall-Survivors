@@ -27,6 +27,8 @@ const BIOME_MOTE_COLORS: Record<string, number> = {
   swamp: 0x4ade80,
   cathedral: 0xfde047,
   abyss: 0x67e8f9,
+  desert: 0xf59e0b,
+  citadel: 0x38bdf8,
 };
 
 /**

@@ -17,7 +17,9 @@ import {
   DAMAGE_STYLES,
   DASH_STYLES,
   DEFAULT_UNLOCKED_WEAPONS,
+  EVOLVED_WEAPON_MAX_EXTRA_LEVELS,
   getDailyChallengesForDate,
+  getEvolvedWeaponMaxLevel,
   getHeroMasteryProgress,
   getWeaponStats,
   HERO_ACCESSORIES,
@@ -29,6 +31,13 @@ import {
   WEAPONS,
 } from '../data';
 import { getDailySeedConfig } from '../dailySeed';
+import {
+  getBiomeBossType,
+  MAP_SPAWN_PROFILES,
+  pickEnemyType,
+  spawnBiomeBoss,
+  spawnWaveFormation,
+} from '../spawner';
 import {
   createKillEffectParticles,
   createTrailParticles,
@@ -876,9 +885,11 @@ describe('Survivor Game Core Logic', () => {
     expect(eng.projectiles.some((pr) => pr.weaponId === 'ember_fan' && pr.evolved)).toBe(true);
   });
 
-  it('allows evolved weapons to level up beyond maxLevel in standard modes', () => {
+  it('allows evolved weapons to level up beyond maxLevel up to the evolved mastery cap', () => {
     const eng = createInitialEngineState('normal', 'timed', 'graveyard');
     const p = new Player(CHARACTERS[0], {});
+    const whipCap = getEvolvedWeaponMaxLevel('whip');
+    expect(whipCap).toBe(WEAPONS.whip.maxLevel + EVOLVED_WEAPON_MAX_EXTRA_LEVELS);
     p.weapons = {
       whip: { level: 8, timer: 0, damageDealt: 0, evolved: true },
     };
@@ -889,8 +900,15 @@ describe('Survivor Game Core Logic', () => {
     expect(overEvo).toBeDefined();
     expect(overEvo?.nextLevel).toBe(9);
 
-    p.addWeapon('whip', Boolean(p.weapons.whip?.evolved));
-    expect(p.weapons.whip?.level).toBe(9);
+    // Upgrade all the way to the evolved cap (+5 -> Lv. 13)
+    for (let i = 0; i < EVOLVED_WEAPON_MAX_EXTRA_LEVELS + 3; i++) {
+      p.addWeapon('whip', true);
+    }
+    expect(p.weapons.whip?.level).toBe(whipCap);
+
+    // Once at the evolved cap, it is no longer offered in the upgrade pool
+    const cappedPool = buildUpgradePool(eng, DEFAULT_UNLOCKED_WEAPONS);
+    expect(cappedPool.find((c) => c.kind === 'weapon' && c.id === 'whip')).toBeUndefined();
   });
 
   it('prioritizes fusions, evolutions, and standard upgrades in pickBestAutoUpgradeIndex', () => {
@@ -1298,8 +1316,8 @@ describe('Survivor Game Core Logic', () => {
     expect(eng.visualEffects.some((fx) => fx.kind === 'explosion' && fx.style === 'fire')).toBe(true);
   });
 
-  it('supports all 6 realms with valid pixel-art props, dedicated music tracks, and new biome zones', () => {
-    expect(MAPS.length).toBe(6);
+  it('supports all 8 realms with valid pixel-art props, dedicated music tracks, and new biome zones', () => {
+    expect(MAPS.length).toBe(8);
     for (const m of MAPS) {
       expect(MUSIC_TRACKS[m.id]).toBeDefined();
       expect(m.atmosphere).toBeTruthy();
@@ -1489,5 +1507,69 @@ describe('Survivor Game Core Logic', () => {
     const preReviveIntensity = strongEng.adaptive!.intensity;
     recordAdaptiveRevival(strongEng);
     expect(strongEng.adaptive!.intensity).toBeLessThan(preReviveIntensity);
+  });
+
+  it('supports 8 playable maps including Desert sandstorm dash boost and Citadel storm_spire ult charge', () => {
+    expect(MAPS.length).toBeGreaterThanOrEqual(8);
+    expect(MAPS.map((m) => m.id)).toEqual(expect.arrayContaining(['desert', 'citadel']));
+
+    // Desert sandstorm accelerates player dash cooldown recovery
+    const desertEng = createInitialEngineState('normal', 'timed', 'desert');
+    const pDesert = new Player(CHARACTERS[0], {});
+    pDesert.dashCooldown = 3.0;
+    desertEng.player = pDesert;
+    desertEng.biomeZones = [
+      { id: 'bz_sand', kind: 'sandstorm', x: pDesert.x, y: pDesert.y, radius: 88, life: 10, maxLife: 10 },
+    ];
+    updateBiomeZones(desertEng, pDesert, 0.5, () => {});
+    expect(pDesert.dashCooldown).toBeLessThan(3.0);
+
+    // Citadel storm_spire charges Ultimate while player stands inside
+    const citadelEng = createInitialEngineState('normal', 'timed', 'citadel');
+    const pCitadel = new Player(CHARACTERS[0], {});
+    citadelEng.player = pCitadel;
+    citadelEng.ultCharge = 10;
+    citadelEng.biomeZones = [
+      { id: 'bz_storm', kind: 'storm_spire', x: pCitadel.x, y: pCitadel.y, radius: 78, life: 10, maxLife: 10 },
+    ];
+    updateBiomeZones(citadelEng, pCitadel, 1.0, () => {});
+    expect(citadelEng.ultCharge).toBeGreaterThan(14);
+  });
+
+  it('differentiates mob ecosystems, wave formations (phalanx/pincer), and boss rosters per map', () => {
+    // Every map has a complete spawn profile and distinct signature first boss across biomes
+    for (const m of MAPS) {
+      const prof = MAP_SPAWN_PROFILES[m.id];
+      expect(prof).toBeDefined();
+      expect(prof.early.length).toBeGreaterThan(0);
+      expect(prof.mid.length).toBeGreaterThan(0);
+      expect(prof.late.length).toBeGreaterThan(0);
+      expect(prof.bossOrder.length).toBe(6);
+      expect(prof.early).toContain(pickEnemyType(10, m.id));
+    }
+
+    expect(getBiomeBossType('graveyard', 1)).toBe('boss_vampire');
+    expect(getBiomeBossType('volcano', 1)).toBe('boss_dragon');
+    expect(getBiomeBossType('swamp', 1)).toBe('boss_hydra');
+    expect(getBiomeBossType('desert', 1)).toBe('boss_golem');
+    expect(getBiomeBossType('abyss', 1)).toBe('boss_necromancer');
+
+    // Phalanx and Pincer formations spawn biome-native squads
+    const eng = createInitialEngineState('normal', 'timed', 'citadel');
+    eng.player = new Player(CHARACTERS[0], {});
+    spawnWaveFormation(eng, 1280, 720, 'phalanx');
+    expect(eng.bannerText).toBe('FALANGE DE GUERRA!');
+    expect(eng.enemies.length).toBeGreaterThanOrEqual(8);
+
+    eng.enemies = [];
+    spawnWaveFormation(eng, 1280, 720, 'pincer');
+    expect(eng.bannerText).toBe('PINÇA DUPLA!');
+    expect(eng.enemies.length).toBeGreaterThanOrEqual(8);
+
+    // Biome boss spawns with an escort squad
+    eng.enemies = [];
+    const boss = spawnBiomeBoss(eng, 1280, 720, 1);
+    expect(boss.type.id).toBe('boss_dragon');
+    expect(eng.enemies.length).toBeGreaterThanOrEqual(4); // boss + escort guards
   });
 });

@@ -1,4 +1,13 @@
-import { ArcanaId, CharacterDef, PASSIVES, PassiveId, PermUpgradeId, WEAPONS, WeaponId } from '../data';
+import {
+  ArcanaId,
+  CharacterDef,
+  getEvolvedWeaponMaxLevel,
+  PASSIVES,
+  PassiveId,
+  PermUpgradeId,
+  WEAPONS,
+  WeaponId,
+} from '../data';
 import { getPlayerFlashSprite, getPlayerSprite } from '../sprites';
 import { ExpeditionBuffId } from '../types';
 
@@ -246,7 +255,11 @@ export class Player {
   addWeapon(id: WeaponId, allowInfinite = false): void {
     const cur = this.weapons[id];
     if (cur) {
-      cur.level = allowInfinite ? cur.level + 1 : Math.min(WEAPONS[id].maxLevel, cur.level + 1);
+      if (cur.evolved) {
+        cur.level = Math.min(getEvolvedWeaponMaxLevel(id), cur.level + 1);
+      } else {
+        cur.level = allowInfinite ? cur.level + 1 : Math.min(WEAPONS[id].maxLevel, cur.level + 1);
+      }
     } else {
       this.weapons[id] = { level: 1, timer: 0.1, damageDealt: 0, evolved: false };
     }

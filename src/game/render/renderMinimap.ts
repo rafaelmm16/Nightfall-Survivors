@@ -314,7 +314,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
             ? 'rgba(190, 24, 93, 0.38)'
             : eng.mapId === 'abyss'
               ? 'rgba(168, 85, 247, 0.38)'
-              : 'rgba(125, 112, 97, 0.24)';
+              : eng.mapId === 'desert'
+                ? 'rgba(245, 158, 11, 0.36)'
+                : eng.mapId === 'citadel'
+                  ? 'rgba(56, 189, 248, 0.38)'
+                  : 'rgba(125, 112, 97, 0.24)';
 
   const landmarkColor =
     eng.mapId === 'volcano'
@@ -327,7 +331,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
             ? 'rgba(214, 171, 82, 0.85)'
             : eng.mapId === 'abyss'
               ? 'rgba(192, 132, 252, 0.85)'
-              : 'rgba(156, 122, 67, 0.65)';
+              : eng.mapId === 'desert'
+                ? 'rgba(251, 191, 36, 0.85)'
+                : eng.mapId === 'citadel'
+                  ? 'rgba(56, 189, 248, 0.88)'
+                  : 'rgba(156, 122, 67, 0.65)';
 
   // Draw road grid lines directly in O(rows + cols) instead of O(rows * cols) per-tile fillRects
   ctx.fillStyle = roadColor;

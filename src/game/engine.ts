@@ -43,6 +43,8 @@ import {
 import {
   getDifficultyDef,
   getMapDef,
+  pickBiomeMiniBossType,
+  spawnBiomeBoss,
   spawnEnemy,
   spawnParticles,
   spawnScatteredItems,
@@ -476,7 +478,11 @@ export function updateEngine(
                   ? "#fda4af"
                   : eng.mapId === "abyss"
                     ? "#d8b4fe"
-                    : "#a8a29e";
+                    : eng.mapId === "desert"
+                      ? "#fbbf24"
+                      : eng.mapId === "citadel"
+                        ? "#7dd3fc"
+                        : "#a8a29e";
         spawnParticles(eng, p.x - mx * 6, p.y + 15, dustColor, 2, 28);
       }
     }
@@ -579,7 +585,7 @@ export function updateEngine(
       const baseGap = eng.mode === "hyper" ? 22 : 30;
       const adaptiveGap = Math.round(baseGap / Math.max(0.75, Math.min(1.25, adaptive.spawnMult)));
       eng.nextFormationTime = eng.elapsed + adaptiveGap;
-      spawnWaveFormation(eng, viewW, viewH, fIdx % 2 === 0 ? "ring" : "ambush");
+      spawnWaveFormation(eng, viewW, viewH);
     }
   }
 
@@ -592,29 +598,14 @@ export function updateEngine(
     if (!hasBossAlive && eng.elapsed >= eng.nextBossTime) {
       eng.nextBossTime = Number.POSITIVE_INFINITY;
       eng.bossCount++;
-      const bossOrder: Array<keyof typeof ENEMY_TYPES> = [
-        "boss_vampire",
-        "boss_necromancer",
-        "boss_golem",
-        "boss_dragon",
-        "boss_reaper",
-        "boss_hydra",
-      ];
-      const bossType = bossOrder[(eng.bossCount - 1) % bossOrder.length];
-      const boss = spawnEnemy(eng, viewW, viewH, bossType);
+      const boss = spawnBiomeBoss(eng, viewW, viewH, eng.bossCount);
       gameAudio.playBossWarning();
       eng.screenShake = 10;
       eng.bannerText = `${boss.type.name} CHEGOU!`;
       eng.bannerTimer = 3.2;
     } else if (eng.elapsed >= (eng.nextMiniBossTime ?? 48)) {
       eng.nextMiniBossTime = eng.elapsed + 48;
-      const pool =
-        eng.elapsed < 90
-          ? ["skeleton", "cultist", "hellhound"]
-          : ["cultist", "wraith", "werewolf", "lich_acolyte", "gargoyle", "demon"];
-      const mbType = pool[
-        Math.floor(Math.random() * pool.length)
-      ] as keyof typeof ENEMY_TYPES;
+      const mbType = pickBiomeMiniBossType(eng.mapId);
       const mb = spawnEnemy(eng, viewW, viewH, mbType);
       mb.isMiniBoss = true;
       const affixes: Array<"swift" | "vampiric" | "explosive"> = ["swift", "vampiric", "explosive"];
