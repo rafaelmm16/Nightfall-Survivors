@@ -352,10 +352,10 @@ export function updateEnemies(
     if (!isFrozen) {
       e.animTime += dt;
     }
-    if (!isFrozen && (e.isBoss || e.isMiniBoss || e.type.id === "banshee" || e.type.id === "lich_acolyte")) {
-      const range = e.type.id === "banshee" ? 480 : e.type.id === "lich_acolyte" ? 460 : 560;
-      if (dist < range && e.attackCooldown > 0 && e.attackCooldown <= 0.5) {
-        e.castCharge = Math.max(0, Math.min(1, 1 - e.attackCooldown / 0.5));
+    if (!isFrozen && (e.isBoss || e.isMiniBoss || e.type.id === "banshee" || e.type.id === "lich_acolyte" || e.type.id === "cultist")) {
+      const range = e.type.id === "banshee" ? 480 : e.type.id === "cultist" ? 420 : e.type.id === "lich_acolyte" ? 460 : 560;
+      if (dist < range && e.attackCooldown > 0 && e.attackCooldown <= 0.55) {
+        e.castCharge = Math.max(0, Math.min(1, 1 - e.attackCooldown / 0.55));
       } else {
         e.castCharge = 0;
       }
@@ -412,41 +412,75 @@ export function updateEnemies(
         zigY = (dx / dist) * perp * spd;
       }
     }
-    e.x += ((dx / dist) * spd * forwardScale + zigX + e.knockX) * dt;
-    e.y += ((dy / dist) * spd * forwardScale + zigY + e.knockY) * dt;
+    // Predictive flanking: fast predators & wraiths cut ahead of the player's movement vector
+    let aimDx = dx;
+    let aimDy = dy;
+    let aimDist = dist;
+    if (
+      !isFrozen &&
+      p.isMoving &&
+      dist > 125 &&
+      dist < 360 &&
+      (e.type.id === "spider" || e.type.id === "werewolf" || e.type.id === "hellhound" || e.type.id === "wraith")
+    ) {
+      const lead = e.type.id === "hellhound" || e.type.id === "werewolf" ? 95 : 68;
+      aimDx = p.x + p.facingX * lead - e.x;
+      aimDy = p.y + p.facingY * lead - e.y;
+      aimDist = Math.hypot(aimDx, aimDy) || 1;
+    }
+
+    e.x += ((aimDx / aimDist) * spd * forwardScale + zigX + e.knockX) * dt;
+    e.y += ((aimDy / aimDist) * spd * forwardScale + zigY + e.knockY) * dt;
     e.knockX *= 0.82;
     e.knockY *= 0.82;
 
     if (!isFrozen && e.type.id === "banshee") {
       e.attackCooldown -= dt;
       if (e.attackCooldown <= 0 && dist < 480) {
-        e.attackCooldown = 2.9;
+        e.attackCooldown = 2.4;
         eng.enemyProjectiles = eng.enemyProjectiles || [];
         const ang = Math.atan2(p.y - e.y, p.x - e.x);
         eng.enemyProjectiles.push({
           x: e.x,
           y: e.y,
-          vx: Math.cos(ang) * 235,
-          vy: Math.sin(ang) * 235,
+          vx: Math.cos(ang) * 255,
+          vy: Math.sin(ang) * 255,
           radius: 7,
-          damage: Math.max(9, Math.round(e.damage * 0.78)),
+          damage: Math.max(10, Math.round(e.damage * 0.82)),
           life: 2.6,
           color: "#67e8f9",
+        });
+      }
+    } else if (!isFrozen && e.type.id === "cultist") {
+      e.attackCooldown -= dt;
+      if (e.attackCooldown <= 0 && dist < 420) {
+        e.attackCooldown = 3.5;
+        eng.enemyProjectiles = eng.enemyProjectiles || [];
+        const ang = Math.atan2(p.y - e.y, p.x - e.x);
+        eng.enemyProjectiles.push({
+          x: e.x,
+          y: e.y,
+          vx: Math.cos(ang) * 205,
+          vy: Math.sin(ang) * 205,
+          radius: 7,
+          damage: Math.max(10, Math.round(e.damage * 0.78)),
+          life: 2.7,
+          color: "#f43f5e",
         });
       }
     } else if (!isFrozen && e.type.id === "lich_acolyte") {
       e.attackCooldown -= dt;
       if (e.attackCooldown <= 0 && dist < 460) {
-        e.attackCooldown = 3.9;
+        e.attackCooldown = 3.4;
         eng.enemyProjectiles = eng.enemyProjectiles || [];
         const ang = Math.atan2(p.y - e.y, p.x - e.x);
         eng.enemyProjectiles.push({
           x: e.x,
           y: e.y,
-          vx: Math.cos(ang) * 195,
-          vy: Math.sin(ang) * 195,
+          vx: Math.cos(ang) * 215,
+          vy: Math.sin(ang) * 215,
           radius: 8,
-          damage: Math.max(10, Math.round(e.damage * 0.82)),
+          damage: Math.max(11, Math.round(e.damage * 0.85)),
           life: 2.9,
           color: "#c084fc",
         });

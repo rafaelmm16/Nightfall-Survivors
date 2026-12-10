@@ -199,8 +199,8 @@ export class FloatingText {
   public text: string;
   public color: string;
   public size: number;
-  public life = 0.65;
-  public maxLife = 0.65;
+  public life = 0.48;
+  public maxLife = 0.48;
   public outlineColor: string;
   public glowColor?: string;
   public isCrit: boolean;
@@ -210,7 +210,7 @@ export class FloatingText {
     y: number,
     text: string,
     color = '#ffffff',
-    size = 14,
+    size = 13,
     opts?: { outlineColor?: string; glowColor?: string; isCrit?: boolean }
   ) {
     this.x = x;
@@ -218,31 +218,27 @@ export class FloatingText {
     this.text = text;
     this.color = color;
     this.size = size;
-    this.outlineColor = opts?.outlineColor ?? 'rgba(0,0,0,0.88)';
+    this.outlineColor = opts?.outlineColor ?? 'rgba(0,0,0,0.85)';
     this.glowColor = opts?.glowColor;
     this.isCrit = Boolean(opts?.isCrit);
   }
 
   update(dt: number): void {
-    this.y -= (this.isCrit ? 42 : 34) * dt;
+    this.y -= (this.isCrit ? 38 : 30) * dt;
     this.life -= dt;
   }
 
   draw(ctx: CanvasRenderingContext2D, camX: number, camY: number): void {
     const alpha = Math.max(0, this.life / this.maxLife);
-    const popScale = 1 + Math.sin((1 - alpha) * Math.PI) * (this.isCrit ? 0.36 : 0.22);
+    const popScale = 1 + Math.sin((1 - alpha) * Math.PI) * (this.isCrit ? 0.2 : 0.1);
     ctx.save();
     ctx.translate(this.x - camX, this.y - camY);
     ctx.scale(popScale, popScale);
-    ctx.globalAlpha = alpha;
-    ctx.font = `900 ${this.size}px "Segoe UI", sans-serif`;
+    ctx.globalAlpha = this.isCrit ? alpha : alpha * 0.82;
+    ctx.font = `800 ${this.size}px "Segoe UI", sans-serif`;
     ctx.textAlign = 'center';
-    if (this.glowColor) {
-      ctx.shadowColor = this.glowColor;
-      ctx.shadowBlur = this.isCrit ? 10 : 6;
-    }
     ctx.strokeStyle = this.outlineColor;
-    ctx.lineWidth = this.isCrit ? 3.8 : 3.2;
+    ctx.lineWidth = this.isCrit ? 2.8 : 2.2;
     ctx.strokeText(this.text, 0, 0);
     ctx.fillStyle = this.color;
     ctx.fillText(this.text, 0, 0);

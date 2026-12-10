@@ -329,28 +329,29 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
               ? 'rgba(192, 132, 252, 0.85)'
               : 'rgba(156, 122, 67, 0.65)';
 
+  // Draw road grid lines directly in O(rows + cols) instead of O(rows * cols) per-tile fillRects
+  ctx.fillStyle = roadColor;
   for (let r = minRow; r <= maxRow; r++) {
-    const roadR = isRoadRow(r, eng.mapId);
-    for (let c = minCol; c <= maxCol; c++) {
-      const roadC = isRoadCol(c, eng.mapId);
-      const wx = (c + 0.5) * tile;
-      const wy = (r + 0.5) * tile;
-      const mx = cx + (wx - p.x) * scale;
-      const my = cy + (wy - p.y) * scale;
+    if (!isRoadRow(r, eng.mapId)) continue;
+    const my = cy + ((r + 0.5) * tile - p.y) * scale;
+    ctx.fillRect(x0 + 2, my - 1, size - 4, 2);
+  }
+  for (let c = minCol; c <= maxCol; c++) {
+    if (!isRoadCol(c, eng.mapId)) continue;
+    const mx = cx + ((c + 0.5) * tile - p.x) * scale;
+    ctx.fillRect(mx - 1, y0 + 2, 2, size - 4);
+  }
 
-      if (roadR || roadC) {
-        ctx.fillStyle = roadColor;
-        ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
-        continue;
-      }
-
-      const h = tileHash(c, r, 1);
-      if (h > 0.965) {
-        ctx.fillStyle = landmarkColor;
-        ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
-      } else if (h > 0.865) {
-        ctx.fillStyle = 'rgba(125, 112, 97, 0.32)';
-        ctx.fillRect(mx - 1, my - 1, 2, 2);
+  // Only plot major landmarks on larger desktop minimaps to save hundreds of draw calls on mobile
+  if (!isTouchLayout) {
+    ctx.fillStyle = landmarkColor;
+    for (let r = minRow; r <= maxRow; r += 2) {
+      for (let c = minCol; c <= maxCol; c += 2) {
+        if (tileHash(c, r, 1) > 0.965) {
+          const mx = cx + ((c + 0.5) * tile - p.x) * scale;
+          const my = cy + ((r + 0.5) * tile - p.y) * scale;
+          ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+        }
       }
     }
   }

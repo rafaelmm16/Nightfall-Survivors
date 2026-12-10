@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Toaster } from 'sonner';
+import { getAdaptiveMultipliers } from '@/game/adaptiveDifficulty';
 import { gameAudio } from '@/game/audio';
 import { applyConstellationTalents } from '@/game/constellation';
 import {
@@ -224,6 +225,9 @@ export default function SurvivorGame() {
       areaMult: p.areaMult,
       xpMult: p.xpMult,
       goldMult: p.goldBonusMult,
+      adaptiveIntensity: Number(getAdaptiveMultipliers(eng).intensity.toFixed(2)),
+      adaptiveTier: getAdaptiveMultipliers(eng).tier,
+      adaptiveLabel: getAdaptiveMultipliers(eng).label,
     });
   }, []);
 
@@ -330,10 +334,10 @@ export default function SurvivorGame() {
 
       const viewW = window.innerWidth;
       const viewH = window.innerHeight;
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 6; i++) {
         spawnEnemy(fresh, viewW, viewH);
       }
-      spawnScatteredItems(fresh, 14, 180, 760);
+      spawnScatteredItems(fresh, 5, 220, 740);
 
       clearInputs();
       setUpgradeChoices([]);
@@ -394,22 +398,10 @@ export default function SurvivorGame() {
           p.evolveWeapon(wId);
           gameAudio.playFusion();
           incrementTotalEvos();
-          confetti({
-            particleCount: 75,
-            spread: 85,
-            origin: { y: 0.6 },
-            colors: ['#f0abfc', '#fde047', '#38bdf8', '#e879f9'],
-          });
         } else if (choice.isEvolution) {
           p.evolveWeapon(wId);
           gameAudio.playEvolution();
           incrementTotalEvos();
-          confetti({
-            particleCount: 55,
-            spread: 70,
-            origin: { y: 0.65 },
-            colors: ['#fde047', '#f59e0b', '#fef3c7'],
-          });
         } else {
           p.addWeapon(wId, eng.mode === 'infinite' || Boolean(p.weapons[wId]?.evolved));
           gameAudio.playUiClick();
@@ -424,19 +416,11 @@ export default function SurvivorGame() {
         const dx = e.x - p.x;
         const dy = e.y - p.y;
         const d = Math.hypot(dx, dy);
-        if (d > 0 && d < 160) {
-          e.knockX += (dx / d) * 360;
-          e.knockY += (dy / d) * 360;
+        if (d > 0 && d < 105) {
+          e.knockX += (dx / d) * 165;
+          e.knockY += (dy / d) * 165;
         }
       }
-      eng.visualEffects.push({
-        kind: 'explosion',
-        x: p.x,
-        y: p.y,
-        radius: 150,
-        life: 0.3,
-        maxLife: 0.3,
-      });
 
       eng.state = 'playing';
       if (!preserveJoystick) clearTransientInputs();
@@ -688,22 +672,27 @@ export default function SurvivorGame() {
     if (!ctx) return;
 
     const handleResize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const mobileCap = isTouchRef.current || window.innerWidth < 820 ? 1.35 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, mobileCap);
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      canvas.width = vw * dpr;
-      canvas.height = vh * dpr;
+      canvas.width = Math.round(vw * dpr);
+      canvas.height = Math.round(vh * dpr);
       canvas.style.width = `${vw}px`;
       canvas.style.height = `${vh}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      lastRenderedPausedState = '';
     };
+    let lastRenderedPausedState = '';
     handleResize();
     window.addEventListener('resize', handleResize);
     window.visualViewport?.addEventListener('resize', handleResize);
 
-    const pixi = new PixiVfxOverlay();
-    pixiRef.current = pixi;
-    if (shellRef.current) {
+    // Skip the second full-screen WebGL bloom canvas on mobile/touch devices to preserve 60fps & battery
+    const isMobilePerf = initialTouch || window.innerWidth < 820;
+    if (!isMobilePerf && shellRef.current) {
+      const pixi = new PixiVfxOverlay();
+      pixiRef.current = pixi;
       pixi.init(shellRef.current).then((ok) => {
         if (ok) useGameStore.getState().setRendererBackend('webgl');
       });
@@ -751,14 +740,6 @@ export default function SurvivorGame() {
           onChestOpen: (reward) => {
             setChestReward(reward);
             setGameState('chest');
-            if (reward.isEvolution || reward.tier >= 3) {
-              confetti({
-                particleCount: reward.tier === 5 ? 90 : 55,
-                spread: 85,
-                origin: { y: 0.55 },
-                colors: ['#fde047', '#f59e0b', '#c084fc', '#38bdf8'],
-              });
-            }
           },
           onMerchantOpen: () => {
             const offers = engRef.current.merchant?.offers ?? [];
@@ -799,8 +780,25 @@ export default function SurvivorGame() {
         });
       }
 
-      renderGame(ctx, canvas, eng);
-      pixiRef.current?.update(eng, dt);
+      const isStaticModal =
+        eng.state === 'levelup' ||
+        eng.state === 'paused' ||
+        eng.state === 'chest' ||
+        eng.state === 'merchant' ||
+        eng.state === 'gameover';
+
+      if (isStaticModal) {
+        // Render once when entering a modal (or after resize) instead of burning 60fps behind paused overlays
+        if (lastRenderedPausedState !== eng.state) {
+          lastRenderedPausedState = eng.state;
+          renderGame(ctx, canvas, eng);
+          pixiRef.current?.update(eng, 0);
+        }
+      } else {
+        lastRenderedPausedState = '';
+        renderGame(ctx, canvas, eng);
+        pixiRef.current?.update(eng, dt);
+      }
       rafId = requestAnimationFrame(frame);
     };
 
@@ -820,7 +818,7 @@ export default function SurvivorGame() {
   return (
     <div
       ref={shellRef}
-      className="game-shell"
+      className={`game-shell${gameState === 'playing' ? ' is-playing' : ''}`}
       onContextMenu={(e) => {
         if (gameState === 'playing') e.preventDefault();
       }}
@@ -829,6 +827,7 @@ export default function SurvivorGame() {
       <Toaster
         theme="dark"
         position="top-center"
+        offset={isTouch ? 34 : 16}
         toastOptions={{
           style: {
             background: '#181513',

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nightfall Survivors</string>
+    <string name="title_activity_main">Nightfall Survivors</string>
+    <string name="package_name">com.rafaelmm16.nightfallsurvivors</string>
+    <string name="custom_url_scheme">com.rafaelmm16.nightfallsurvivors</string>
+</resources>

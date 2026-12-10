@@ -38,6 +38,18 @@
   /* Tactile Panel Shadows */
   --shadow-plate: inset 0 1px 0 rgba(235, 226, 208, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.65), 0 8px 24px rgba(0, 0, 0, 0.72);
   --shadow-inset: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+
+  /* Mobile Fullscreen & Notch Safe-Area Tokens */
+  --native-inset-top: 0px;
+  --native-inset-bottom: 0px;
+  --native-inset-left: 0px;
+  --native-inset-right: 0px;
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--native-inset-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-inset-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--native-inset-left, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--native-inset-right, 0px));
+  --mobile-gesture-top: max(30px, calc(var(--safe-top) + 12px));
+  --mobile-gesture-bottom: max(8px, var(--safe-bottom));
 }
 
 * {
@@ -125,6 +137,10 @@ input[type='checkbox'] {
   color: var(--text-main);
 }
 
+.game-shell.is-playing {
+  touch-action: none;
+}
+
 .game-canvas {
   display: block;
   width: 100%;
@@ -134,7 +150,7 @@ input[type='checkbox'] {
 
 .unlock-banner {
   position: fixed;
-  top: 20px;
+  top: max(18px, calc(var(--safe-top) + 12px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
@@ -143,6 +159,7 @@ input[type='checkbox'] {
   align-items: center;
   gap: 8px;
   padding: 9px 18px;
+  max-width: calc(100vw - 24px);
   border-radius: 2px;
   background: #1b1714;
   border: 1px solid var(--border-brass-bright);
@@ -153,4 +170,12 @@ input[type='checkbox'] {
   font-weight: 700;
   letter-spacing: 0.08em;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(235, 226, 208, 0.12);
+}
+
+@media (max-width: 920px), (max-height: 520px) {
+  .unlock-banner {
+    top: calc(var(--mobile-gesture-top) + 6px);
+    padding: 7px 14px;
+    font-size: 11.5px;
+  }
 }

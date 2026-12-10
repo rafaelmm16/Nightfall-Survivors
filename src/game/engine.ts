@@ -1,3 +1,9 @@
+import {
+  createInitialAdaptiveState,
+  getAdaptiveMultipliers,
+  recordAdaptiveKill,
+  updateAdaptiveDifficulty,
+} from "./adaptiveDifficulty";
 import { gameAudio } from "./audio";
 import { isBranchMastered } from "./constellation";
 import {
@@ -40,6 +46,7 @@ import {
   spawnEnemy,
   spawnParticles,
   spawnScatteredItems,
+  spawnWaveFormation,
 } from "./spawner";
 import { clampPlayersToEclipseArena, spawnFinalEclipseBoss, updateEclipseArena } from "./finalBoss";
 import {
@@ -96,7 +103,7 @@ export function createInitialEngineState(
     visualEffects: [],
     elapsed: 0,
     spawnTimer: 0,
-    nextBossTime: mode === "boss_rush" ? 8 : 50,
+    nextBossTime: mode === "boss_rush" ? 12 : 60,
     bossCount: 0,
     freezeTimer: 0,
     maxCombo: 0,
@@ -110,26 +117,30 @@ export function createInitialEngineState(
     hudTick: 0,
     activeChallenge: null,
     challengeCooldown: 30,
-    nextMiniBossTime: 28,
+    nextMiniBossTime: 40,
     rerollsLeft: 3,
     banishesLeft: 2,
     banishedIds: [],
     shrines: [],
     destructibles: [],
     nightEvent: null,
-    nextNightEventTime: 70,
+    nextNightEventTime: 75,
     comboCount: 0,
     comboTimer: 0,
     ultCharge: 0,
     nextGoblinTime: 75,
+    nextFormationTime: 30,
+    formationCount: 0,
+    adaptive: createInitialAdaptiveState(),
   };
 }
 
 export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boolean {
   const p = eng.player;
   if (!p || eng.state !== "playing" || p.dashCooldown > 0) return false;
-  let dx = dirX ?? p.facingX;
-  let dy = dirY ?? p.facingY;
+  const useJoyDir = dirX === undefined && dirY === undefined && eng.joyVec.active;
+  let dx = dirX ?? (useJoyDir ? eng.joyVec.x : p.facingX);
+  let dy = dirY ?? (useJoyDir ? eng.joyVec.y : p.facingY);
   const mag = Math.hypot(dx, dy);
   if (mag > 0.01) {
     dx /= mag;
@@ -140,14 +151,14 @@ export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boo
   }
   p.dashDirX = dx;
   p.dashDirY = dy;
-  p.dashTimer = 0.22 * p.dashPowerMult;
+  p.dashTimer = 0.21 * p.dashPowerMult;
   p.dashCooldown = p.dashCooldownDuration;
-  p.parryWindowTimer = 0.35;
-  p.invulnTimer = Math.max(p.invulnTimer, 0.26 * p.dashPowerMult);
+  p.parryWindowTimer = 0.24;
+  p.invulnTimer = Math.max(p.invulnTimer, 0.22 * p.dashPowerMult);
   const dashStyleId = eng.settings?.dashStyle ?? "classic";
   const dashStyle = DASH_STYLES.find((d) => d.id === dashStyleId) || DASH_STYLES[0];
-  spawnParticles(eng, p.x, p.y, dashStyle.color, 10, 185);
-  spawnParticles(eng, p.x, p.y, dashStyle.secondaryColor, 5, 140);
+  spawnParticles(eng, p.x, p.y, dashStyle.color, 6, 170);
+  spawnParticles(eng, p.x, p.y, dashStyle.secondaryColor, 3, 130);
   if (dashStyleId === "thunder_step") {
     eng.visualEffects.push({
       kind: "lightning",
@@ -519,29 +530,61 @@ export function updateEngine(
   const diff = getDifficultyDef(eng.difficulty);
   const curseSpawnMult = curses.includes("frenzy") ? 1.45 : 1;
   const modeSpawnMult = eng.mode === "hyper" ? 1.2 : eng.mode === "boss_rush" ? 1.15 : 1;
+  const baseMaxEnemies = eng.isTouch
+    ? Math.min(185, 30 + Math.floor(eng.elapsed * 1.15))
+    : Math.min(400, 38 + Math.floor(eng.elapsed * 1.55));
+  const adaptive = updateAdaptiveDifficulty(eng, dt, baseMaxEnemies);
+  const maxEnemies = Math.max(
+    18,
+    Math.min(eng.isTouch ? 210 : 440, Math.round(baseMaxEnemies * (0.78 + adaptive.spawnMult * 0.24))),
+  );
   eng.spawnTimer -= dt;
-  const maxEnemies = Math.min(420, 44 + Math.floor(eng.elapsed * 1.65));
   const spawnInterval = Math.max(
-    0.08,
-    (0.78 - eng.elapsed * 0.0055) / (diff.spawnRateMult * curseSpawnMult * modeSpawnMult),
+    0.09,
+    (0.84 - eng.elapsed * 0.0052) /
+      (diff.spawnRateMult * adaptive.spawnMult * curseSpawnMult * modeSpawnMult),
   );
   if (!eng.eclipseArena && eng.spawnTimer <= 0 && eng.enemies.length < maxEnemies) {
     eng.spawnTimer = spawnInterval;
-    const batch =
+    const baseBatch =
       eng.elapsed > 180
         ? 5
         : eng.elapsed > 110
           ? 4
           : eng.elapsed > 55
             ? 3
-            : eng.elapsed > 20
+            : eng.elapsed > 22
               ? 2
               : 1;
+    const batch = Math.max(
+      1,
+      Math.min(6, Math.round(baseBatch * (adaptive.spawnMult > 1.25 ? 1.18 : adaptive.spawnMult < 0.85 ? 0.78 : 1))),
+    );
     for (let i = 0; i < batch; i++) spawnEnemy(eng, viewW, viewH);
   }
 
-  if (eng.pickups.length < 160 && Math.random() < dt * 0.3) {
-    spawnScatteredItems(eng, 1, 460, 840);
+  // Periodic tactical formations (encirclement ring / forward ambush) paced by adaptive director
+  if (
+    !eng.eclipseArena &&
+    eng.elapsed >= (eng.nextFormationTime ?? 30) &&
+    eng.enemies.length < maxEnemies - 6
+  ) {
+    const hpRatio = p.maxHp > 0 ? p.hp / p.maxHp : 1;
+    if (hpRatio < 0.35 && (eng.adaptive?.recentDamageTaken ?? 0) > 0.45) {
+      // Player is critically low — delay ambush slightly to allow recovery
+      eng.nextFormationTime = eng.elapsed + 10;
+    } else {
+      const fIdx = eng.formationCount ?? 0;
+      eng.formationCount = fIdx + 1;
+      const baseGap = eng.mode === "hyper" ? 22 : 30;
+      const adaptiveGap = Math.round(baseGap / Math.max(0.75, Math.min(1.25, adaptive.spawnMult)));
+      eng.nextFormationTime = eng.elapsed + adaptiveGap;
+      spawnWaveFormation(eng, viewW, viewH, fIdx % 2 === 0 ? "ring" : "ambush");
+    }
+  }
+
+  if (eng.pickups.length < 130 && Math.random() < dt * 0.16) {
+    spawnScatteredItems(eng, 1, 480, 860);
   }
 
   const hasBossAlive = eng.enemies.some((e) => e.isBoss && e.hp > 0);
@@ -598,6 +641,7 @@ export function updateEngine(
     if (enemy.dead) return;
     enemy.dead = true;
     p.kills++;
+    recordAdaptiveKill(eng);
 
     const killEffectId = eng.settings?.killEffect ?? "classic";
     if (
@@ -899,17 +943,19 @@ export function updateEngine(
         }
       }
       const roll = Math.random();
-      if (roll < 0.012 && !noHeal)
+      const adaptiveHealBonus = getAdaptiveMultipliers(eng).healDropBonus;
+      const healThreshold = 0.014 + adaptiveHealBonus;
+      if (roll < healThreshold && !noHeal)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "heal", 30));
-      else if (roll < 0.018)
+      else if (roll < healThreshold + 0.006)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "magnet", 1));
-      else if (roll < 0.022)
+      else if (roll < healThreshold + 0.01)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "nuke", 1));
-      else if (roll < 0.025)
+      else if (roll < healThreshold + 0.013)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "freeze_all", 1));
-      else if (roll < 0.028)
+      else if (roll < healThreshold + 0.016)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "frenzy_orb", 1));
-      else if (roll < 0.056)
+      else if (roll < healThreshold + 0.044)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "gold", 7));
       else if (eng.pickups.length < 200) {
         const xpKind =
@@ -1071,27 +1117,29 @@ export function updateEngine(
       enemy.slowTimer = 0;
       enemy.burnTimer = 0;
       dmg = Math.round(dmg * 1.6);
-      eng.visualEffects.push({
-        kind: "explosion",
-        x: enemy.x,
-        y: enemy.y,
-        radius: 68,
-        life: 0.25,
-        maxLife: 0.25,
-      });
+      if (eng.visualEffects.length < (eng.isTouch ? 14 : 22)) {
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: enemy.x,
+          y: enemy.y,
+          radius: 56,
+          life: 0.2,
+          maxLife: 0.2,
+        });
+      }
       gameAudio.playReaction("thermal");
-      if (eng.floatingTexts.length < 40) {
+      if (eng.floatingTexts.length < (eng.isTouch ? 14 : 20)) {
         eng.floatingTexts.push(
-          new FloatingText(enemy.x, enemy.y - enemy.radius - 16, "❄️🔥 CHOQUE TÉRMICO!", "#38bdf8", 14),
+          new FloatingText(enemy.x, enemy.y - enemy.radius - 14, "TÉRMICO!", "#38bdf8", 12),
         );
       }
     } else if (isLightningWeapon && enemy.poisonTimer > 0) {
       enemy.poisonTimer = 0;
       dmg = Math.round(dmg * 1.55);
       gameAudio.playReaction("overload");
-      if (eng.floatingTexts.length < 40) {
+      if (eng.floatingTexts.length < (eng.isTouch ? 14 : 20)) {
         eng.floatingTexts.push(
-          new FloatingText(enemy.x, enemy.y - enemy.radius - 16, "⚡🧪 SOBRECARGA!", "#a3e635", 14),
+          new FloatingText(enemy.x, enemy.y - enemy.radius - 14, "SOBRECARGA!", "#a3e635", 12),
         );
       }
     }
@@ -1099,9 +1147,9 @@ export function updateEngine(
     enemy.hp -= dmg;
     if (isCrit && !enemy.isBoss && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.18) {
       enemy.hp = 0;
-      if (eng.floatingTexts.length < 40) {
+      if (eng.floatingTexts.length < (eng.isTouch ? 14 : 20)) {
         eng.floatingTexts.push(
-          new FloatingText(enemy.x, enemy.y - enemy.radius - 14, "EXECUTADO!", "#f43f5e", 15),
+          new FloatingText(enemy.x, enemy.y - enemy.radius - 14, "EXECUÇÃO", "#f43f5e", 13),
         );
       }
     }
@@ -1113,18 +1161,19 @@ export function updateEngine(
     if (p.weapons[weaponId]) {
       p.weapons[weaponId]!.damageDealt += dmg;
     }
-    if (eng.settings?.showDamageNumbers !== false && eng.floatingTexts.length < 40) {
+    const maxFloatTexts = eng.isTouch ? 12 : 18;
+    const allowChipText = isCrit || dmg >= 45 || eng.floatingTexts.length < 6;
+    if (eng.settings?.showDamageNumbers !== false && allowChipText && eng.floatingTexts.length < maxFloatTexts) {
       const dmgStyle = getDamageTextOptions(eng.settings?.damageStyle, isCrit);
       eng.floatingTexts.push(
         new FloatingText(
-          enemy.x + (Math.random() - 0.5) * 14,
+          enemy.x + (Math.random() - 0.5) * 12,
           enemy.y - enemy.radius - 4,
           isCrit ? `${dmg}!` : String(dmg),
           isCrit ? dmgStyle.critColor : dmg >= 45 ? dmgStyle.heavyColor : dmgStyle.normalColor,
-          isCrit ? 17 : dmg >= 45 ? 16 : 13,
+          isCrit ? 14 : dmg >= 45 ? 12.5 : 11,
           {
             outlineColor: dmgStyle.outlineColor,
-            glowColor: dmgStyle.glowColor,
             isCrit,
           },
         ),
@@ -1472,7 +1521,8 @@ export function updateEngine(
   }
 
   eng.hudTick += dt;
-  if (eng.hudTick >= 0.08 || leveledUp) {
+  const hudSyncInterval = eng.isTouch ? 0.16 : 0.08;
+  if (eng.hudTick >= hudSyncInterval || leveledUp) {
     eng.hudTick = 0;
     cb.onDailyProgress?.({ elapsed: Math.floor(eng.elapsed), level: p.level });
     cb.onSyncHud(activeBoss);

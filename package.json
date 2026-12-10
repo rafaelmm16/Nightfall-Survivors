@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:mobile": "node scripts/build-mobile.mjs",
+    "cap:sync": "npx cap sync android",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -24,6 +26,8 @@
   },
   "homepage": "https://github.com/rafaelmm16/Survivor-Game#readme",
   "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/core": "^9.1.0",
     "@iconify-json/game-icons": "^1.2.4",
     "canvas-confetti": "^1.9.4",
     "idb-keyval": "^6.3.0",
@@ -45,6 +49,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
+    "@capacitor/cli": "^9.1.0",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^26.6.6",
     "@types/rbush": "^4.0.0",

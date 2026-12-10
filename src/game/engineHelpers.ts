@@ -1,3 +1,4 @@
+import { recordAdaptiveDamage, recordAdaptiveRevival } from "./adaptiveDifficulty";
 import { gameAudio } from "./audio";
 import { EnemyId, WEAPONS, WeaponId } from "./data";
 import { Enemy, FloatingText, Pickup, Player, Projectile } from "./entities";
@@ -39,34 +40,34 @@ export function applyPlayerHazardDamage(
   // Prevent multi-frame parry spam during Gideon's 3.5s Ultimate Perfect Parry
   if (isPerfectParry && p.parryFlashTimer > 0.15) return false;
   if (isPerfectParry || (p.parryChance > 0 && Math.random() < p.parryChance)) {
-    p.invulnTimer = Math.max(p.invulnTimer, 0.55);
+    p.invulnTimer = Math.max(p.invulnTimer, 0.42);
     if (p.parryWindowTimer <= 0.5) {
       p.parryWindowTimer = 0;
     }
-    p.parryFlashTimer = 0.45;
-    p.dashCooldown *= 0.5;
-    eng.screenFlash = { color: isPerfectParry ? "#fde047" : "#38bdf8", alpha: isPerfectParry ? 0.28 : 0.18 };
+    p.parryFlashTimer = 0.35;
+    p.dashCooldown *= 0.65;
+    eng.screenFlash = { color: isPerfectParry ? "#fde047" : "#38bdf8", alpha: isPerfectParry ? 0.14 : 0.1 };
     if (!(eng.curses || []).includes("no_heal")) {
       const bastionKey = (eng.unlockedTalents ?? []).includes("bastion_key");
-      p.healWithShield((isPerfectParry ? 8 : 5) + (bastionKey ? 15 : 0));
+      p.healWithShield((isPerfectParry ? 5 : 3) + (bastionKey ? 12 : 0));
     }
     if ((eng.unlockedTalents ?? []).includes("bastion_key")) {
       eng.parryHasteTimer = Math.max(eng.parryHasteTimer ?? 0, 4.0);
     }
     eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + (isPerfectParry ? 6 : 4));
     gameAudio.playParry(isPerfectParry);
-    spawnParticles(eng, p.x, p.y, isPerfectParry ? "#fde047" : "#38bdf8", 20, 230);
-    const shockR = isPerfectParry ? 175 : 145;
+    spawnParticles(eng, p.x, p.y, isPerfectParry ? "#fde047" : "#38bdf8", 10, 210);
+    const shockR = isPerfectParry ? 140 : 120;
     eng.visualEffects.push({
       kind: "explosion",
       x: p.x,
       y: p.y,
       radius: shockR,
       evolved: true,
-      life: 0.28,
-      maxLife: 0.28,
+      life: 0.22,
+      maxLife: 0.22,
     });
-    const riposteDmg = Math.round((isPerfectParry ? 115 : 75) * p.damageMult);
+    const riposteDmg = Math.round((isPerfectParry ? 85 : 58) * p.damageMult);
     for (const e of eng.enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - p.x;
@@ -144,6 +145,7 @@ export function applyPlayerHazardDamage(
     );
   }
   if (hpLost > 0 || shieldLost > 0) {
+    recordAdaptiveDamage(eng, hpLost, shieldLost);
     if ((eng.unlockedTalents ?? []).includes("blood_3")) {
       p.furyBuffTimer = Math.max(p.furyBuffTimer, 3.5);
     }
@@ -185,6 +187,7 @@ export function applyPlayerHazardDamage(
   if (p.hp <= 0) {
     if (p.revivalsUsed < (p.passives.revival || 0) + p.bonusRevivals) {
       p.revivalsUsed += 1;
+      recordAdaptiveRevival(eng);
       p.hp = Math.max(1, Math.round(p.maxHp * 0.5));
       p.invulnTimer = 2.5;
       eng.screenShake = 14;

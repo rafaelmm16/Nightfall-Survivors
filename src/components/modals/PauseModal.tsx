@@ -81,6 +81,14 @@ export function PauseModal({
         <div className="levelup-tag">
           <DifficultyIcon id={diff.id} size={12} />
           <span>{diff.name.toUpperCase()}</span>
+          {hud.adaptiveLabel && (
+            <>
+              <span className="levelup-tag-sep">·</span>
+              <span>
+                ADAPTATIVA: {hud.adaptiveLabel.toUpperCase()} (×{(hud.adaptiveIntensity ?? 1).toFixed(2)})
+              </span>
+            </>
+          )}
         </div>
         <h2>JOGO PAUSADO</h2>
 

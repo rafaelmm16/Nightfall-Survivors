@@ -1,3 +1,4 @@
+import { getAdaptiveMultipliers } from './adaptiveDifficulty';
 import { gameAudio } from './audio';
 import { ENEMY_TYPES } from './data';
 import { Enemy, FloatingText } from './entities';
@@ -82,10 +83,14 @@ export function spawnFinalEclipseBoss(eng: EngineState): void {
 
   const diff = getDifficultyDef(eng.difficulty);
   const mapDef = getMapDef(eng.mapId);
-  const timeScale = 1 + Math.min(3.0, eng.elapsed / 240);
-  const hpMult = 1.9 * diff.enemyHpMult * timeScale;
-  const dmgMult = 1.35 * diff.enemyDmgMult * mapDef.enemyDmgMult;
-  const spdMult = 1.08 * diff.enemySpeedMult * mapDef.enemySpeedMult;
+  const adaptive = getAdaptiveMultipliers(eng);
+  const bossAdaptiveHp = Math.max(0.82, Math.min(1.45, adaptive.hpMult));
+  const bossAdaptiveDmg = Math.max(0.84, Math.min(1.25, adaptive.dmgMult));
+  const bossAdaptiveSpd = Math.max(0.9, Math.min(1.12, adaptive.speedMult));
+  const timeScale = 1 + Math.min(2.6, eng.elapsed / 250);
+  const hpMult = 1.85 * diff.enemyHpMult * bossAdaptiveHp * timeScale;
+  const dmgMult = 1.3 * diff.enemyDmgMult * bossAdaptiveDmg * mapDef.enemyDmgMult;
+  const spdMult = 1.06 * diff.enemySpeedMult * bossAdaptiveSpd * mapDef.enemySpeedMult;
 
   const boss = new Enemy(ENEMY_TYPES.boss_eclipse, p.x, p.y - 240, hpMult, dmgMult, spdMult);
   boss.attackCooldown = 2.0;
@@ -125,7 +130,8 @@ export function updateEclipseArena(
   if (arena.phase === 1 && hpRatio <= 0.65) {
     arena.phase = 2;
     const diff = getDifficultyDef(eng.difficulty);
-    const pillarHp = Math.round(420 * diff.enemyHpMult);
+    const adaptive = getAdaptiveMultipliers(eng);
+    const pillarHp = Math.round(420 * diff.enemyHpMult * Math.max(0.82, Math.min(1.4, adaptive.hpMult)));
     arena.pillars = [0, 1, 2].map((i) => {
       const a = (Math.PI * 2 * i) / 3 - Math.PI / 2;
       return {
