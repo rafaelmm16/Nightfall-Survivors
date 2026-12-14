@@ -94,8 +94,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
   smoothLookX += (targetLookX - smoothLookX) * 0.08;
   smoothLookY += (targetLookY - smoothLookY) * 0.08;
 
-  const shakeX = eng.screenShake > 0 ? (Math.random() - 0.5) * eng.screenShake : 0;
-  const shakeY = eng.screenShake > 0 ? (Math.random() - 0.5) * eng.screenShake : 0;
+  const shakeAmt = eng.screenShake > 0 ? eng.screenShake : 0;
+  const shakeX =
+    shakeAmt > 0
+      ? (Math.sin(eng.elapsed * 78) * 0.55 + (Math.random() - 0.5) * 0.9) * shakeAmt
+      : 0;
+  const shakeY =
+    shakeAmt > 0
+      ? (Math.cos(eng.elapsed * 92) * 0.55 + (Math.random() - 0.5) * 0.9) * shakeAmt
+      : 0;
   const camX = p.x - viewW / 2 + smoothLookX + shakeX;
   const camY = p.y - viewH / 2 + smoothLookY + shakeY;
 

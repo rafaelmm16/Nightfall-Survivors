@@ -15,7 +15,7 @@ import {
   MapId,
   WeaponId,
 } from "./data";
-import { Enemy, FloatingText, Pickup, Projectile } from "./entities";
+import { Enemy, FloatingText, Particle, Pickup, Projectile } from "./entities";
 import {
   createKillEffectParticles,
   createTrailParticles,
@@ -154,6 +154,7 @@ export function triggerDash(eng: EngineState, dirX?: number, dirY?: number): boo
   p.dashDirX = dx;
   p.dashDirY = dy;
   p.dashTimer = 0.21 * p.dashPowerMult;
+  p.dashMaxDuration = p.dashTimer;
   p.dashCooldown = p.dashCooldownDuration;
   p.parryWindowTimer = 0.24;
   p.invulnTimer = Math.max(p.invulnTimer, 0.22 * p.dashPowerMult);
@@ -432,6 +433,8 @@ export function updateEngine(
   if (p.attackAnimTimer > 0) p.attackAnimTimer = Math.max(0, p.attackAnimTimer - dt);
   if (p.hurtAnimTimer > 0) p.hurtAnimTimer = Math.max(0, p.hurtAnimTimer - dt);
   if (p.dashRecoverTimer > 0) p.dashRecoverTimer = Math.max(0, p.dashRecoverTimer - dt);
+  if (p.collectAnimTimer > 0) p.collectAnimTimer = Math.max(0, p.collectAnimTimer - dt);
+  if (p.levelUpAnimTimer > 0) p.levelUpAnimTimer = Math.max(0, p.levelUpAnimTimer - dt);
   p.facingVisual += (p.facingSign - p.facingVisual) * Math.min(1, dt * 18);
   if (p.displayHp > p.hp) {
     p.displayHp = Math.max(p.hp, p.displayHp - Math.max(18, (p.displayHp - p.hp) * 4.5) * dt);
@@ -446,7 +449,10 @@ export function updateEngine(
   if (p.dashTimer > 0) {
     p.dashTimer = Math.max(0, p.dashTimer - dt);
     if (p.dashTimer === 0) {
-      p.dashRecoverTimer = 0.15;
+      p.dashRecoverTimer = 0.16;
+      if (!eng.settings?.reducedParticles && eng.particles.length < 160) {
+        eng.particles.push(new Particle(p.x, p.y + 14, 0, 0, "rgba(235, 226, 208, 0.7)", 12, 0.2, "ring"));
+      }
     }
     const hyperSpd = eng.mode === "hyper" ? 1.35 : 1;
     if (Math.abs(p.dashDirX) > 0.08) p.facingSign = p.dashDirX >= 0 ? 1 : -1;
@@ -642,6 +648,20 @@ export function updateEngine(
     ) {
       const spawned = createKillEffectParticles(enemy.x, enemy.y, killEffectId, enemy.isBoss);
       for (const sp of spawned) eng.particles.push(sp);
+    } else if (!eng.settings?.reducedParticles && eng.particles.length < 165) {
+      const popColor = enemy.isBoss ? "#fde047" : enemy.isMiniBoss ? "#fbbf24" : enemy.type.color || "#cbd5e1";
+      eng.particles.push(
+        new Particle(
+          enemy.x,
+          enemy.y,
+          0,
+          0,
+          popColor,
+          enemy.isBoss ? 26 : enemy.isMiniBoss ? 18 : 11,
+          enemy.isBoss ? 0.34 : 0.2,
+          "ring",
+        ),
+      );
     }
 
     // ❄️ Elemental Shatter on slowed enemy death
@@ -1348,20 +1368,33 @@ export function updateEngine(
   let leveledUp = false;
   for (let i = eng.pickups.length - 1; i >= 0; i--) {
     const pk = eng.pickups[i];
+    if (pk.spawnAnim < 1) {
+      pk.spawnAnim = Math.min(1, pk.spawnAnim + dt * 4.6);
+    }
     const dx = p.x - pk.x;
     const dy = p.y - pk.y;
     const distSq = dx * dx + dy * dy;
 
     if (pk.kind !== "chest" && distSq <= pRadiusSq) pk.magnetized = true;
     if (pk.magnetized && distSq > 1) {
+      pk.magnetTime += dt;
       const dist = Math.sqrt(distSq);
-      pk.x += (dx / dist) * 480 * dt;
-      pk.y += (dy / dist) * 480 * dt;
+      // Brief outward anticipation kick before accelerating smoothly into the player
+      if (pk.magnetTime < 0.085) {
+        const kickSpd = 120 * (1 - pk.magnetTime / 0.085);
+        pk.x -= (dx / dist) * kickSpd * dt;
+        pk.y -= (dy / dist) * kickSpd * dt;
+      } else {
+        const pullSpd = Math.min(760, 360 + (pk.magnetTime - 0.085) * 1150);
+        pk.x += (dx / dist) * pullSpd * dt;
+        pk.y += (dy / dist) * pullSpd * dt;
+      }
     }
 
     if (distSq <= collectRadiusSq) {
       eng.pickups[i] = eng.pickups[eng.pickups.length - 1];
       eng.pickups.pop();
+      p.triggerCollectAnim(0.14);
       const mapDef = getMapDef(eng.mapId);
       const curseXpMult =
         (curses.includes("no_heal") ? 1.25 : 1) *
@@ -1377,6 +1410,7 @@ export function updateEngine(
           Math.max(1, Math.round(pk.value * mapDef.xpMult * comboMult * eventXpMult * curseXpMult)),
         );
         if (lvls > 0) {
+          p.triggerLevelUpAnim(0.55);
           eng.pendingLevelUps = (eng.pendingLevelUps ?? 0) + lvls;
           leveledUp = true;
           if ((eng.unlockedTalents ?? []).includes("bastion_3b")) {

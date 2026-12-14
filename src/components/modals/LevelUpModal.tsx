@@ -571,11 +571,11 @@ export function LevelUpModal({
                 type="button"
                 className={`upgrade-card ${cardVariant} ${isFocused ? 'is-focused' : ''}`}
                 style={{ '--card-idx': idx } as React.CSSProperties}
-                initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                initial={{ opacity: 0, y: 18, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                whileHover={{ y: -4, scale: 1.02 }}
-                whileTap={{ scale: 0.985 }}
-                transition={{ duration: 0.18, ease: 'easeOut', delay: idx * 0.04 }}
+                whileHover={{ y: -5, scale: 1.024 }}
+                whileTap={{ y: 1, scale: 0.98 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 28, delay: idx * 0.055 }}
                 onClick={() => handleCardSelect(idx)}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}

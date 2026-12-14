@@ -32,6 +32,7 @@ export class Projectile {
   public waveAmp = 0;
   public waveFreq = 0;
   public waveAge = 0;
+  public age = 0;
   public hitSet = new Set<Enemy>();
   public hitPillars = new Set<object>();
 
@@ -113,6 +114,7 @@ export class Projectile {
       this.y += perpY * offset;
     }
     this.angle += this.spin * dt;
+    this.age += dt;
     this.life -= dt;
   }
 
@@ -151,6 +153,11 @@ export class Projectile {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.translate(sx, sy);
+    if (this.age < 0.065) {
+      const t = Math.max(0, Math.min(1, this.age / 0.065));
+      const pop = 0.45 + (1 - Math.pow(1 - t, 3)) * 0.55 + Math.sin(t * Math.PI) * 0.1;
+      ctx.scale(pop, pop);
+    }
 
     // 1) Archetype-specific attack telegraph & motion trail
     if (isPiercingLance) {

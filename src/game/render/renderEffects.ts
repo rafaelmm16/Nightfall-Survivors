@@ -17,10 +17,14 @@ export function renderVisualEffects(
       const sx = fx.x - camX;
       const sy = fx.y - camY;
       const dir = fx.dir ?? 1;
-      const range = fx.range ?? 135;
+      const fullRange = fx.range ?? 135;
+      const progress = 1 - alpha;
+      // Snappy unfurl over the first 28% of lifetime so the lash visibly whips outward
+      const unfurl = progress < 0.28 ? 1 - Math.pow(1 - progress / 0.28, 3) : 1;
+      const range = fullRange * (0.28 + 0.72 * unfurl);
       const tipX = sx + dir * range;
-      const tipY = sy - 4;
-      ctx.globalAlpha = alpha * 0.72;
+      const tipY = sy - 4 + Math.sin(progress * Math.PI) * 5;
+      ctx.globalAlpha = Math.min(1, alpha * 0.85);
 
       // Wide arc glow (subtle so enemies stay readable)
       ctx.strokeStyle = fx.evolved ? 'rgba(225, 29, 72, 0.32)' : 'rgba(147, 51, 234, 0.26)';
@@ -85,11 +89,23 @@ export function renderVisualEffects(
         ctx.stroke();
       }
 
-      // Whip crack spark at tip
+      // Whip crack spark + star flare at tip
+      const crackR = (fx.evolved ? 9 : 5.5) * alpha;
       ctx.fillStyle = fx.evolved ? '#fef08a' : '#f3e8ff';
       ctx.beginPath();
-      ctx.arc(tipX, tipY, (fx.evolved ? 8 : 5) * alpha, 0, Math.PI * 2);
+      ctx.arc(tipX, tipY, crackR, 0, Math.PI * 2);
       ctx.fill();
+      if (progress >= 0.18) {
+        ctx.strokeStyle = fx.evolved ? '#fef08a' : '#ffffff';
+        ctx.lineWidth = 1.6 * alpha;
+        const flare = crackR * 2.1;
+        ctx.beginPath();
+        ctx.moveTo(tipX - flare, tipY);
+        ctx.lineTo(tipX + flare, tipY);
+        ctx.moveTo(tipX, tipY - flare * 0.8);
+        ctx.lineTo(tipX, tipY + flare * 0.8);
+        ctx.stroke();
+      }
     } else if (fx.kind === 'beam') {
       const sx = fx.x - camX;
       const sy = fx.y - camY;
@@ -149,30 +165,33 @@ export function renderVisualEffects(
       const mainColor = fx.evolved ? '#fb7185' : '#2dd4bf';
       const coreColor = fx.evolved ? '#ffe4e6' : '#f0fdfa';
 
-      // 3 parallel curved claw rake marks
+      // 3 parallel curved claw rake marks sweeping progressively along the arc
       for (let k = -1; k <= 1; k++) {
         const yOff = k * 14;
         const arcR = range * (0.62 + (k === 0 ? 0.12 : 0));
-        const startA = dir > 0 ? -0.78 : Math.PI - 0.78;
-        const endA = dir > 0 ? 0.78 : Math.PI + 0.78;
-        const reachX = sx + dir * progress * 14;
+        const stagger = Math.max(0, Math.min(1, (progress - (k + 1) * 0.06) / 0.42));
+        const sweepEase = 1 - Math.pow(1 - stagger, 3);
+        const startA = dir > 0 ? -0.82 : Math.PI - 0.82;
+        const fullEndA = dir > 0 ? 0.82 : Math.PI + 0.82;
+        const curEndA = startA + (fullEndA - startA) * Math.max(0.18, sweepEase);
+        const reachX = sx + dir * progress * 16;
 
         ctx.strokeStyle = glowColor;
         ctx.lineWidth = (fx.evolved ? 10 : 7) * alpha;
         ctx.beginPath();
-        ctx.arc(reachX, sy + yOff, arcR, startA, endA);
+        ctx.arc(reachX, sy + yOff, arcR, startA, curEndA);
         ctx.stroke();
 
         ctx.strokeStyle = mainColor;
         ctx.lineWidth = (fx.evolved ? 4.2 : 3.2) * alpha;
         ctx.beginPath();
-        ctx.arc(reachX, sy + yOff, arcR, startA, endA);
+        ctx.arc(reachX, sy + yOff, arcR, startA, curEndA);
         ctx.stroke();
 
         ctx.strokeStyle = coreColor;
         ctx.lineWidth = 1.5 * alpha;
         ctx.beginPath();
-        ctx.arc(reachX, sy + yOff, arcR, startA, endA);
+        ctx.arc(reachX, sy + yOff, arcR, startA, curEndA);
         ctx.stroke();
       }
     } else if (fx.kind === 'lightning') {
@@ -230,9 +249,11 @@ export function renderVisualEffects(
     } else if (fx.kind === 'explosion') {
       const ex = fx.x - camX;
       const ey = fx.y - camY;
-      const er = (fx.radius ?? 60) * (1.08 - alpha * 0.32);
+      const progress = 1 - alpha;
+      const expandEase = 1 - Math.pow(1 - progress, 3);
+      const er = (fx.radius ?? 60) * (0.35 + expandEase * 0.75);
       const style = fx.style ?? 'fire';
-      ctx.globalAlpha = alpha * 0.52;
+      ctx.globalAlpha = alpha * 0.58;
 
       const palette =
         style === 'frost'
@@ -256,10 +277,22 @@ export function renderVisualEffects(
 
       // Clean shockwave ring (crisp, zero screen-blinding gradient blobs)
       ctx.strokeStyle = palette.ring;
-      ctx.lineWidth = (fx.evolved ? 2.8 : 2.1) * alpha;
+      ctx.lineWidth = (fx.evolved ? 3.2 : 2.3) * alpha;
       ctx.beginPath();
       ctx.arc(ex, ey, er, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Snappy inner flash ring that dissipates quickly on initial detonation
+      if (alpha > 0.45) {
+        ctx.save();
+        ctx.globalAlpha = (alpha - 0.45) * 1.1;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(ex, ey, er * 0.68, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
 
       if (style === 'holy' || style === 'star') {
         ctx.strokeStyle = palette.ring;
@@ -314,11 +347,20 @@ export function renderVisualEffects(
       ctx.lineTo(x2, y2);
       ctx.stroke();
 
+      // Traveling electric pulse bead along the chain
+      const pulseT = 1 - alpha;
+      const bx = x1 + (x2 - x1) * pulseT;
+      const by = y1 + (y2 - y1) * pulseT;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(bx, by, (fx.evolved ? 4.8 : 3.6) * alpha, 0, Math.PI * 2);
+      ctx.fill();
+
       // Soul shackle ring around chained enemy
       ctx.strokeStyle = fx.evolved ? '#f0abfc' : '#7dd3fc';
       ctx.lineWidth = 2.2 * alpha;
       ctx.beginPath();
-      ctx.arc(x2, y2, 16 * (1.1 - alpha * 0.2), 0, Math.PI * 2);
+      ctx.arc(x2, y2, 16 * (1.15 - alpha * 0.25), 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();

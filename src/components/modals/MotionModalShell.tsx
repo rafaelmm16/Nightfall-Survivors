@@ -21,9 +21,9 @@ export function MotionModalShell({
     >
       <motion.div
         className={panelClass}
-        initial={{ opacity: 0, scale: 0.93, y: 16 }}
+        initial={{ opacity: 0, scale: 0.92, y: 18 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.8 }}
+        transition={{ type: 'spring', stiffness: 440, damping: 28, mass: 0.78 }}
       >
         {children}
       </motion.div>

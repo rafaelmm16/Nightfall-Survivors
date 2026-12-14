@@ -61,10 +61,12 @@ export class Enemy {
     const animClock = this.animTime > 0 || isFrozen ? this.animTime : time;
     const phase = animClock * baseSpeed * (stateRate || 1) + this.seed;
 
-    // Elastic spawn-in emergence (0 -> 1 over ~0.3s)
+    // Elastic spawn-in emergence (0 -> 1 over ~0.3s) with overshoot pop
     const sp = this.spawnAnim >= 1 ? 1 : Math.max(0.01, this.spawnAnim);
     const spawnEase = sp >= 1 ? 1 : 1 - Math.pow(1 - sp, 3);
-    const spawnPop = sp >= 1 ? 1 : 0.35 + spawnEase * 0.65 + Math.sin(sp * Math.PI) * 0.14;
+    const spawnPop = sp >= 1 ? 1 : 0.3 + spawnEase * 0.7 + Math.sin(sp * Math.PI) * 0.18;
+    const spawnSquashX = sp >= 1 ? 1 : 1 + Math.sin(sp * Math.PI) * 0.16;
+    const spawnSquashY = sp >= 1 ? 1 : 1 - Math.sin(sp * Math.PI) * 0.12;
 
     let bounceY = 0;
     let driftX = 0;
@@ -145,14 +147,16 @@ export class Enemy {
     }
 
     if (this.hitFlash > 0) {
-      const hitPulse = Math.min(1, this.hitFlash * 9);
-      scaleX *= 1 + 0.13 * hitPulse;
-      scaleY *= 1 - 0.1 * hitPulse;
-      tilt += (this.facingX >= 0 ? -0.1 : 0.1) * hitPulse;
+      const hitPulse = Math.min(1, this.hitFlash * 9.5);
+      const knockDir = Math.abs(this.knockX) > 2 ? Math.sign(this.knockX) : -this.facingX;
+      scaleX *= 1 + 0.17 * hitPulse;
+      scaleY *= 1 - 0.14 * hitPulse;
+      bounceY -= hitPulse * (this.isBoss ? 2.2 : 3.8);
+      tilt += knockDir * 0.15 * hitPulse;
     }
 
-    scaleX *= spawnPop;
-    scaleY *= spawnPop;
+    scaleX *= spawnPop * spawnSquashX;
+    scaleY *= spawnPop * spawnSquashY;
 
     const shadowScale = (1 - Math.min(0.24, Math.abs(bounceY) * 0.032)) * spawnEase;
 
@@ -254,7 +258,9 @@ export class Enemy {
     const rawStep = Math.floor(((phase / (Math.PI * 0.5)) % 4 + 4) % 4);
     const animFrame = rawStep as EnemyAnimFrame;
     const sprite = getEnemySprite(this.type, animFrame);
-    const visualFlip = this.facingX >= 0 ? 1 : -1;
+    const rawFlip = this.facingVisual;
+    const flipSign = rawFlip >= 0 ? 1 : -1;
+    const visualFlip = flipSign * Math.max(0.45, Math.min(1, Math.abs(rawFlip)));
 
     if (sprite) {
       ctx.save();

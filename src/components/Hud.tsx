@@ -279,6 +279,8 @@ export function Hud({
 
   const ringCirc = 2 * Math.PI * 28;
 
+  const lowHp = hud.maxHp > 0 && hud.hp / hud.maxHp <= 0.3;
+
   return (
     <div id="hud" className={isTouch ? 'is-touch' : ''}>
       <div id="xp-bar-container">
@@ -287,12 +289,12 @@ export function Hud({
 
       <div id="hud-top">
         <div id="hud-left">
-          <div className="hud-hp-card">
+          <div className={`hud-hp-card ${lowHp ? 'is-low-hp' : ''}`}>
             <div className="hud-hp-header">
               <span className="hud-char-label">
                 <GameIcon kind="char" id={currentChar.id} size={15} />
                 <span className="hud-char-name">{hud.charName}</span>
-                <span className="hud-lvl-chip">NV {hud.level}</span>
+                <span key={hud.level} className="hud-lvl-chip">NV {hud.level}</span>
               </span>
               <span className="hud-hp-text">
                 <span className="hud-hp-icon">

@@ -58,6 +58,9 @@ export class Player {
   public attackAnimTimer = 0;
   public hurtAnimTimer = 0;
   public dashRecoverTimer = 0;
+  public collectAnimTimer = 0;
+  public levelUpAnimTimer = 0;
+  public dashMaxDuration = 0.21;
   public displayHp: number;
   public stepDustTimer = 0;
   public dashTimer = 0;
@@ -313,6 +316,14 @@ export class Player {
     this.attackAnimTimer = Math.max(this.attackAnimTimer, duration);
   }
 
+  triggerCollectAnim(duration = 0.16): void {
+    this.collectAnimTimer = Math.max(this.collectAnimTimer, duration);
+  }
+
+  triggerLevelUpAnim(duration = 0.55): void {
+    this.levelUpAnimTimer = Math.max(this.levelUpAnimTimer, duration);
+  }
+
   takeDamage(amount: number): boolean {
     if (this.invulnTimer > 0) return false;
     let reduced = Math.max(1, Math.round(amount - this.armor));
@@ -351,48 +362,78 @@ export class Player {
           : 'idle2';
 
     // Springy footstep arc (peaks during stride frames, lands softly on contact)
-    const strideWave = Math.abs(Math.sin(cyclePhase * (Math.PI * 0.5)));
-    const lift = isDashing ? 3.8 : strideWave * 3.2 * blend;
-    const idleBreathScaleY = blend <= 0.14 ? 1 + Math.sin(time * 4.2) * 0.024 : 1;
-    const idleBreathScaleX = blend <= 0.14 ? 1 - Math.sin(time * 4.2) * 0.014 : 1;
+    const strideSin = Math.sin(cyclePhase * (Math.PI * 0.5));
+    const strideWave = Math.abs(strideSin);
+    const strideEase = strideWave * strideWave * (3 - 2 * strideWave);
+    const dashProgress = isDashing && this.dashMaxDuration > 0
+      ? Math.max(0, Math.min(1, 1 - this.dashTimer / this.dashMaxDuration))
+      : 0;
+    const dashArc = isDashing ? Math.sin(dashProgress * Math.PI) : 0;
+    const lift = isDashing ? 2.4 + dashArc * 3.2 : strideEase * 3.6 * blend;
+    const breathWave = Math.sin(time * 3.8);
+    const idleWeight = Math.max(0, 1 - blend * 1.4);
+    const idleBreathScaleY = 1 + breathWave * 0.028 * idleWeight;
+    const idleBreathScaleX = 1 - breathWave * 0.018 * idleWeight;
 
-    // Dash landing squash recovery
-    const recoverT = this.dashRecoverTimer > 0 ? Math.sin((this.dashRecoverTimer / 0.15) * Math.PI) : 0;
+    // Dash landing squash recovery (damped spring overshoot)
+    const recoverNorm = this.dashRecoverTimer > 0 ? 1 - this.dashRecoverTimer / 0.16 : 0;
+    const recoverT = this.dashRecoverTimer > 0
+      ? Math.sin(recoverNorm * Math.PI) * (1 - recoverNorm * 0.25)
+      : 0;
     // Attack / cast pulse impulse
     const atkT = this.attackAnimTimer > 0 ? Math.sin(Math.min(1, this.attackAnimTimer / 0.16) * Math.PI) : 0;
+    // Pickup collect subtle joyful bounce
+    const collectT = this.collectAnimTimer > 0 ? Math.sin(Math.min(1, this.collectAnimTimer / 0.16) * Math.PI) : 0;
+    // Level-up heroic surge
+    const lvlNorm = this.levelUpAnimTimer > 0 ? 1 - this.levelUpAnimTimer / 0.55 : 0;
+    const lvlT = this.levelUpAnimTimer > 0 ? Math.sin(lvlNorm * Math.PI) : 0;
     // Hurt flinch recoil
     const hurtT = this.hurtAnimTimer > 0 ? this.hurtAnimTimer / 0.24 : 0;
 
     // Squash on foot plant, vertical stretch at stride apex, horizontal stretch on dash, landing squash & attack punch
     let scaleX = isDashing
-      ? 1.18
-      : idleBreathScaleX + (0.045 - strideWave * 0.075) * blend;
+      ? 1.14 + dashArc * 0.14
+      : idleBreathScaleX + (0.055 - strideEase * 0.09) * blend;
     let scaleY = isDashing
-      ? 0.87
-      : idleBreathScaleY + (strideWave * 0.068 - 0.04) * blend;
+      ? 0.9 - dashArc * 0.09
+      : idleBreathScaleY + (strideEase * 0.08 - 0.048) * blend;
 
     if (recoverT > 0) {
-      scaleX += recoverT * 0.12;
-      scaleY -= recoverT * 0.1;
+      scaleX += recoverT * 0.14;
+      scaleY -= recoverT * 0.12;
     }
     if (atkT > 0) {
-      scaleX += atkT * 0.09;
-      scaleY -= atkT * 0.05;
+      scaleX += atkT * 0.11;
+      scaleY -= atkT * 0.06;
+    }
+    if (collectT > 0) {
+      scaleX -= collectT * 0.04;
+      scaleY += collectT * 0.065;
+    }
+    if (lvlT > 0) {
+      scaleX -= lvlT * 0.06;
+      scaleY += lvlT * 0.14;
     }
     if (hurtT > 0) {
-      scaleX += hurtT * 0.1;
-      scaleY -= hurtT * 0.09;
+      scaleX += hurtT * 0.12;
+      scaleY -= hurtT * 0.1;
     }
 
     // Forward lean in movement direction + gentle hip-stride counter-rock + attack lunge + hurt recoil
-    const sway = Math.sin(cyclePhase * (Math.PI * 0.5)) * 0.058 * blend;
+    const sway = strideSin * 0.065 * blend;
     const lean =
-      (isDashing ? 0.24 : 0.09 * blend) +
+      (isDashing ? 0.22 + dashArc * 0.08 : 0.095 * blend) +
       sway +
-      atkT * 0.1 -
-      hurtT * 0.16;
+      atkT * 0.11 -
+      hurtT * 0.18;
 
-    const hurtJitterX = hurtT > 0 ? Math.sin(time * 85) * 3.2 * hurtT : 0;
+    const hurtJitterX = hurtT > 0 ? Math.sin(time * 88) * 3.4 * hurtT : 0;
+
+    // Smooth elastic turn-around flip using facingVisual (clamped so sprite never flattens paper-thin)
+    const rawFlip = this.facingVisual;
+    const flipSign = rawFlip >= 0 ? 1 : -1;
+    const visualFlip = flipSign * Math.max(0.45, Math.min(1, Math.abs(rawFlip)));
+    const dirBack = this.facingSign >= 0 ? -1 : 1;
 
     ctx.save();
     ctx.translate(sx + hurtJitterX, sy);
@@ -433,14 +474,31 @@ export class Player {
       ctx.fill();
     }
 
-    // Subtle flowing cape / scarf tail behind hero shoulders (crisp facing without paper-thin squash)
-    const visualFlip = this.facingSign >= 0 ? 1 : -1;
-    const dirBack = this.facingSign >= 0 ? -1 : 1;
-    const capeLen = 11 + blend * 9 + (isDashing ? 8 : 0);
-    const capeWave = Math.sin(time * (6 + blend * 9)) * (2.6 + blend * 3.2);
-    const capeWave2 = Math.cos(time * (5 + blend * 8)) * (1.8 + blend * 2.4);
+    // Level-up expanding golden radiance ring
+    if (lvlT > 0) {
+      ctx.save();
+      const ringR = 16 + lvlNorm * 46;
+      ctx.globalAlpha = (1 - lvlNorm) * 0.8;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3 * (1 - lvlNorm * 0.6);
+      ctx.beginPath();
+      ctx.arc(0, 2, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.7)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 2, ringR * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle flowing cape / scarf tail behind hero shoulders with follow-through wave
+    const capeLen = 11 + blend * 10 + (isDashing ? 10 : 0) + atkT * 4;
+    const capeFreq = 5.5 + blend * 8.5 + (isDashing ? 6 : 0);
+    const capeWave = Math.sin(time * capeFreq) * (2.6 + blend * 3.5);
+    const capeWave2 = Math.cos(time * (capeFreq * 0.82) - 0.7) * (2.0 + blend * 2.8);
     ctx.save();
-    ctx.globalAlpha = 0.62;
+    ctx.globalAlpha = 0.66;
     ctx.fillStyle = this.charDef.color || '#c8a45e';
     ctx.beginPath();
     ctx.moveTo(dirBack * 4, -2 - lift);
@@ -524,11 +582,17 @@ export class Player {
       ctx.fillStyle = '#fde68a';
       ctx.fillRect(bx, by, barW * trailRatio, barH);
     }
+    if (ratio <= 0.3) {
+      const lowPulse = 0.55 + 0.45 * Math.sin(time * 12);
+      ctx.fillStyle = `rgba(251, 191, 36, ${(0.25 + lowPulse * 0.35).toFixed(2)})`;
+      ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+    }
     ctx.fillStyle = ratio > 0.35 ? '#ef4444' : '#f59e0b';
     ctx.fillRect(bx, by, barW * ratio, barH);
     if (this.shield > 0) {
       const shieldRatio = Math.max(0, Math.min(1, this.shield / this.maxHp));
-      ctx.fillStyle = '#38bdf8';
+      const shimmer = 0.82 + 0.18 * Math.sin(time * 8);
+      ctx.fillStyle = `rgba(56, 189, 248, ${shimmer.toFixed(2)})`;
       ctx.fillRect(bx, by + barH - 2, barW * shieldRatio, 2);
     }
   }
