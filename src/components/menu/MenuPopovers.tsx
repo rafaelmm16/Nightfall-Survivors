@@ -229,6 +229,68 @@ export function SettingsTab({
           </button>
         </div>
 
+        <div className="shop-card">
+          <div className="shop-name">
+            <Gamepad2 size={15} />
+            <span>Controles Mobile · Modo Canhoto</span>
+          </div>
+          <div className="shop-desc">
+            Inverte os lados na tela touch: botões de Dash/Especial à esquerda e movimento à direita.
+          </div>
+          <button
+            type="button"
+            className={`shop-buy-btn ${settings.mobileLeftHanded ? 'can-buy' : 'toggle-off'}`}
+            onClick={() => onUpdateSettings?.({ mobileLeftHanded: !settings.mobileLeftHanded })}
+          >
+            {settings.mobileLeftHanded ? (
+              <>
+                <Check size={12} /> CANHOTO
+              </>
+            ) : (
+              'DESTRO (PADRÃO)'
+            )}
+          </button>
+        </div>
+
+        <div className="shop-card">
+          <div className="shop-name">
+            <Wind size={15} />
+            <span>Joystick Touch ({settings.mobileJoystickMode === 'fixed' ? 'Fixo' : 'Flutuante'})</span>
+          </div>
+          <div className="shop-desc">
+            Flutuante aparece onde o polegar toca; Fixo mantém o analógico ancorado no canto inferior.
+          </div>
+          <button
+            type="button"
+            className={`shop-buy-btn ${settings.mobileJoystickMode === 'fixed' ? 'can-buy' : 'toggle-off'}`}
+            onClick={() =>
+              onUpdateSettings?.({
+                mobileJoystickMode: settings.mobileJoystickMode === 'fixed' ? 'floating' : 'fixed',
+              })
+            }
+          >
+            {settings.mobileJoystickMode === 'fixed' ? 'FIXO NO CANTO' : 'FLUTUANTE (PADRÃO)'}
+          </button>
+        </div>
+
+        <div className="shop-card">
+          <div className="shop-name">
+            <Swords size={15} />
+            <span>Tamanho Botões Touch ({Math.round((settings.mobileButtonScale ?? 1) * 100)}%)</span>
+          </div>
+          <div className="shop-desc">Ajusta o tamanho dos botões de Dash e Especial no celular.</div>
+          <input
+            type="range"
+            min={85}
+            max={120}
+            step={5}
+            value={Math.round((settings.mobileButtonScale ?? 1) * 100)}
+            onChange={(e) => {
+              onUpdateSettings?.({ mobileButtonScale: Number(e.target.value) / 100 });
+            }}
+          />
+        </div>
+
         {(onExportSave || onImportSave) && (
           <div className="shop-card">
             <div className="shop-name">

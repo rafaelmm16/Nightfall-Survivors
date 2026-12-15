@@ -1,10 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Award, Check, Clock, Dices, Download, Gift, Sparkles, Upload } from 'lucide-react';
+import { Award, Check, Clock, Dices, Download, Flame, Gift, Sparkles, Upload } from 'lucide-react';
 import { ACHIEVEMENTS, AchievementCategory, AchievementTier, DailyChallengeDef } from '@/game/data';
 import {
   DAILY_BONUS_GOLD,
+  DAILY_STREAK_REWARDS,
   DailyProgress,
   formatMissionValue,
   getAchievementValue,
@@ -20,6 +21,7 @@ interface DailyTabProps {
   meta: MetaProgress;
   onClaimDaily: (id: string) => void;
   onClaimDailyBonus?: () => void;
+  onClaimDailyStreak?: () => void;
   onRerollDaily?: (id: string) => void;
   onClaimAchievement: (id: string) => void;
   onClaimAllRewards?: () => void;
@@ -75,6 +77,7 @@ export function DailyTab({
   meta,
   onClaimDaily,
   onClaimDailyBonus,
+  onClaimDailyStreak,
   onRerollDaily,
   onClaimAchievement,
   onClaimAllRewards,
@@ -153,8 +156,51 @@ export function DailyTab({
   const rankPct = Math.min(100, Math.round((totalClaimedAch / ACHIEVEMENTS.length) * 100));
   const resetCountdown = getResetCountdownText();
 
+  const streakClaimedToday = dailyState.streakClaimedDate === todayKey;
+  const currentStreak = dailyState.streakCount ?? 0;
+  const nextStreakDay = streakClaimedToday ? currentStreak : currentStreak >= 7 ? 1 : currentStreak + 1;
+  const nextStreakGold = DAILY_STREAK_REWARDS[Math.min(DAILY_STREAK_REWARDS.length - 1, Math.max(0, nextStreakDay - 1))];
+
   return (
     <div className="mm-panel-scroll">
+      {/* 7-DAY LOGIN STREAK TRACK */}
+      {onClaimDailyStreak && (
+        <div className="nf-streak-card">
+          <div className="nf-streak-head">
+            <div className="nf-streak-title">
+              <Flame size={15} />
+              <span>Sequência Diária</span>
+              <span className="nf-streak-pill">{currentStreak}/7 dias</span>
+            </div>
+            <button
+              type="button"
+              className={`shop-buy-btn ${streakClaimedToday ? 'owned' : ''}`}
+              disabled={streakClaimedToday}
+              onClick={onClaimDailyStreak}
+              style={{ width: 'auto', minWidth: 132 }}
+            >
+              {streakClaimedToday ? 'Resgatado Hoje' : `Resgatar +${nextStreakGold} 🪙`}
+            </button>
+          </div>
+          <div className="nf-streak-track">
+            {DAILY_STREAK_REWARDS.map((gold, idx) => {
+              const dayNum = idx + 1;
+              const isPast = streakClaimedToday ? dayNum <= currentStreak : dayNum < nextStreakDay;
+              const isToday = !streakClaimedToday && dayNum === nextStreakDay;
+              return (
+                <div
+                  key={dayNum}
+                  className={`nf-streak-node ${isPast ? 'done' : ''} ${isToday ? 'ready' : ''} ${dayNum === 7 ? 'jackpot' : ''}`}
+                >
+                  <span className="nf-streak-day">D{dayNum}</span>
+                  <strong>{isPast ? <Check size={12} /> : `+${gold}`}</strong>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* TOP HUNTER RANK & CLAIM-ALL BAR */}
       <div className="missions-hero-banner">
         <div className="missions-rank-block">

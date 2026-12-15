@@ -1,9 +1,18 @@
 'use client';
 
-import React from 'react';
-import { Award, Crown, Flame, Hourglass, Skull, Sparkles, Trophy, Zap } from 'lucide-react';
-import { CHARACTERS, DIFFICULTIES, MAPS, PASSIVES, WEAPONS } from '@/game/data';
-import { formatTime, HudSnapshot, RunHistoryEntry } from '@/game/types';
+import React, { useMemo } from 'react';
+import { Award, Crown, Flame, Hourglass, ShoppingBag, Skull, Sparkles, Target, Trophy, Zap } from 'lucide-react';
+import { ACHIEVEMENTS, CHARACTERS, DIFFICULTIES, MAPS, PASSIVES, PERM_UPGRADES, WEAPONS } from '@/game/data';
+import {
+  formatMissionValue,
+  formatTime,
+  getAchievementValue,
+  getUpgradeCost,
+  HighScore,
+  HudSnapshot,
+  MetaProgress,
+  RunHistoryEntry,
+} from '@/game/types';
 import { GameIcon } from '../GameIcon';
 import { DifficultyIcon } from '../UiGlyph';
 import { MotionModalShell } from './MotionModalShell';
@@ -29,13 +38,19 @@ function computeRunRank(hud: HudSnapshot): { grade: string; color: string; label
 export function GameOverModal({
   hud,
   history = [],
+  meta,
+  highScore,
   onRetry,
   onMenu,
+  onOpenShop,
 }: {
   hud: HudSnapshot;
   history?: RunHistoryEntry[];
+  meta?: MetaProgress;
+  highScore?: HighScore | null;
   onRetry: () => void;
   onMenu: () => void;
+  onOpenShop?: () => void;
 }) {
   const sorted = [...hud.weapons].sort((a, b) => b.damageDealt - a.damageDealt);
   const maxDmg = Math.max(1, sorted[0]?.damageDealt ?? 1);
@@ -46,6 +61,41 @@ export function GameOverModal({
   const charDef = CHARACTERS.find((c) => c.name === hud.charName) || CHARACTERS[0];
   const rank = computeRunRank(hud);
   const maxCombo = hud.maxCombo ?? hud.combo ?? 0;
+  const isNewRecord = Boolean(
+    highScore &&
+      hud.elapsed > 15 &&
+      Math.floor(hud.elapsed) >= Math.floor(highScore.time) &&
+      (history.length <= 1 || hud.elapsed >= (history[1]?.elapsed ?? 0))
+  );
+
+  // "Almost There" retention hooks: top 2 closest unclaimed achievements + affordable shop upgrade
+  const almostThere = useMemo(() => {
+    if (!meta) return { goals: [], affordableUpgrade: null as { name: string; cost: number } | null };
+    const claimed = meta.achievements?.claimed ?? [];
+    const goals = ACHIEVEMENTS.filter((a) => !claimed.includes(a.id))
+      .map((ach) => {
+        const val = Math.floor(getAchievementValue(ach, meta));
+        const pct = Math.min(100, Math.round((val / ach.target) * 100));
+        const remaining = Math.max(0, ach.target - val);
+        return { ach, val, pct, remaining };
+      })
+      .filter((g) => g.pct >= 35)
+      .sort((a, b) => b.pct - a.pct)
+      .slice(0, 2);
+
+    let affordableUpgrade: { name: string; cost: number } | null = null;
+    for (const up of PERM_UPGRADES) {
+      const lvl = meta.permUpgrades[up.id] || 0;
+      if (lvl >= up.maxLevel) continue;
+      const cost = getUpgradeCost(up.baseCost, up.costStep, lvl);
+      if (meta.totalGold >= cost) {
+        if (!affordableUpgrade || cost < affordableUpgrade.cost) {
+          affordableUpgrade = { name: up.name, cost };
+        }
+      }
+    }
+    return { goals, affordableUpgrade };
+  }, [meta]);
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -78,6 +128,7 @@ export function GameOverModal({
     <MotionModalShell panelClass="panel gameover-panel">
         <div className="levelup-tag">
           <span>{hud.worldDestroyed ? 'VITÓRIA NO ECLIPSE' : 'CAÍDO NA ESCURIDÃO'}</span>
+          {isNewRecord && <span className="gameover-record-badge">★ NOVO RECORDE</span>}
           <span>·</span>
           <DifficultyIcon id={diff.id} size={12} />
           <span>{diff.name.toUpperCase()}</span>
@@ -243,6 +294,43 @@ export function GameOverModal({
             </div>
           )}
         </div>
+
+        {(almostThere.goals.length > 0 || almostThere.affordableUpgrade) && (
+          <div className="gameover-almost-card">
+            <div className="gameover-almost-head">
+              <Target size={13} />
+              <span>Quase Lá — Próxima Recompensa</span>
+            </div>
+            {almostThere.goals.map(({ ach, pct, remaining }) => (
+              <div key={ach.id} className="gameover-almost-row">
+                <div className="gameover-almost-top">
+                  <strong>{ach.title}</strong>
+                  <span>
+                    {remaining === 0
+                      ? `PRONTO! +${ach.rewardGold} 🪙`
+                      : `Falta ${formatMissionValue(ach.kind, remaining)} (${pct}%)`}
+                  </span>
+                </div>
+                <div className="gameover-almost-bar">
+                  <div className="gameover-almost-fill" style={{ width: `${pct}%` }} />
+                </div>
+              </div>
+            ))}
+            {almostThere.affordableUpgrade && (
+              <div className="gameover-shop-nudge">
+                <span>
+                  <ShoppingBag size={13} />
+                  Você já tem ouro para melhorar <strong>{almostThere.affordableUpgrade.name}</strong> ({almostThere.affordableUpgrade.cost} 🪙)!
+                </span>
+                {onOpenShop && (
+                  <button type="button" className="gameover-shop-btn" onClick={onOpenShop}>
+                    Ir para Loja
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {history.length > 0 && (
           <div className="gameover-history">

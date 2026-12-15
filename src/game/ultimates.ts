@@ -10,6 +10,7 @@ export function triggerUltimate(eng: EngineState): boolean {
   eng.ultCharge = 0;
   eng.enemyProjectiles = [];
   if (eng.settings?.screenShake !== false) eng.screenShake = 14;
+  eng.hitstopTimer = Math.max(eng.hitstopTimer ?? 0, 0.032);
   eng.screenFlash = { color: p.charDef.color || "#fde047", alpha: 0.34 };
   if ((eng.unlockedTalents ?? []).includes("arcane_key")) {
     eng.echoBuffTimer = Math.max(eng.echoBuffTimer ?? 0, 7.0);

@@ -1007,6 +1007,49 @@ export class SoundEngine {
     this.playSynthNote({ freq: 2637.02, duration: 0.11, type: 'sine', volume: 0.04, delay: 0.06 });
   }
 
+  playChestTick(step = 0): void {
+    this.init();
+    const scale = [392, 440, 493.88, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    const freq = scale[step % scale.length];
+    this.playSynthNote({ freq, endFreq: freq * 1.06, duration: 0.055, type: 'triangle', volume: 0.09 });
+  }
+
+  playChestReveal(isBig = false): void {
+    this.init();
+    if (isBig) {
+      const chord = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      chord.forEach((f, i) => {
+        this.playSynthNote({
+          freq: f,
+          duration: 0.36,
+          attack: 0.012,
+          type: i % 2 === 0 ? 'triangle' : 'sine',
+          volume: 0.12,
+          delay: i * 0.045,
+        });
+      });
+    } else {
+      this.playSynthNote({ freq: 659.25, duration: 0.14, type: 'triangle', volume: 0.12 });
+      this.playSynthNote({ freq: 987.77, duration: 0.22, type: 'sine', volume: 0.11, delay: 0.05 });
+    }
+  }
+
+  playFeverUp(tier: 1 | 2 | 3): void {
+    this.init();
+    const base = tier === 3 ? 659.25 : tier === 2 ? 523.25 : 440;
+    const notes = [base, base * 1.25, base * 1.5, base * 2];
+    notes.forEach((f, i) => {
+      this.playSynthNote({
+        freq: f,
+        duration: 0.2,
+        attack: 0.01,
+        type: 'triangle',
+        volume: 0.11,
+        delay: i * 0.04,
+      });
+    });
+  }
+
   playHeal(): void {
     this.init();
     const notes = [440, 554.37, 659.25, 880];

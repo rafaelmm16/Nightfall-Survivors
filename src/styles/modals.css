@@ -2498,3 +2498,210 @@
     font-size: 9.5px;
   }
 }
+
+/* =========================================================
+   CHEST ROULETTE, GAMEOVER "ALMOST THERE" & ONE-HAND MOBILE LEVELUP
+========================================================= */
+.chest-emblem.roulette-spin {
+  animation: chestRoulettePulse 0.16s ease-in-out infinite alternate;
+  box-shadow: 0 0 24px rgba(207, 163, 78, 0.48);
+}
+
+.chest-emblem.roulette-landed {
+  animation: chestLandPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes chestRoulettePulse {
+  from {
+    transform: scale(0.94);
+    filter: brightness(0.95);
+  }
+  to {
+    transform: scale(1.06);
+    filter: brightness(1.3);
+  }
+}
+
+@keyframes chestLandPop {
+  0% {
+    transform: scale(0.76);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.chest-reveal-pop {
+  animation: chestRevealItem 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes chestRevealItem {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chest-skip-anim-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.gameover-record-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #cfa34e 0%, #8c6623 100%);
+  color: #140f08;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  animation: recordPop 1.4s ease-in-out infinite;
+}
+
+@keyframes recordPop {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.gameover-almost-card {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(30, 24, 18, 0.92) 0%, rgba(16, 13, 12, 0.95) 100%);
+  border: 1px solid rgba(207, 163, 78, 0.55);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gameover-almost-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-gold-soft);
+}
+
+.gameover-almost-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gameover-almost-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-main);
+}
+
+.gameover-almost-top span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--accent-gold-soft);
+}
+
+.gameover-almost-bar {
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.gameover-almost-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b8832e 0%, #f5d889 100%);
+}
+
+.gameover-shop-nudge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+
+.gameover-shop-nudge > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gameover-shop-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 3px;
+  border: 1px solid var(--border-brass-bright);
+  background: linear-gradient(180deg, #4b3416 0%, #291c0c 100%);
+  color: var(--accent-gold-soft);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* One-hand compact no-scroll LevelUp layout on portrait mobile */
+@media (max-width: 720px) {
+  .levelup-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 14px);
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .upgrade-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .upgrade-card {
+    padding: 9px 10px;
+    gap: 5px;
+  }
+
+  .upgrade-desc-box {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding: 4px 7px;
+  }
+
+  .levelup-footer-bar {
+    position: sticky;
+    bottom: 0;
+    background: linear-gradient(180deg, rgba(16, 13, 12, 0.92) 0%, #100d0c 100%);
+    padding-top: 8px;
+    margin-top: 6px;
+    z-index: 4;
+  }
+}

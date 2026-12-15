@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -16,6 +16,7 @@ import {
   Heart,
   HelpCircle,
   Lock,
+  MoreHorizontal,
   RotateCcw,
   Settings,
   ShieldAlert,
@@ -89,6 +90,8 @@ import { ControlsTab, SettingsTab, StatsTab } from './menu/MenuPopovers';
 import { ShopSectionId, ShopTab } from './menu/ShopTab';
 
 interface MainMenuProps {
+  initialTab?: 'play' | 'shop';
+  onConsumedInitialTab?: () => void;
   selectedCharId: string;
   onSelectChar: (id: string) => void;
   selectedDifficulty: DifficultyId;
@@ -129,6 +132,7 @@ interface MainMenuProps {
   onUpdateSettings?: (patch: Partial<GameSettings>) => void;
   onClaimDaily: (id: string) => void;
   onClaimDailyBonus?: () => void;
+  onClaimDailyStreak?: () => void;
   onRerollDaily?: (id: string) => void;
   onClaimAchievement: (id: string) => void;
   onClaimAllRewards?: () => void;
@@ -191,6 +195,8 @@ const TAB_TITLES: Record<MenuTabId, string> = {
 };
 
 export function MainMenu({
+  initialTab,
+  onConsumedInitialTab,
   selectedCharId,
   onSelectChar,
   selectedDifficulty,
@@ -231,6 +237,7 @@ export function MainMenu({
   onUpdateSettings,
   onClaimDaily,
   onClaimDailyBonus,
+  onClaimDailyStreak,
   onRerollDaily,
   onClaimAchievement,
   onClaimAllRewards,
@@ -242,13 +249,55 @@ export function MainMenu({
   onDevAddGold,
   onDevResetMeta,
 }: MainMenuProps) {
-  const [menuTab, setMenuTab] = useState<MenuTabId>('play');
+  const [menuTab, setMenuTab] = useState<MenuTabId>(initialTab ?? 'play');
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const swipeStartXRef = useRef<number | null>(null);
   const [shopInitialSection, setShopInitialSection] = useState<ShopSectionId>('blessings');
   const [rosterFilter, setRosterFilter] = useState<'all' | 'unlocked' | 'recruit'>('all');
   const [inspectedCharId, setInspectedCharId] = useState<string | null>(null);
   const [expeditionTab, setExpeditionTab] = useState<'basics' | 'modifiers'>('basics');
   const [secretClicks, setSecretClicks] = useState(0);
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...meta.settings };
+
+  useEffect(() => {
+    if (initialTab) {
+      setMenuTab(initialTab);
+      onConsumedInitialTab?.();
+    }
+  }, [initialTab, onConsumedInitialTab]);
+
+  const selectMobileTab = (tab: MenuTabId) => {
+    setMobileMoreOpen(false);
+    setMenuTab(tab);
+  };
+
+  const handleAltarSwipeStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return;
+    swipeStartXRef.current = e.touches[0].clientX;
+  };
+
+  const handleAltarSwipeEnd = (e: React.TouchEvent) => {
+    if (swipeStartXRef.current === null || e.changedTouches.length === 0) return;
+    const dx = e.changedTouches[0].clientX - swipeStartXRef.current;
+    swipeStartXRef.current = null;
+    if (Math.abs(dx) < 42 || filteredChars.length < 2) return;
+    const curIdx = filteredChars.findIndex((c) => c.id === inspectedChar.id);
+    const nextIdx =
+      dx < 0
+        ? (curIdx + 1) % filteredChars.length
+        : (curIdx - 1 + filteredChars.length) % filteredChars.length;
+    const nextChar = filteredChars[nextIdx];
+    if (!nextChar) return;
+    if (meta.unlockedChars.includes(nextChar.id)) {
+      onSelectChar(nextChar.id);
+      setInspectedCharId(null);
+    } else {
+      setInspectedCharId(nextChar.id);
+    }
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate(10);
+    }
+  };
 
   const openShopAt = (section: ShopSectionId) => {
     setShopInitialSection(section);
@@ -289,11 +338,12 @@ export function MainMenu({
       (c) => dailyState.claimed.includes(c.id) || (dailyState.progress[c.id] || 0) >= c.target
     );
   const claimableDailyBonus = allDailyDone && !dailyState.bonusClaimed ? 1 : 0;
+  const claimableStreak = dailyState.streakClaimedDate !== todayKey ? 1 : 0;
   const achClaimed = meta.achievements?.claimed ?? [];
   const claimableAch = ACHIEVEMENTS.filter(
     (ach) => !achClaimed.includes(ach.id) && getAchievementValue(ach, meta) >= ach.target
   ).length;
-  const claimableCount = claimableDaily + claimableDailyBonus + claimableAch;
+  const claimableCount = claimableDaily + claimableDailyBonus + claimableStreak + claimableAch;
 
   const unlockedTalents = meta.unlockedTalents ?? [];
   const hasAffordableTalent = TALENT_NODES.some(
@@ -653,6 +703,8 @@ export function MainMenu({
                 <section
                   className={`mm-altar-stage ${!isInspectedUnlocked ? 'is-preview' : ''}`}
                   style={{ '--hero-color': inspectedChar.color } as React.CSSProperties}
+                  onTouchStart={handleAltarSwipeStart}
+                  onTouchEnd={handleAltarSwipeEnd}
                 >
                   {/* Visual Pedestal + Hero Identity */}
                   <div className="mm-altar-hero-col">
@@ -1434,6 +1486,7 @@ export function MainMenu({
               meta={meta}
               onClaimDaily={onClaimDaily}
               onClaimDailyBonus={onClaimDailyBonus}
+              onClaimDailyStreak={onClaimDailyStreak}
               onRerollDaily={onRerollDaily}
               onClaimAchievement={onClaimAchievement}
               onClaimAllRewards={onClaimAllRewards}
@@ -1493,6 +1546,119 @@ export function MainMenu({
           </div>
         </footer>
       </div>
+
+      {/* MOBILE NATIVE BOTTOM TAB BAR + "MAIS" SHEET */}
+      {mobileMoreOpen && (
+        <div
+          className="mm-mobile-sheet-backdrop"
+          onClick={() => setMobileMoreOpen(false)}
+          role="presentation"
+        >
+          <div className="mm-mobile-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="mm-mobile-sheet-head">
+              <span>Mais Opções</span>
+              <button type="button" onClick={() => setMobileMoreOpen(false)} aria-label="Fechar">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="mm-mobile-sheet-grid">
+              <button
+                type="button"
+                className={`mm-sheet-tile ${menuTab === 'codex' ? 'active' : ''}`}
+                onClick={() => selectMobileTab('codex')}
+              >
+                <GameIcon kind="passive" id="tome" size={20} />
+                <span>Grimório</span>
+              </button>
+              <button
+                type="button"
+                className={`mm-sheet-tile ${menuTab === 'bestiary' ? 'active' : ''}`}
+                onClick={() => selectMobileTab('bestiary')}
+              >
+                <GameIcon kind="enemy" id="skeleton" size={20} />
+                <span>Bestiário</span>
+              </button>
+              <button
+                type="button"
+                className={`mm-sheet-tile ${menuTab === 'stats' ? 'active' : ''}`}
+                onClick={() => selectMobileTab('stats')}
+              >
+                <BarChart3 size={20} />
+                <span>Recordes</span>
+              </button>
+              <button
+                type="button"
+                className={`mm-sheet-tile ${menuTab === 'controls' ? 'active' : ''}`}
+                onClick={() => selectMobileTab('controls')}
+              >
+                <HelpCircle size={20} />
+                <span>Guia</span>
+              </button>
+              <button
+                type="button"
+                className={`mm-sheet-tile ${menuTab === 'settings' ? 'active' : ''}`}
+                onClick={() => selectMobileTab('settings')}
+              >
+                <Settings size={20} />
+                <span>Config</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <nav className="mm-mobile-tabbar" aria-label="Navegação Mobile">
+        <button
+          type="button"
+          className={`mm-tabbar-item ${menuTab === 'play' ? 'active' : ''}`}
+          onClick={() => selectMobileTab('play')}
+        >
+          <GameIcon kind="weapon" id="dagger" size={18} />
+          <span>Caçada</span>
+        </button>
+        <button
+          type="button"
+          className={`mm-tabbar-item ${menuTab === 'shop' ? 'active' : ''}`}
+          onClick={() => {
+            setMobileMoreOpen(false);
+            openShopAt('blessings');
+          }}
+        >
+          <GameIcon kind="pickup" id="chest" size={18} />
+          <span>Loja</span>
+          {hasAffordableShop && <em className="mm-rail-badge">!</em>}
+        </button>
+        <button
+          type="button"
+          className={`mm-tabbar-item ${menuTab === 'talents' ? 'active' : ''}`}
+          onClick={() => selectMobileTab('talents')}
+        >
+          <Sparkles size={17} />
+          <span>Estrelas</span>
+          {hasAffordableTalent && <em className="mm-rail-badge">!</em>}
+        </button>
+        <button
+          type="button"
+          className={`mm-tabbar-item ${menuTab === 'daily' ? 'active' : ''}`}
+          onClick={() => selectMobileTab('daily')}
+        >
+          <GameIcon kind="pickup" id="xp_purple" size={18} />
+          <span>Diário</span>
+          {claimableCount > 0 && <em className="mm-rail-badge count">{claimableCount}</em>}
+        </button>
+        <button
+          type="button"
+          className={`mm-tabbar-item ${
+            mobileMoreOpen || ['codex', 'bestiary', 'stats', 'controls', 'settings'].includes(menuTab)
+              ? 'active'
+              : ''
+          }`}
+          onClick={() => setMobileMoreOpen((v) => !v)}
+        >
+          <MoreHorizontal size={18} />
+          <span>Mais</span>
+        </button>
+      </nav>
     </div>
   );
 }

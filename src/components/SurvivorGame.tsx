@@ -131,6 +131,7 @@ export default function SurvivorGame() {
     updateSettings,
     claimDailyChallenge,
     claimDailyBonus,
+    claimDailyStreak,
     rerollDailyChallenge,
     handleDailyProgress,
     claimAchievement,
@@ -146,6 +147,7 @@ export default function SurvivorGame() {
   isTouchRef.current = isTouch;
   const timeScaleRef = useRef<1 | 2 | 3>(1);
   timeScaleRef.current = timeScale;
+  const [requestedMenuTab, setRequestedMenuTab] = useState<'play' | 'shop' | null>(null);
 
   const engRef = useRef<EngineState>(createInitialEngineState());
 
@@ -216,6 +218,7 @@ export default function SurvivorGame() {
       combo: eng.comboCount ?? 0,
       maxCombo: eng.maxCombo ?? 0,
       comboTimer: eng.comboTimer ?? 0,
+      comboFeverTier: p.comboFeverTier,
       ultCharge: eng.ultCharge ?? 0,
       nightEvent: eng.nightEvent ? { ...eng.nightEvent } : null,
       armor: p.armor,
@@ -851,6 +854,9 @@ export default function SurvivorGame() {
           muted={muted}
           isTouch={isTouch}
           isPlaying={gameState === 'playing'}
+          mobileLeftHanded={Boolean(meta.settings?.mobileLeftHanded)}
+          mobileJoystickMode={meta.settings?.mobileJoystickMode ?? 'floating'}
+          mobileButtonScale={meta.settings?.mobileButtonScale ?? 1}
           onToggleMute={handleToggleMute}
           onTogglePause={togglePause}
           onTriggerDash={handleTriggerDash}
@@ -863,6 +869,8 @@ export default function SurvivorGame() {
 
       {gameState === 'menu' && (
         <MainMenu
+          initialTab={requestedMenuTab ?? undefined}
+          onConsumedInitialTab={() => setRequestedMenuTab(null)}
           selectedCharId={selectedCharId}
           onSelectChar={setSelectedCharId}
           selectedDifficulty={selectedDifficulty}
@@ -910,6 +918,7 @@ export default function SurvivorGame() {
           }}
           onClaimDaily={claimDailyChallenge}
           onClaimDailyBonus={claimDailyBonus}
+          onClaimDailyStreak={claimDailyStreak}
           onRerollDaily={rerollDailyChallenge}
           onClaimAchievement={claimAchievement}
           onClaimAllRewards={claimAllRewards}
@@ -1001,8 +1010,14 @@ export default function SurvivorGame() {
         <GameOverModal
           hud={hud}
           history={runHistory}
+          meta={meta}
+          highScore={highScore}
           onRetry={() => startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId)}
           onMenu={backToMenu}
+          onOpenShop={() => {
+            setRequestedMenuTab('shop');
+            backToMenu();
+          }}
         />
       )}
     </div>

@@ -1133,3 +1133,87 @@
     height: 66px;
   }
 }
+
+/* =========================================================
+   MOBILE HUD V2 — ERGONOMICS, LEFT-HANDED, XP GLOW, COLLAPSIBLE INV
+========================================================= */
+#xp-bar-container.near-levelup #xp-bar-fill {
+  background: linear-gradient(90deg, #74b4cc 0%, #e6c987 65%, #fff3c4 100%);
+  box-shadow: 0 0 14px rgba(230, 201, 135, 0.85);
+}
+
+.inv-mobile-toggle {
+  display: none;
+}
+
+.mobile-joy-arrow {
+  position: absolute;
+  inset: -6px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.mobile-joy-arrow::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 7px solid var(--accent-gold-soft);
+  filter: drop-shadow(0 0 4px rgba(230, 201, 135, 0.7));
+}
+
+#hud .hud-mobile-abilities {
+  transform: scale(var(--mobile-pad-scale, 1));
+  transform-origin: bottom right;
+}
+
+#hud.is-left-handed .hud-mobile-abilities {
+  right: auto;
+  left: calc(14px + var(--safe-left));
+  transform-origin: bottom left;
+}
+
+#hud.is-left-handed .hud-combo-badge {
+  left: auto;
+  right: calc(12px + var(--safe-right));
+}
+
+@media (max-width: 720px) {
+  #xp-bar-container {
+    top: env(safe-area-inset-top, 0px);
+    height: 6px;
+  }
+
+  .inv-mobile-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    pointer-events: auto;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: rgba(18, 15, 14, 0.82);
+    border: 1px solid rgba(92, 75, 57, 0.78);
+    color: var(--accent-gold-soft);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .inv-row-passives {
+    display: none;
+    margin-top: 3px;
+  }
+
+  .inv-row-passives.is-open {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}

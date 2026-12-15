@@ -138,6 +138,9 @@ export interface GameSettings {
   screenShake: boolean;
   reducedParticles: boolean;
   autoPickFullSlots?: boolean;
+  mobileLeftHanded?: boolean;
+  mobileJoystickMode?: 'floating' | 'fixed';
+  mobileButtonScale?: number;
   auraSkin: AuraSkinId;
   trailSkin?: TrailSkinId;
   damageStyle?: DamageStyleId;
@@ -153,6 +156,9 @@ export const DEFAULT_SETTINGS: GameSettings = {
   screenShake: true,
   reducedParticles: false,
   autoPickFullSlots: false,
+  mobileLeftHanded: false,
+  mobileJoystickMode: 'floating',
+  mobileButtonScale: 1,
   auraSkin: 'default',
   trailSkin: 'none',
   damageStyle: 'classic',
@@ -258,6 +264,7 @@ export interface HudSnapshot {
   combo?: number;
   maxCombo?: number;
   comboTimer?: number;
+  comboFeverTier?: 0 | 1 | 2 | 3;
   ultCharge?: number;
   nightEvent?: NightEvent | null;
   armor?: number;
@@ -343,6 +350,7 @@ export interface InGameChallenge {
 }
 
 export const DAILY_BONUS_GOLD = 320;
+export const DAILY_STREAK_REWARDS = [75, 110, 150, 200, 260, 340, 500] as const;
 
 export interface DailyProgress {
   dateKey: string;
@@ -351,6 +359,9 @@ export interface DailyProgress {
   customIds?: string[];
   rerollsUsed?: number;
   bonusClaimed?: boolean;
+  streakCount?: number;
+  lastStreakDate?: string;
+  streakClaimedDate?: string;
 }
 
 export interface AchievementProgress {
@@ -584,6 +595,8 @@ export interface EngineState {
   bossCount: number;
   screenShake: number;
   screenFlash?: { color: string; alpha: number } | null;
+  hitstopTimer?: number;
+  hitstopCooldown?: number;
   orbAngle: number;
   bannerText: string;
   bannerTimer: number;

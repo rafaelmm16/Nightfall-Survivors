@@ -269,6 +269,16 @@ export function updateEngine(
   if (eng.state !== "playing" || !eng.player) return;
   const p = eng.player;
 
+  // Selective micro-hitstop for weighty boss kills / ultimates / super-crits
+  if ((eng.hitstopCooldown ?? 0) > 0) {
+    eng.hitstopCooldown = Math.max(0, (eng.hitstopCooldown ?? 0) - dt);
+  }
+  if ((eng.hitstopTimer ?? 0) > 0) {
+    eng.hitstopTimer = Math.max(0, (eng.hitstopTimer ?? 0) - dt);
+    if (eng.screenShake > 0) eng.screenShake = Math.max(0, eng.screenShake - dt * 18);
+    return;
+  }
+
   eng.elapsed += dt;
   if ((eng.freezeTimer ?? 0) > 0) {
     eng.freezeTimer = Math.max(0, (eng.freezeTimer ?? 0) - dt);
@@ -317,8 +327,14 @@ export function updateEngine(
   }
   if (eng.bannerTimer > 0) eng.bannerTimer -= dt;
   if ((eng.comboTimer ?? 0) > 0) {
-    eng.comboTimer = (eng.comboTimer ?? 0) - dt;
-    if (eng.comboTimer <= 0) eng.comboCount = 0;
+    // Risk/reward: higher fever tiers drain combo slightly faster, pushing aggressive play
+    const feverDecayMult =
+      p.comboFeverTier === 3 ? 1.65 : p.comboFeverTier === 2 ? 1.38 : p.comboFeverTier === 1 ? 1.18 : 1;
+    eng.comboTimer = (eng.comboTimer ?? 0) - dt * feverDecayMult;
+    if (eng.comboTimer <= 0) {
+      eng.comboCount = 0;
+      p.comboFeverTier = 0;
+    }
   }
 
   let mx = 0;
@@ -523,14 +539,19 @@ export function updateEngine(
   // Sync Combo Fever tier (50 / 120 / 250 consecutive kills grant real combat overdrive)
   const cCount = eng.comboCount ?? 0;
   const nextFever: 0 | 1 | 2 | 3 = cCount >= 250 ? 3 : cCount >= 120 ? 2 : cCount >= 50 ? 1 : 0;
-  if (nextFever > p.comboFeverTier) {
+  if (nextFever > p.comboFeverTier && nextFever !== 0) {
     const label =
       nextFever === 3
-        ? "🔥 ÊXTASE DO ECLIPSE! (+30% DMG · -15% CD · +20% OURO)"
+        ? "🔥 ÊXTASE DO ECLIPSE! (+30% DMG · -15% CD · ÍMÃ+)"
         : nextFever === 2
-          ? "⚡ FRENESI CARMESIM! (+18% DMG · -10% CD)"
+          ? "⚡ FRENESI CARMESIM! (+18% DMG · -10% CD · ÍMÃ+)"
           : "💨 RITMO SOMBRIO! (+10% VEL · +10% XP)";
     eng.floatingTexts.push(new FloatingText(p.x, p.y - 46, label, "#fde047", 15, { isCrit: true }));
+    gameAudio.playFeverUp(nextFever);
+    eng.screenFlash = {
+      color: nextFever === 3 ? "#f43f5e" : nextFever === 2 ? "#fb923c" : "#fde047",
+      alpha: 0.14,
+    };
   }
   p.comboFeverTier = nextFever;
   const curses = eng.curses || [];
@@ -639,6 +660,10 @@ export function updateEngine(
     enemy.dead = true;
     p.kills++;
     recordAdaptiveKill(eng);
+    if ((enemy.isBoss || enemy.isMiniBoss || enemy.type.id === "treasure_goblin") && (eng.hitstopCooldown ?? 0) <= 0) {
+      eng.hitstopTimer = Math.max(eng.hitstopTimer ?? 0, enemy.isBoss ? 0.036 : 0.022);
+      eng.hitstopCooldown = 0.28;
+    }
 
     const killEffectId = eng.settings?.killEffect ?? "classic";
     if (
@@ -1355,7 +1380,8 @@ export function updateEngine(
     }
   }
 
-  const pRadius = p.pickupRadius;
+  const feverMagnetMult = p.comboFeverTier === 3 ? 1.65 : p.comboFeverTier === 2 ? 1.32 : 1;
+  const pRadius = p.pickupRadius * feverMagnetMult;
   const pRadiusSq = pRadius * pRadius;
   const collectRadiusSq = (p.radius + 14) * (p.radius + 14);
   const comboCnt = eng.comboCount ?? 0;

@@ -583,6 +583,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
     ctx.restore();
   }
 
+  // Combo Fever Overdrive pulsing edge aura
+  if (p.comboFeverTier > 0 && eng.state !== 'menu') {
+    const feverPulse = 0.14 + Math.abs(Math.sin(eng.elapsed * (3.2 + p.comboFeverTier * 1.4))) * 0.16;
+    const feverRgb =
+      p.comboFeverTier === 3 ? '244, 63, 94' : p.comboFeverTier === 2 ? '251, 146, 60' : '250, 204, 21';
+    ctx.save();
+    ctx.strokeStyle = `rgba(${feverRgb}, ${feverPulse.toFixed(2)})`;
+    ctx.lineWidth = p.comboFeverTier === 3 ? 10 : p.comboFeverTier === 2 ? 7 : 4;
+    ctx.strokeRect(
+      ctx.lineWidth / 2,
+      ctx.lineWidth / 2,
+      viewW - ctx.lineWidth,
+      viewH - ctx.lineWidth
+    );
+    ctx.restore();
+  }
+
   // Low-HP crimson heartbeat vignette
   if (p.hp > 0 && p.hp / p.maxHp < 0.32) {
     const pulse = 0.14 + Math.abs(Math.sin(eng.elapsed * 6.5)) * 0.18;

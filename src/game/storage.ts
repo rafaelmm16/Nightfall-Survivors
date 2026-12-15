@@ -75,6 +75,9 @@ const MetaProgressSchema = z.object({
       screenShake: z.boolean().optional().catch(undefined),
       reducedParticles: z.boolean().optional().catch(undefined),
       autoPickFullSlots: z.boolean().optional().catch(undefined),
+      mobileLeftHanded: z.boolean().optional().catch(undefined),
+      mobileJoystickMode: z.enum(["floating", "fixed"]).optional().catch(undefined),
+      mobileButtonScale: z.number().min(0.8).max(1.25).optional().catch(undefined),
       auraSkin: z.string().optional().catch(undefined),
       trailSkin: z.string().optional().catch(undefined),
       damageStyle: z.string().optional().catch(undefined),
@@ -92,6 +95,9 @@ const MetaProgressSchema = z.object({
       customIds: z.array(z.string()).optional().catch(undefined),
       rerollsUsed: z.number().int().nonnegative().optional().catch(undefined),
       bonusClaimed: z.boolean().optional().catch(undefined),
+      streakCount: z.number().int().nonnegative().optional().catch(undefined),
+      lastStreakDate: z.string().optional().catch(undefined),
+      streakClaimedDate: z.string().optional().catch(undefined),
     })
     .optional()
     .catch(undefined),

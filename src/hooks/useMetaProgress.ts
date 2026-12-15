@@ -46,6 +46,7 @@ import {
   AccessorySkinId,
   AuraSkinId,
   DAILY_BONUS_GOLD,
+  DAILY_STREAK_REWARDS,
   DamageStyleId,
   DashStyleId,
   DEFAULT_SETTINGS,
@@ -381,6 +382,54 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     });
     gameAudio.playChest();
     toast.success(`Baú Diário aberto! +${DAILY_BONUS_GOLD} Ouro.`);
+  }, [commitMeta]);
+
+  const claimDailyStreak = useCallback(() => {
+    gameAudio.init();
+    const today = getTodayKey();
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayKey = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+
+    const current = metaRef.current;
+    const prevDaily = current.daily;
+    const baseDaily =
+      prevDaily && prevDaily.dateKey === today
+        ? prevDaily
+        : {
+            dateKey: today,
+            progress: {},
+            claimed: [],
+            streakCount: prevDaily?.streakCount ?? 0,
+            lastStreakDate: prevDaily?.lastStreakDate,
+            streakClaimedDate: prevDaily?.streakClaimedDate,
+          };
+    if (baseDaily.streakClaimedDate === today) return;
+
+    const prevCount = baseDaily.streakCount ?? 0;
+    const continued = baseDaily.lastStreakDate === yesterdayKey;
+    const nextCount = continued ? (prevCount >= 7 ? 1 : prevCount + 1) : 1;
+    const rewardGold = DAILY_STREAK_REWARDS[Math.min(DAILY_STREAK_REWARDS.length - 1, nextCount - 1)];
+
+    const prevAch = current.achievements ?? {
+      claimed: [],
+      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+    };
+    const nextTotalEarned = Math.max(current.totalGold, prevAch.stats.totalGoldEarned ?? 0) + rewardGold;
+
+    commitMeta({
+      ...current,
+      totalGold: current.totalGold + rewardGold,
+      daily: {
+        ...baseDaily,
+        streakCount: nextCount,
+        lastStreakDate: today,
+        streakClaimedDate: today,
+      },
+      achievements: { ...prevAch, stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned } },
+    });
+    gameAudio.playChestReveal(nextCount === 7);
+    toast.success(`Sequência Dia ${nextCount}/7! +${rewardGold} Ouro.`);
   }, [commitMeta]);
 
   const flushPendingDailyProgress = useCallback(() => {
@@ -1118,6 +1167,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     updateSettings,
     claimDailyChallenge,
     claimDailyBonus,
+    claimDailyStreak,
     rerollDailyChallenge,
     handleDailyProgress,
     claimAchievement,

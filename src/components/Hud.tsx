@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ChevronDown,
+  ChevronUp,
   Flame,
   Heart,
   Hourglass,
@@ -31,6 +33,9 @@ interface HudProps {
   muted: boolean;
   isTouch: boolean;
   isPlaying?: boolean;
+  mobileLeftHanded?: boolean;
+  mobileJoystickMode?: 'floating' | 'fixed';
+  mobileButtonScale?: number;
   onToggleMute: () => void;
   onTogglePause: () => void;
   onTriggerDash?: () => void;
@@ -43,6 +48,9 @@ export function Hud({
   muted,
   isTouch,
   isPlaying = true,
+  mobileLeftHanded = false,
+  mobileJoystickMode = 'floating',
+  mobileButtonScale = 1,
   onToggleMute,
   onTogglePause,
   onTriggerDash,
@@ -51,8 +59,14 @@ export function Hud({
 }: HudProps) {
   const joyBaseRef = useRef<HTMLDivElement | null>(null);
   const joyKnobRef = useRef<HTMLDivElement | null>(null);
+  const joyArrowRef = useRef<HTMLDivElement | null>(null);
+  const [mobilePassivesOpen, setMobilePassivesOpen] = useState(false);
   const isPlayingRef = useRef(isPlaying);
   isPlayingRef.current = isPlaying;
+  const joyModeRef = useRef(mobileJoystickMode);
+  joyModeRef.current = mobileJoystickMode;
+  const leftHandedRef = useRef(mobileLeftHanded);
+  leftHandedRef.current = mobileLeftHanded;
   const resetDragRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -71,14 +85,43 @@ export function Hud({
     const showJoyVisual = (ox: number, oy: number, dx: number, dy: number) => {
       const base = joyBaseRef.current;
       const knob = joyKnobRef.current;
+      const arrow = joyArrowRef.current;
       if (!base || !knob) return;
       base.style.opacity = '1';
       base.style.transform = `translate3d(${ox - maxR}px, ${oy - maxR}px, 0)`;
       knob.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      if (arrow) {
+        const mag = Math.hypot(dx, dy);
+        if (mag > 6) {
+          const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+          arrow.style.opacity = '0.9';
+          arrow.style.transform = `rotate(${deg.toFixed(1)}deg)`;
+        } else {
+          arrow.style.opacity = '0';
+        }
+      }
+    };
+
+    const getFixedAnchor = () => {
+      const w = typeof window !== 'undefined' ? window.innerWidth : 390;
+      const h = typeof window !== 'undefined' ? window.innerHeight : 844;
+      const anchorX = leftHandedRef.current ? w - 82 : 82;
+      const anchorY = h - 104;
+      return { anchorX, anchorY };
     };
 
     const hideJoyVisual = () => {
       const base = joyBaseRef.current;
+      const knob = joyKnobRef.current;
+      const arrow = joyArrowRef.current;
+      if (arrow) arrow.style.opacity = '0';
+      if (joyModeRef.current === 'fixed' && base && knob) {
+        const { anchorX, anchorY } = getFixedAnchor();
+        base.style.opacity = '0.45';
+        base.style.transform = `translate3d(${anchorX - maxR}px, ${anchorY - maxR}px, 0)`;
+        knob.style.transform = 'translate3d(0px, 0px, 0)';
+        return;
+      }
       if (base) base.style.opacity = '0';
     };
 
@@ -106,8 +149,10 @@ export function Hud({
       if (dist > maxR) {
         dx = (dx / dist) * maxR;
         dy = (dy / dist) * maxR;
-        originX = clientX - dx;
-        originY = clientY - dy;
+        if (joyModeRef.current !== 'fixed') {
+          originX = clientX - dx;
+          originY = clientY - dy;
+        }
       }
 
       if (isTouchInput) showJoyVisual(originX, originY, dx, dy);
@@ -129,10 +174,17 @@ export function Hud({
         const touch = e.changedTouches[i];
         if (isInteractiveTarget(touch.target ?? e.target)) continue;
         activeTouchId = touch.identifier;
-        originX = touch.clientX;
-        originY = touch.clientY;
-        showJoyVisual(originX, originY, 0, 0);
-        onJoystickMove(0, 0, false);
+        if (joyModeRef.current === 'fixed') {
+          const { anchorX, anchorY } = getFixedAnchor();
+          originX = anchorX;
+          originY = anchorY;
+          updateFromPoint(touch.clientX, touch.clientY, true);
+        } else {
+          originX = touch.clientX;
+          originY = touch.clientY;
+          showJoyVisual(originX, originY, 0, 0);
+          onJoystickMove(0, 0, false);
+        }
         if (e.cancelable) e.preventDefault();
         return;
       }
@@ -280,10 +332,16 @@ export function Hud({
   const ringCirc = 2 * Math.PI * 28;
 
   const lowHp = hud.maxHp > 0 && hud.hp / hud.maxHp <= 0.3;
+  const nearLevelUp = hud.xpPercent >= 85;
+  const padScale = Math.max(0.82, Math.min(1.22, mobileButtonScale));
 
   return (
-    <div id="hud" className={isTouch ? 'is-touch' : ''}>
-      <div id="xp-bar-container">
+    <div
+      id="hud"
+      className={`${isTouch ? 'is-touch' : ''} ${mobileLeftHanded ? 'is-left-handed' : ''}`}
+      style={{ '--mobile-pad-scale': String(padScale) } as React.CSSProperties}
+    >
+      <div id="xp-bar-container" className={nearLevelUp ? 'near-levelup' : ''}>
         <div id="xp-bar-fill" style={{ width: `${hud.xpPercent}%` }} />
       </div>
 
@@ -366,17 +424,28 @@ export function Hud({
               </div>
             )}
             {hud.passives.length > 0 && (
-              <div className="inv-row">
-                {hud.passives.map((ps) => (
-                  <div
-                    key={ps.id}
-                    className="inv-slot filled passive"
-                    title={`${PASSIVES[ps.id].name} (Nv.${ps.level}/${PASSIVES[ps.id].maxLevel})`}
-                  >
-                    <GameIcon kind="passive" id={ps.id} size={18} />
-                    <span className="inv-slot-lvl">{ps.level}</span>
-                  </div>
-                ))}
+              <div className="inv-passives-wrap">
+                <button
+                  type="button"
+                  className="inv-mobile-toggle"
+                  onClick={() => setMobilePassivesOpen((v) => !v)}
+                  aria-label="Alternar passivos no inventário"
+                >
+                  <span>+{hud.passives.length} Passivos</span>
+                  {mobilePassivesOpen ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+                </button>
+                <div className={`inv-row inv-row-passives ${mobilePassivesOpen ? 'is-open' : ''}`}>
+                  {hud.passives.map((ps) => (
+                    <div
+                      key={ps.id}
+                      className="inv-slot filled passive"
+                      title={`${PASSIVES[ps.id].name} (Nv.${ps.level}/${PASSIVES[ps.id].maxLevel})`}
+                    >
+                      <GameIcon kind="passive" id={ps.id} size={18} />
+                      <span className="inv-slot-lvl">{ps.level}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -530,8 +599,13 @@ export function Hud({
         </div>
       )}
 
-      {/* Floating analog 360° touch joystick indicator */}
-      <div ref={joyBaseRef} className="mobile-joy-base" aria-hidden="true">
+      {/* Floating or fixed analog 360° touch joystick indicator */}
+      <div
+        ref={joyBaseRef}
+        className={`mobile-joy-base ${mobileJoystickMode === 'fixed' ? 'is-fixed' : ''}`}
+        aria-hidden="true"
+      >
+        <div ref={joyArrowRef} className="mobile-joy-arrow" />
         <div ref={joyKnobRef} className="mobile-joy-knob" />
       </div>
 
