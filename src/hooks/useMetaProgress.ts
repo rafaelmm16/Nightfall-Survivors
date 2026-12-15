@@ -12,6 +12,7 @@ import {
   DASH_STYLES,
   getDailyChallengesForDate,
   getHeroMasteryLevel,
+  getWeeklyChallengesForWeek,
   HERO_ACCESSORIES,
   KILL_EFFECTS,
   PERM_UPGRADES,
@@ -19,12 +20,14 @@ import {
   TRAIL_SKINS,
   WEAPONS,
   WeaponId,
+  WEEKLY_BONUS_GOLD,
 } from '@/game/data';
 import {
   clearAuxiliarySaveData,
   exportSaveData,
   getDefaultMeta,
   getTodayKey,
+  getWeekKey,
   importSaveData,
   loadHighScore,
   loadMeta,
@@ -78,8 +81,10 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     kills: number;
     bosses: number;
     gold: number;
+    shrines: number;
     elapsed?: number;
     level?: number;
+    combo?: number;
   } | null>(null);
   const progressFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -185,6 +190,18 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         nextProgress[ch.id] = Math.min(ch.target, (nextProgress[ch.id] || 0) + 1);
       }
     }
+    const week = getWeekKey();
+    const weekly =
+      cur.weekly && cur.weekly.weekKey === week
+        ? cur.weekly
+        : { weekKey: week, progress: {}, claimed: [] };
+    const weeklyChallenges = getWeeklyChallengesForWeek(week);
+    const nextWeeklyProgress = { ...weekly.progress };
+    for (const wch of weeklyChallenges) {
+      if (wch.kind === 'evos' && !weekly.claimed.includes(wch.id)) {
+        nextWeeklyProgress[wch.id] = Math.min(wch.target, (nextWeeklyProgress[wch.id] || 0) + 1);
+      }
+    }
     const prevAch = cur.achievements ?? {
       claimed: [],
       stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
@@ -192,6 +209,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     commitMeta({
       ...cur,
       daily: { ...daily, progress: nextProgress },
+      weekly: { ...weekly, progress: nextWeeklyProgress },
       achievements: {
         ...prevAch,
         stats: { ...prevAch.stats, totalEvos: prevAch.stats.totalEvos + 1 },
@@ -442,38 +460,64 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     pendingProgressRef.current = null;
 
     const today = getTodayKey();
+    const week = getWeekKey();
     const current = metaRef.current;
     const daily =
       current.daily && current.daily.dateKey === today
         ? current.daily
-        : { dateKey: today, progress: {}, claimed: [] };
+        : {
+            dateKey: today,
+            progress: {},
+            claimed: [],
+            streakCount: current.daily?.streakCount,
+            lastStreakDate: current.daily?.lastStreakDate,
+            streakClaimedDate: current.daily?.streakClaimedDate,
+          };
+    const weekly =
+      current.weekly && current.weekly.weekKey === week
+        ? current.weekly
+        : { weekKey: week, progress: {}, claimed: [] };
     const challenges = getDailyChallengesForDate(today, daily.customIds);
+    const weeklyChallenges = getWeeklyChallengesForWeek(week);
     const prevAch = current.achievements ?? {
       claimed: [],
       stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
     };
 
-    let changed = current.daily?.dateKey !== today;
+    let changed = current.daily?.dateKey !== today || current.weekly?.weekKey !== week;
     const nextProgress = { ...daily.progress };
+    const nextWeeklyProgress = { ...weekly.progress };
 
-    for (const ch of challenges) {
-      if (daily.claimed.includes(ch.id)) continue;
-      const prev = nextProgress[ch.id] || 0;
-      if (prev >= ch.target) continue;
-      let next = prev;
-      if (ch.kind === 'kills' && patch.kills) next = Math.min(ch.target, prev + patch.kills);
-      else if (ch.kind === 'bosses' && patch.bosses) next = Math.min(ch.target, prev + patch.bosses);
-      else if (ch.kind === 'gold' && patch.gold) next = Math.min(ch.target, prev + patch.gold);
-      else if (ch.kind === 'survive_sec' && patch.elapsed !== undefined) {
-        next = Math.min(ch.target, Math.max(prev, patch.elapsed));
-      } else if (ch.kind === 'level' && patch.level !== undefined) {
-        next = Math.min(ch.target, Math.max(prev, patch.level));
+    const applyToPool = (
+      list: ReturnType<typeof getDailyChallengesForDate>,
+      claimed: string[],
+      progMap: Record<string, number>,
+    ) => {
+      for (const ch of list) {
+        if (claimed.includes(ch.id)) continue;
+        const prev = progMap[ch.id] || 0;
+        if (prev >= ch.target) continue;
+        let next = prev;
+        if (ch.kind === 'kills' && patch.kills) next = Math.min(ch.target, prev + patch.kills);
+        else if (ch.kind === 'bosses' && patch.bosses) next = Math.min(ch.target, prev + patch.bosses);
+        else if (ch.kind === 'gold' && patch.gold) next = Math.min(ch.target, prev + patch.gold);
+        else if (ch.kind === 'shrines' && patch.shrines) next = Math.min(ch.target, prev + patch.shrines);
+        else if (ch.kind === 'survive_sec' && patch.elapsed !== undefined) {
+          next = Math.min(ch.target, Math.max(prev, patch.elapsed));
+        } else if (ch.kind === 'level' && patch.level !== undefined) {
+          next = Math.min(ch.target, Math.max(prev, patch.level));
+        } else if (ch.kind === 'combo' && patch.combo !== undefined) {
+          next = Math.min(ch.target, Math.max(prev, patch.combo));
+        }
+        if (next !== prev) {
+          progMap[ch.id] = next;
+          changed = true;
+        }
       }
-      if (next !== prev) {
-        nextProgress[ch.id] = next;
-        changed = true;
-      }
-    }
+    };
+
+    applyToPool(challenges, daily.claimed, nextProgress);
+    applyToPool(weeklyChallenges, weekly.claimed, nextWeeklyProgress);
 
     const nextStats = { ...prevAch.stats };
     if (patch.kills) {
@@ -493,17 +537,27 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     commitMeta({
       ...current,
       daily: { ...daily, dateKey: today, progress: nextProgress },
+      weekly: { ...weekly, weekKey: week, progress: nextWeeklyProgress },
       achievements: { claimed: prevAch.claimed, stats: nextStats },
     });
   }, [commitMeta]);
 
   const handleDailyProgress = useCallback(
-    (patch: { kills?: number; bosses?: number; gold?: number; elapsed?: number; level?: number }) => {
-      const prev = pendingProgressRef.current ?? { kills: 0, bosses: 0, gold: 0 };
+    (patch: {
+      kills?: number;
+      bosses?: number;
+      gold?: number;
+      shrines?: number;
+      elapsed?: number;
+      level?: number;
+      combo?: number;
+    }) => {
+      const prev = pendingProgressRef.current ?? { kills: 0, bosses: 0, gold: 0, shrines: 0 };
       pendingProgressRef.current = {
         kills: prev.kills + (patch.kills ?? 0),
         bosses: prev.bosses + (patch.bosses ?? 0),
         gold: prev.gold + (patch.gold ?? 0),
+        shrines: prev.shrines + (patch.shrines ?? 0),
         elapsed:
           patch.elapsed !== undefined
             ? Math.max(prev.elapsed ?? 0, patch.elapsed)
@@ -512,8 +566,12 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
           patch.level !== undefined
             ? Math.max(prev.level ?? 0, patch.level)
             : prev.level,
+        combo:
+          patch.combo !== undefined
+            ? Math.max(prev.combo ?? 0, patch.combo)
+            : prev.combo,
       };
-      if (patch.bosses) {
+      if (patch.bosses || patch.shrines) {
         flushPendingDailyProgress();
       } else if (!progressFlushTimerRef.current) {
         progressFlushTimerRef.current = setTimeout(flushPendingDailyProgress, 1200);
@@ -521,6 +579,66 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     },
     [flushPendingDailyProgress]
   );
+
+  const claimWeeklyChallenge = useCallback(
+    (challengeId: string) => {
+      gameAudio.init();
+      const week = getWeekKey();
+      const current = metaRef.current;
+      const weekly =
+        current.weekly && current.weekly.weekKey === week
+          ? current.weekly
+          : { weekKey: week, progress: {}, claimed: [] };
+      const def = getWeeklyChallengesForWeek(week).find((c) => c.id === challengeId);
+      if (!def) return;
+      if (weekly.claimed.includes(challengeId) || (weekly.progress[challengeId] || 0) < def.target) return;
+
+      const prevAch = current.achievements ?? {
+        claimed: [],
+        stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+      };
+      const nextTotalEarned = Math.max(current.totalGold, prevAch.stats.totalGoldEarned ?? 0) + def.rewardGold;
+      commitMeta({
+        ...current,
+        totalGold: current.totalGold + def.rewardGold,
+        weekly: { ...weekly, claimed: [...weekly.claimed, challengeId] },
+        achievements: { ...prevAch, stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned } },
+      });
+      gameAudio.playChestReveal(true);
+      toast.success(`Contrato Semanal concluído! +${def.rewardGold} Ouro.`);
+    },
+    [commitMeta]
+  );
+
+  const claimWeeklyBonus = useCallback(() => {
+    gameAudio.init();
+    const week = getWeekKey();
+    const current = metaRef.current;
+    const weekly =
+      current.weekly && current.weekly.weekKey === week
+        ? current.weekly
+        : { weekKey: week, progress: {}, claimed: [] };
+    if (weekly.bonusClaimed) return;
+    const activeList = getWeeklyChallengesForWeek(week);
+    const allDone = activeList.every(
+      (ch) => weekly.claimed.includes(ch.id) || (weekly.progress[ch.id] || 0) >= ch.target
+    );
+    if (!allDone) return;
+
+    const prevAch = current.achievements ?? {
+      claimed: [],
+      stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+    };
+    const nextTotalEarned = Math.max(current.totalGold, prevAch.stats.totalGoldEarned ?? 0) + WEEKLY_BONUS_GOLD;
+    commitMeta({
+      ...current,
+      totalGold: current.totalGold + WEEKLY_BONUS_GOLD,
+      weekly: { ...weekly, bonusClaimed: true },
+      achievements: { ...prevAch, stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned } },
+    });
+    gameAudio.playChestReveal(true);
+    toast.success(`Baú Semanal aberto! +${WEEKLY_BONUS_GOLD} Ouro.`);
+  }, [commitMeta]);
 
   const claimAchievement = useCallback(
     (achId: string) => {
@@ -596,6 +714,30 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       }
     }
 
+    const week = getWeekKey();
+    const weekly =
+      current.weekly && current.weekly.weekKey === week
+        ? current.weekly
+        : { weekKey: week, progress: {}, claimed: [] };
+    const activeWeekly = getWeeklyChallengesForWeek(week);
+    const nextWeeklyClaimed = [...weekly.claimed];
+    for (const wch of activeWeekly) {
+      if (!nextWeeklyClaimed.includes(wch.id) && (weekly.progress[wch.id] || 0) >= wch.target) {
+        nextWeeklyClaimed.push(wch.id);
+        goldGained += wch.rewardGold;
+        itemsClaimed++;
+      }
+    }
+    let nextWeeklyBonusClaimed = Boolean(weekly.bonusClaimed);
+    const allWeeklyDone = activeWeekly.every(
+      (ch) => nextWeeklyClaimed.includes(ch.id) || (weekly.progress[ch.id] || 0) >= ch.target
+    );
+    if (allWeeklyDone && !nextWeeklyBonusClaimed) {
+      nextWeeklyBonusClaimed = true;
+      goldGained += WEEKLY_BONUS_GOLD;
+      itemsClaimed++;
+    }
+
     if (itemsClaimed === 0) return;
 
     const nextTotalEarned = Math.max(current.totalGold, prevAch.stats.totalGoldEarned ?? 0) + goldGained;
@@ -603,6 +745,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
       ...current,
       totalGold: current.totalGold + goldGained,
       daily: { ...daily, claimed: nextDailyClaimed, bonusClaimed: nextBonusClaimed },
+      weekly: { ...weekly, claimed: nextWeeklyClaimed, bonusClaimed: nextWeeklyBonusClaimed },
       achievements: {
         claimed: nextAchClaimed,
         stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned },
@@ -819,21 +962,47 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
       };
       const today = getTodayKey();
+      const week = getWeekKey();
       const daily =
         cur.daily && cur.daily.dateKey === today
           ? cur.daily
-          : { dateKey: today, progress: {}, claimed: [] };
+          : {
+              dateKey: today,
+              progress: {},
+              claimed: [],
+              streakCount: cur.daily?.streakCount,
+              lastStreakDate: cur.daily?.lastStreakDate,
+              streakClaimedDate: cur.daily?.streakClaimedDate,
+            };
+      const weekly =
+        cur.weekly && cur.weekly.weekKey === week
+          ? cur.weekly
+          : { weekKey: week, progress: {}, claimed: [] };
       const challenges = getDailyChallengesForDate(today, daily.customIds);
+      const weeklyChallenges = getWeeklyChallengesForWeek(week);
       const nextDailyProgress = { ...daily.progress };
-      for (const ch of challenges) {
-        if (daily.claimed.includes(ch.id)) continue;
-        const prevVal = nextDailyProgress[ch.id] || 0;
-        if (ch.kind === 'survive_sec') {
-          nextDailyProgress[ch.id] = Math.min(ch.target, Math.max(prevVal, Math.floor(entry.elapsed)));
-        } else if (ch.kind === 'level') {
-          nextDailyProgress[ch.id] = Math.min(ch.target, Math.max(prevVal, entry.level));
+      const nextWeeklyProgress = { ...weekly.progress };
+      const applyRunEnd = (
+        list: ReturnType<typeof getDailyChallengesForDate>,
+        claimed: string[],
+        progMap: Record<string, number>,
+      ) => {
+        for (const ch of list) {
+          if (claimed.includes(ch.id)) continue;
+          const prevVal = progMap[ch.id] || 0;
+          if (ch.kind === 'survive_sec') {
+            progMap[ch.id] = Math.min(ch.target, Math.max(prevVal, Math.floor(entry.elapsed)));
+          } else if (ch.kind === 'level') {
+            progMap[ch.id] = Math.min(ch.target, Math.max(prevVal, entry.level));
+          } else if (ch.kind === 'combo' && extra?.maxCombo) {
+            progMap[ch.id] = Math.min(ch.target, Math.max(prevVal, extra.maxCombo));
+          } else if (ch.kind === 'runs') {
+            progMap[ch.id] = Math.min(ch.target, prevVal + 1);
+          }
         }
-      }
+      };
+      applyRunEnd(challenges, daily.claimed, nextDailyProgress);
+      applyRunEnd(weeklyChallenges, weekly.claimed, nextWeeklyProgress);
       const nextStats = {
         ...prevAch.stats,
         maxElapsed: Math.max(prevAch.stats.maxElapsed ?? 0, Math.floor(entry.elapsed)),
@@ -880,6 +1049,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
         totalGold: cur.totalGold + Math.max(0, entry.gold),
         charMastery: nextCharMastery,
         daily: { ...daily, dateKey: today, progress: nextDailyProgress },
+        weekly: { ...weekly, weekKey: week, progress: nextWeeklyProgress },
         achievements: { ...prevAch, stats: nextStats },
       });
     },
@@ -1168,6 +1338,8 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     claimDailyChallenge,
     claimDailyBonus,
     claimDailyStreak,
+    claimWeeklyChallenge,
+    claimWeeklyBonus,
     rerollDailyChallenge,
     handleDailyProgress,
     claimAchievement,

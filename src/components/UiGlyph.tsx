@@ -382,6 +382,7 @@ export function ChallengeKindIcon({ kind, size = 15 }: { kind: string; size?: nu
     case 'evos':
       return <Zap size={size} strokeWidth={2} />;
     case 'maxCombo':
+    case 'combo':
       return <Flame size={size} strokeWidth={2} />;
     case 'curseSurvived':
       return <Droplets size={size} strokeWidth={2} />;
@@ -392,10 +393,12 @@ export function ChallengeKindIcon({ kind, size = 15 }: { kind: string; size?: nu
     case 'unlockedTalents':
       return <Sparkles size={size} strokeWidth={2} />;
     case 'totalRuns':
+    case 'runs':
       return <Clock size={size} strokeWidth={2} />;
     case 'no_hit':
       return <Shield size={size} strokeWidth={2} />;
     case 'shrine':
+    case 'shrines':
       return <Flame size={size} strokeWidth={2} />;
     default:
       return <Target size={size} strokeWidth={2} />;

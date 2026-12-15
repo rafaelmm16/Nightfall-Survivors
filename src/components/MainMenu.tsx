@@ -43,6 +43,8 @@ import {
   DifficultyId,
   getDailyChallengesForDate,
   getHeroMasteryProgress,
+  getHunterRankProgress,
+  getWeeklyChallengesForWeek,
   MapId,
   MAPS,
   PASSIVES,
@@ -51,7 +53,7 @@ import {
   WEAPONS,
   WeaponId,
 } from '@/game/data';
-import { getTodayKey } from '@/game/storage';
+import { getTodayKey, getWeekKey } from '@/game/storage';
 import {
   AccessorySkinId,
   AuraSkinId,
@@ -133,6 +135,8 @@ interface MainMenuProps {
   onClaimDaily: (id: string) => void;
   onClaimDailyBonus?: () => void;
   onClaimDailyStreak?: () => void;
+  onClaimWeekly?: (id: string) => void;
+  onClaimWeeklyBonus?: () => void;
   onRerollDaily?: (id: string) => void;
   onClaimAchievement: (id: string) => void;
   onClaimAllRewards?: () => void;
@@ -238,6 +242,8 @@ export function MainMenu({
   onClaimDaily,
   onClaimDailyBonus,
   onClaimDailyStreak,
+  onClaimWeekly,
+  onClaimWeeklyBonus,
   onRerollDaily,
   onClaimAchievement,
   onClaimAllRewards,
@@ -323,12 +329,25 @@ export function MainMenu({
   }, [menuTab, onStartGame]);
 
   const todayKey = getTodayKey();
+  const weekKey = getWeekKey();
   const dailySeed = getDailySeedConfig(todayKey);
   const dailyState =
     meta.daily && meta.daily.dateKey === todayKey
       ? meta.daily
-      : { dateKey: todayKey, progress: {}, claimed: [] };
+      : {
+          dateKey: todayKey,
+          progress: {},
+          claimed: [],
+          streakCount: meta.daily?.streakCount,
+          lastStreakDate: meta.daily?.lastStreakDate,
+          streakClaimedDate: meta.daily?.streakClaimedDate,
+        };
+  const weeklyState =
+    meta.weekly && meta.weekly.weekKey === weekKey
+      ? meta.weekly
+      : { weekKey, progress: {}, claimed: [] };
   const dailyChallenges = getDailyChallengesForDate(todayKey, dailyState.customIds);
+  const weeklyChallenges = getWeeklyChallengesForWeek(weekKey);
   const claimableDaily = dailyChallenges.filter(
     (c) => (dailyState.progress[c.id] || 0) >= c.target && !dailyState.claimed.includes(c.id)
   ).length;
@@ -338,12 +357,23 @@ export function MainMenu({
       (c) => dailyState.claimed.includes(c.id) || (dailyState.progress[c.id] || 0) >= c.target
     );
   const claimableDailyBonus = allDailyDone && !dailyState.bonusClaimed ? 1 : 0;
+  const claimableWeekly = weeklyChallenges.filter(
+    (c) => (weeklyState.progress[c.id] || 0) >= c.target && !weeklyState.claimed.includes(c.id)
+  ).length;
+  const allWeeklyDone =
+    weeklyChallenges.length > 0 &&
+    weeklyChallenges.every(
+      (c) => weeklyState.claimed.includes(c.id) || (weeklyState.progress[c.id] || 0) >= c.target
+    );
+  const claimableWeeklyBonus = allWeeklyDone && !weeklyState.bonusClaimed ? 1 : 0;
   const claimableStreak = dailyState.streakClaimedDate !== todayKey ? 1 : 0;
   const achClaimed = meta.achievements?.claimed ?? [];
   const claimableAch = ACHIEVEMENTS.filter(
     (ach) => !achClaimed.includes(ach.id) && getAchievementValue(ach, meta) >= ach.target
   ).length;
-  const claimableCount = claimableDaily + claimableDailyBonus + claimableStreak + claimableAch;
+  const claimableCount =
+    claimableDaily + claimableDailyBonus + claimableWeekly + claimableWeeklyBonus + claimableStreak + claimableAch;
+  const hunterRankBonus = getHunterRankProgress(achClaimed.length).current;
 
   const unlockedTalents = meta.unlockedTalents ?? [];
   const hasAffordableTalent = TALENT_NODES.some(
@@ -478,6 +508,7 @@ export function MainMenu({
     permGoldMult *
     forgeFortuneMult *
     (1 + selectedHeroMastery.goldXpBonusPct / 100) *
+    (1 + hunterRankBonus.goldBonusPct / 100) *
     (selectedArcana === 'midas_touch' ? 1.35 : 1) *
     (selectedCurses.includes('frenzy') ? 1.3 : 1) *
     (selectedCurses.includes('titan_foes') ? 1.35 : 1) *
@@ -495,6 +526,7 @@ export function MainMenu({
     permXpMult *
     forgeFortuneMult *
     (1 + selectedHeroMastery.goldXpBonusPct / 100) *
+    (1 + hunterRankBonus.xpBonusPct / 100) *
     (selectedArcana === 'midas_touch' ? 1.2 : 1) *
     (selectedCurses.includes('no_heal') ? 1.25 : 1) *
     (selectedCurses.includes('swift_night') ? 1.3 : 1) *
@@ -1481,12 +1513,17 @@ export function MainMenu({
           {menuTab === 'daily' && (
             <DailyTab
               todayKey={todayKey}
+              weekKey={weekKey}
               dailyChallenges={dailyChallenges}
               dailyState={dailyState}
+              weeklyChallenges={weeklyChallenges}
+              weeklyState={weeklyState}
               meta={meta}
               onClaimDaily={onClaimDaily}
               onClaimDailyBonus={onClaimDailyBonus}
               onClaimDailyStreak={onClaimDailyStreak}
+              onClaimWeekly={onClaimWeekly}
+              onClaimWeeklyBonus={onClaimWeeklyBonus}
               onRerollDaily={onRerollDaily}
               onClaimAchievement={onClaimAchievement}
               onClaimAllRewards={onClaimAllRewards}

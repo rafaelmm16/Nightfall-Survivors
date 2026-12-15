@@ -340,7 +340,7 @@ export interface InGameChallenge {
   id: string;
   title: string;
   icon: string;
-  kind: 'kills' | 'survive' | 'boss' | 'gold' | 'no_hit' | 'destructibles' | 'shrine';
+  kind: 'kills' | 'survive' | 'boss' | 'gold' | 'no_hit' | 'destructibles' | 'shrine' | 'combo';
   target: number;
   progress: number;
   timeLeft: number;
@@ -362,6 +362,13 @@ export interface DailyProgress {
   streakCount?: number;
   lastStreakDate?: string;
   streakClaimedDate?: string;
+}
+
+export interface WeeklyProgress {
+  weekKey: string;
+  progress: Record<string, number>;
+  claimed: string[];
+  bonusClaimed?: boolean;
 }
 
 export interface AchievementProgress {
@@ -552,6 +559,7 @@ export interface MetaProgress {
   charMastery?: Record<string, HeroMasteryEntry>;
   settings?: Partial<GameSettings>;
   daily?: DailyProgress;
+  weekly?: WeeklyProgress;
   achievements?: AchievementProgress;
 }
 
@@ -606,6 +614,7 @@ export interface EngineState {
   pendingLevelUps?: number;
   hudTick: number;
   activeChallenge?: InGameChallenge | null;
+  lastChallengeId?: string;
   challengeCooldown?: number;
   nextMiniBossTime?: number;
   rerollsLeft?: number;

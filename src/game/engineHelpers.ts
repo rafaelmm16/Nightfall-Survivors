@@ -11,8 +11,10 @@ export interface HazardCallbacks {
     kills?: number;
     bosses?: number;
     gold?: number;
+    shrines?: number;
     elapsed?: number;
     level?: number;
+    combo?: number;
   }) => void;
 }
 
@@ -261,6 +263,7 @@ export function updateShrines(
       if (sh.progress >= sh.duration) {
         eng.shrines.splice(i, 1);
         gameAudio.playShrine();
+        cb.onDailyProgress?.({ shrines: 1 });
         if (eng.activeChallenge?.kind === "shrine") {
           eng.activeChallenge.progress += 1;
         }
@@ -419,16 +422,17 @@ export function updateInGameChallenge(
   if (!eng.activeChallenge) {
     eng.challengeCooldown = (eng.challengeCooldown ?? 30) - dt;
     if (eng.challengeCooldown <= 0) {
+      const rewardScale = 1 + Math.floor(eng.elapsed / 60) * 0.18;
       const templates = [
         {
           id: "kills",
           title: "Ceifa Relâmpago",
           icon: "💀",
           kind: "kills" as const,
-          target: 25 + Math.floor(eng.elapsed / 45) * 5,
+          target: 25 + Math.floor(eng.elapsed / 45) * 6,
           duration: 35,
-          rewardGold: 65,
-          rewardXp: 60,
+          rewardGold: Math.round(65 * rewardScale),
+          rewardXp: Math.round(60 * rewardScale),
         },
         {
           id: "gold",
@@ -437,8 +441,8 @@ export function updateInGameChallenge(
           kind: "gold" as const,
           target: 20 + Math.floor(eng.elapsed / 60) * 10,
           duration: 40,
-          rewardGold: 75,
-          rewardXp: 50,
+          rewardGold: Math.round(75 * rewardScale),
+          rewardXp: Math.round(55 * rewardScale),
         },
         {
           id: "no_hit",
@@ -447,8 +451,8 @@ export function updateInGameChallenge(
           kind: "no_hit" as const,
           target: 20,
           duration: 20,
-          rewardGold: 85,
-          rewardXp: 70,
+          rewardGold: Math.round(85 * rewardScale),
+          rewardXp: Math.round(75 * rewardScale),
         },
         {
           id: "survive",
@@ -457,8 +461,8 @@ export function updateInGameChallenge(
           kind: "survive" as const,
           target: 25,
           duration: 25,
-          rewardGold: 60,
-          rewardXp: 55,
+          rewardGold: Math.round(60 * rewardScale),
+          rewardXp: Math.round(60 * rewardScale),
         },
         {
           id: "destructibles",
@@ -467,8 +471,8 @@ export function updateInGameChallenge(
           kind: "destructibles" as const,
           target: 5,
           duration: 35,
-          rewardGold: 70,
-          rewardXp: 65,
+          rewardGold: Math.round(70 * rewardScale),
+          rewardXp: Math.round(65 * rewardScale),
         },
         {
           id: "shrine",
@@ -477,11 +481,24 @@ export function updateInGameChallenge(
           kind: "shrine" as const,
           target: 1,
           duration: 45,
-          rewardGold: 95,
-          rewardXp: 80,
+          rewardGold: Math.round(95 * rewardScale),
+          rewardXp: Math.round(85 * rewardScale),
+        },
+        {
+          id: "combo",
+          title: "Ritmo Letal",
+          icon: "⚡",
+          kind: "combo" as const,
+          target: Math.min(180, 35 + Math.floor(eng.elapsed / 45) * 12),
+          duration: 32,
+          rewardGold: Math.round(90 * rewardScale),
+          rewardXp: Math.round(85 * rewardScale),
         },
       ];
-      const pick = templates[Math.floor(Math.random() * templates.length)];
+      const candidates = templates.filter((t) => t.id !== eng.lastChallengeId);
+      const pool = candidates.length > 0 ? candidates : templates;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      eng.lastChallengeId = pick.id;
       eng.activeChallenge = {
         ...pick,
         progress: 0,
@@ -506,9 +523,12 @@ export function updateInGameChallenge(
     ch.timeLeft -= dt;
     if (ch.kind === "survive" || ch.kind === "no_hit") {
       ch.progress = Math.min(ch.target, ch.progress + dt);
+    } else if (ch.kind === "combo") {
+      ch.progress = Math.min(ch.target, Math.max(ch.progress, eng.comboCount ?? 0));
     }
     if (ch.progress >= ch.target) {
       p.gold += ch.rewardGold;
+      eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + 15);
       const lvls = p.gainXpLevels(ch.rewardXp);
       if (lvls > 0) {
         eng.pendingLevelUps = (eng.pendingLevelUps ?? 0) + lvls;
@@ -517,7 +537,7 @@ export function updateInGameChallenge(
       cb.onDailyProgress?.({ gold: ch.rewardGold });
       spawnParticles(eng, p.x, p.y, "#fbbf24", 20, 210);
       eng.floatingTexts.push(
-        new FloatingText(p.x, p.y - 34, `+${ch.rewardGold} OURO · +${ch.rewardXp} XP`, "#fde047", 15),
+        new FloatingText(p.x, p.y - 34, `+${ch.rewardGold} OURO · +${ch.rewardXp} XP · +15% ULT`, "#fde047", 14),
       );
       gameAudio.playLevelUp();
       eng.bannerText = `DESAFIO CONCLUÍDO · ${ch.title}`;

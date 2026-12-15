@@ -12,6 +12,7 @@ import {
   CurseId,
   DifficultyId,
   getHeroMasteryProgress,
+  getHunterRankProgress,
   MapId,
   MAPS,
   WeaponId,
@@ -132,6 +133,8 @@ export default function SurvivorGame() {
     claimDailyChallenge,
     claimDailyBonus,
     claimDailyStreak,
+    claimWeeklyChallenge,
+    claimWeeklyBonus,
     rerollDailyChallenge,
     handleDailyProgress,
     claimAchievement,
@@ -267,7 +270,7 @@ export default function SurvivorGame() {
       const { bonusRerolls, bonusBanishes, bonusStartGold } = applyConstellationTalents(fresh.player, talents);
       if (bonusStartGold > 0) fresh.player.gold += bonusStartGold;
 
-      // Apply Hero Mastery permanent character bonuses
+      // Apply Hero Mastery permanent character bonuses (up to Lv. 15 + milestones)
       const mastery = getHeroMasteryProgress(metaRef.current.charMastery?.[charDef.id]?.xp ?? 0);
       if (mastery.level > 1) {
         fresh.player.baseDamageMult *= 1 + mastery.damageBonusPct / 100;
@@ -276,6 +279,23 @@ export default function SurvivorGame() {
         fresh.player.hp += mastery.maxHpBonus;
         fresh.player.baseGoldMult *= 1 + mastery.goldXpBonusPct / 100;
         fresh.player.baseXpMult *= 1 + mastery.goldXpBonusPct / 100;
+        if (mastery.cooldownReductionPct > 0) {
+          fresh.player.baseCooldownMult *= 1 - mastery.cooldownReductionPct / 100;
+        }
+        if (mastery.critBonusPct > 0) {
+          fresh.player.baseCritChance += mastery.critBonusPct / 100;
+        }
+      }
+
+      // Apply Account Hunter Rank permanent bonuses
+      const rankInfo = getHunterRankProgress(metaRef.current.achievements?.claimed?.length ?? 0).current;
+      if (rankInfo.goldBonusPct > 0) fresh.player.baseGoldMult *= 1 + rankInfo.goldBonusPct / 100;
+      if (rankInfo.xpBonusPct > 0) fresh.player.baseXpMult *= 1 + rankInfo.xpBonusPct / 100;
+      if (rankInfo.damageBonusPct > 0) fresh.player.baseDamageMult *= 1 + rankInfo.damageBonusPct / 100;
+      if (rankInfo.maxHpBonus > 0) {
+        fresh.player.baseMaxHp += rankInfo.maxHpBonus;
+        fresh.player.maxHp += rankInfo.maxHpBonus;
+        fresh.player.hp += rankInfo.maxHpBonus;
       }
 
       // Apply run-start Arcana bonuses
@@ -919,6 +939,8 @@ export default function SurvivorGame() {
           onClaimDaily={claimDailyChallenge}
           onClaimDailyBonus={claimDailyBonus}
           onClaimDailyStreak={claimDailyStreak}
+          onClaimWeekly={claimWeeklyChallenge}
+          onClaimWeeklyBonus={claimWeeklyBonus}
           onRerollDaily={rerollDailyChallenge}
           onClaimAchievement={claimAchievement}
           onClaimAllRewards={claimAllRewards}

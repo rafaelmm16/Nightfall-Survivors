@@ -29,6 +29,7 @@ const TARGET_REQUIRED_WEAPONS = new Set<WeaponId>([
   'abyssal_storm',
   'gravity_bell',
   'prism_turret',
+  'astral_tempest',
 ]);
 
 export type DamageEnemyFn = (
@@ -1624,6 +1625,79 @@ export function updateWeapons(
           life: 0.26,
           maxLife: 0.26,
         });
+      }
+    } else if (id === 'astral_tempest') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('lightning');
+      const count = stats.count ?? 7;
+      const aoeRadius = (stats.aoeRadius ?? 118) * p.areaMult;
+      const r2 = aoeRadius * aoeRadius;
+      let prevX = p.x;
+      let prevY = p.y;
+      for (let i = 0; i < count; i++) {
+        const target = visibleEnemies[Math.floor(Math.random() * visibleEnemies.length)];
+        const tx = target.x + (Math.random() - 0.5) * 18;
+        const ty = target.y + (Math.random() - 0.5) * 18;
+        eng.visualEffects.push({
+          kind: 'chain',
+          x: prevX,
+          y: prevY,
+          x2: tx,
+          y2: ty,
+          evolved: true,
+          life: 0.28,
+          maxLife: 0.28,
+        });
+        eng.visualEffects.push({
+          kind: 'explosion',
+          x: tx,
+          y: ty,
+          radius: aoeRadius,
+          style: i % 2 === 0 ? 'holy' : 'arcane',
+          evolved: true,
+          life: 0.34,
+          maxLife: 0.34,
+        });
+        spawnParticles(tx, ty, i % 2 === 0 ? '#fde047' : '#38bdf8', 10, 185);
+        for (const e of eng.enemies) {
+          if (e.hp <= 0) continue;
+          const dx = e.x - tx;
+          const dy = e.y - ty;
+          if (dx * dx + dy * dy <= r2) {
+            const len = Math.hypot(dx, dy) || 1;
+            damageEnemy(e, stats.damage, 'astral_tempest', dx / len, dy / len, 110);
+          }
+        }
+        prevX = tx;
+        prevY = ty;
+      }
+    } else if (id === 'glacial_reaper') {
+      gameAudio.playShoot('frost');
+      const count = stats.count ?? 7;
+      const speed = (stats.speed ?? 540) * p.projSpeedMult;
+      const aoeRadius = (stats.aoeRadius ?? 56) * p.areaMult;
+      const baseAngle = Math.atan2(p.facingY, p.facingX);
+      for (let i = 0; i < count; i++) {
+        const angle = baseAngle + (Math.PI * 2 * i) / count;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            accelX: -Math.cos(angle) * speed * 1.45,
+            accelY: -Math.sin(angle) * speed * 1.45,
+            radius: 16,
+            damage: stats.damage,
+            pierce: 99,
+            life: 2.1 * p.durationMult,
+            spin: 22,
+            color: i % 2 === 0 ? '#e0f2fe' : '#38bdf8',
+            weaponId: 'glacial_reaper',
+            aoeRadius,
+            evolved: true,
+          })
+        );
       }
     }
   }

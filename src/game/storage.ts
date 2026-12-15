@@ -101,6 +101,15 @@ const MetaProgressSchema = z.object({
     })
     .optional()
     .catch(undefined),
+  weekly: z
+    .object({
+      weekKey: z.string().catch(""),
+      progress: z.record(z.string(), z.number()).catch({}),
+      claimed: z.array(z.string()).catch([]),
+      bonusClaimed: z.boolean().optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
   achievements: z
     .object({
       claimed: z.array(z.string()).catch([]),
@@ -165,6 +174,16 @@ export function getTodayKey(): string {
   return `${y}-${m}-${d}`;
 }
 
+export function getWeekKey(): string {
+  const now = new Date();
+  const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
+  return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
 export function getDefaultMeta(): MetaProgress {
   return {
     totalGold: 0,
@@ -173,6 +192,11 @@ export function getDefaultMeta(): MetaProgress {
     unlockedWeapons: DEFAULT_UNLOCKED_WEAPONS,
     daily: {
       dateKey: getTodayKey(),
+      progress: {},
+      claimed: [],
+    },
+    weekly: {
+      weekKey: getWeekKey(),
       progress: {},
       claimed: [],
     },
@@ -221,6 +245,7 @@ function parseMetaObject(rawObj: unknown): MetaProgress | null {
     charMastery: parsed.charMastery,
     settings: parsed.settings as MetaProgress["settings"],
     daily,
+    weekly: parsed.weekly ?? { weekKey: getWeekKey(), progress: {}, claimed: [] },
     achievements,
   };
 }

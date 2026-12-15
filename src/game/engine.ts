@@ -254,8 +254,10 @@ export interface EngineCallbacks {
     kills?: number;
     bosses?: number;
     gold?: number;
+    shrines?: number;
     elapsed?: number;
     level?: number;
+    combo?: number;
   }) => void;
 }
 
@@ -1062,7 +1064,9 @@ export function updateEngine(
       weaponId === "celestial_lance" ||
       weaponId === "void_orb" ||
       weaponId === "plague_flask" ||
-      weaponId === "abyssal_storm";
+      weaponId === "abyssal_storm" ||
+      weaponId === "starfall" ||
+      weaponId === "astral_tempest";
     const cataclysmDmgMult =
       isExplosiveWeapon && p.arcanas.includes("cataclysm") ? 1.28 : 1;
     let dmg = Math.max(
@@ -1134,8 +1138,14 @@ export function updateEngine(
       weaponId === "ember_fan" ||
       weaponId === "solar_eclipse" ||
       weaponId === "grimoire_beam" ||
-      weaponId === "apocalypse_beam";
-    const isFrostWeapon = weaponId === "frost" || weaponId === "thermo_orb" || weaponId === "chrono_eclipse";
+      weaponId === "apocalypse_beam" ||
+      weaponId === "starfall";
+    const isFrostWeapon =
+      weaponId === "frost" ||
+      weaponId === "thermo_orb" ||
+      weaponId === "chrono_eclipse" ||
+      weaponId === "frost_scythe" ||
+      weaponId === "glacial_reaper";
     const isLightningWeapon =
       weaponId === "lightning" ||
       weaponId === "soul_chain" ||
@@ -1143,8 +1153,11 @@ export function updateEngine(
       weaponId === "soul_vortex" ||
       weaponId === "storm_javelin" ||
       weaponId === "abyssal_storm" ||
-      weaponId === "apocalypse_beam";
+      weaponId === "apocalypse_beam" ||
+      weaponId === "thunder_bell" ||
+      weaponId === "astral_tempest";
     if (isFireWeapon) enemy.burnTimer = Math.max(enemy.burnTimer, 2.5);
+    if (isFrostWeapon) enemy.slowTimer = Math.max(enemy.slowTimer, 2.2);
     if (weaponId === "poison" || weaponId === "plague_flask" || weaponId === "chrono_eclipse") {
       enemy.poisonTimer = Math.max(enemy.poisonTimer, 3.0);
     }
@@ -1575,7 +1588,7 @@ export function updateEngine(
   const hudSyncInterval = eng.isTouch ? 0.16 : 0.08;
   if (eng.hudTick >= hudSyncInterval || leveledUp) {
     eng.hudTick = 0;
-    cb.onDailyProgress?.({ elapsed: Math.floor(eng.elapsed), level: p.level });
+    cb.onDailyProgress?.({ elapsed: Math.floor(eng.elapsed), level: p.level, combo: eng.maxCombo ?? 0 });
     cb.onSyncHud(activeBoss);
   }
 

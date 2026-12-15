@@ -25,12 +25,12 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     ],
     getStats(lvl, evolved = false) {
       if (evolved) {
-        return { damage: 155, cooldown: 0.65, range: 235, bothSides: true };
+        return { damage: 168, cooldown: 0.62, range: 245, bothSides: true };
       }
       return {
-        damage: 22 + lvl * 8 + (lvl >= 8 ? 15 : 0),
-        cooldown: Math.max(0.55, 1.25 - (lvl >= 4 ? 0.18 : 0) - (lvl >= 7 ? 0.18 : 0)),
-        range: 135 + (lvl >= 3 ? 25 : 0) + (lvl >= 6 ? 30 : 0),
+        damage: 24 + lvl * 8 + (lvl >= 8 ? 16 : 0),
+        cooldown: Math.max(0.52, 1.18 - (lvl >= 4 ? 0.18 : 0) - (lvl >= 7 ? 0.18 : 0)),
+        range: 140 + (lvl >= 3 ? 25 : 0) + (lvl >= 6 ? 30 : 0),
         bothSides: lvl >= 2,
       };
     },
@@ -59,7 +59,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     ],
     getStats(lvl, evolved = false) {
       if (evolved) {
-        return { damage: 64, cooldown: 0.22, count: 4, speed: 620, pierce: 4 };
+        return { damage: 70, cooldown: 0.21, count: 4, speed: 640, pierce: 5 };
       }
       let count = 1;
       if (lvl >= 2) count++;
@@ -67,10 +67,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       if (lvl >= 6) count++;
       if (lvl >= 8) count++;
       return {
-        damage: 16 + lvl * 5,
-        cooldown: Math.max(0.4, 1.05 - (lvl >= 3 ? 0.2 : 0) - (lvl >= 7 ? 0.15 : 0)),
+        damage: 18 + lvl * 5,
+        cooldown: Math.max(0.38, 1.0 - (lvl >= 3 ? 0.2 : 0) - (lvl >= 7 ? 0.15 : 0)),
         count,
-        speed: 440 + lvl * 15,
+        speed: 455 + lvl * 15,
         pierce: lvl >= 6 ? 2 : 1,
       };
     },
@@ -99,7 +99,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     ],
     getStats(lvl, evolved = false) {
       if (evolved) {
-        return { damage: 72, count: 8, radius: 118, rotSpeed: 5.2 };
+        return { damage: 80, count: 8, radius: 124, rotSpeed: 5.4 };
       }
       let count = 2;
       if (lvl >= 2) count++;
@@ -107,10 +107,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       if (lvl >= 6) count++;
       if (lvl >= 8) count++;
       return {
-        damage: 14 + lvl * 5,
+        damage: 16 + lvl * 5,
         count,
-        radius: 78 + (lvl >= 7 ? 24 : 0),
-        rotSpeed: 2.6 + (lvl >= 3 ? 0.8 : 0) + lvl * 0.12,
+        radius: 80 + (lvl >= 7 ? 26 : 0),
+        rotSpeed: 2.75 + (lvl >= 3 ? 0.8 : 0) + lvl * 0.12,
       };
     },
   },
@@ -138,15 +138,15 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     ],
     getStats(lvl, evolved = false) {
       if (evolved) {
-        return { damage: 135, cooldown: 1.1, count: 8, pierce: 99, speed: 340 };
+        return { damage: 148, cooldown: 1.0, count: 8, pierce: 99, speed: 360 };
       }
       let count = 1;
       if (lvl >= 2) count++;
       if (lvl >= 5) count++;
       if (lvl >= 8) count++;
       return {
-        damage: 30 + lvl * 9,
-        cooldown: Math.max(0.85, 1.7 - (lvl >= 6 ? 0.35 : 0)),
+        damage: 32 + lvl * 9,
+        cooldown: Math.max(0.82, 1.62 - (lvl >= 6 ? 0.35 : 0)),
         count,
         pierce: 3 + (lvl >= 4 ? 3 : 0) + (lvl >= 8 ? 3 : 0),
       };
@@ -1584,9 +1584,45 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       };
     },
   },
+  astral_tempest: {
+    id: 'astral_tempest',
+    name: 'Tempestade Astral',
+    icon: '🌩️',
+    maxLevel: 8,
+    fusionOnly: true,
+    description: 'FUSÃO SECRETA: Chuva Estelar + Sino do Trovão. Meteoros estelares elétricos que encadeiam relâmpagos.',
+    evolution: {
+      name: 'Tempestade Astral',
+      icon: '🌩️',
+      passive: 'area',
+      description: 'Constelação de impactos cósmicos que disparam relâmpagos em cadeia por toda a arena.',
+    },
+    levelDesc: ['Fusão Mítica Estelar + Relâmpago.'],
+    getStats() {
+      return { damage: 162, cooldown: 0.72, count: 7, range: 380, aoeRadius: 118 };
+    },
+  },
+  glacial_reaper: {
+    id: 'glacial_reaper',
+    name: 'Ceifa do Zero Absoluto',
+    icon: '❄️',
+    maxLevel: 8,
+    fusionOnly: true,
+    description: 'FUSÃO SECRETA: Foice Glacial + Cruz Sagrada. Foices bumerangue congelantes com perfuração infinita.',
+    evolution: {
+      name: 'Ceifa do Zero Absoluto',
+      icon: '❄️',
+      passive: 'crit_dmg',
+      description: 'Anel de foices árticas que vão e voltam perfurando infinitamente e congelando hordas.',
+    },
+    levelDesc: ['Fusão Mítica Glacial + Bumerangue.'],
+    getStats() {
+      return { damage: 148, cooldown: 0.68, count: 7, speed: 540, pierce: 99, aoeRadius: 56 };
+    },
+  },
 };
 
-export const EVOLVED_WEAPON_MAX_EXTRA_LEVELS = 5;
+export const EVOLVED_WEAPON_MAX_EXTRA_LEVELS = 6;
 
 export function getEvolvedWeaponMaxLevel(id: WeaponId): number {
   return WEAPONS[id].maxLevel + EVOLVED_WEAPON_MAX_EXTRA_LEVELS;
@@ -1598,6 +1634,8 @@ export function getWeaponStats(id: WeaponId, level: number, evolved = false): We
   const rawExtra = Math.max(0, level - def.maxLevel);
   const extra = evolved ? Math.min(EVOLVED_WEAPON_MAX_EXTRA_LEVELS, rawExtra) : rawExtra;
   if (extra === 0) return base;
+
+  const apexAreaMult = extra >= 6 ? 1.15 : 1;
 
   return {
     ...base,
@@ -1611,5 +1649,8 @@ export function getWeaponStats(id: WeaponId, level: number, evolved = false): We
         ? Math.max(Math.min(0.15, base.interval), base.interval * Math.pow(0.96, extra))
         : undefined,
     count: base.count !== undefined ? base.count + Math.floor(extra / 3) : undefined,
+    aoeRadius: base.aoeRadius !== undefined ? Math.round(base.aoeRadius * apexAreaMult) : undefined,
+    range: base.range !== undefined ? Math.round(base.range * apexAreaMult) : undefined,
+    radius: base.radius !== undefined ? Math.round(base.radius * apexAreaMult) : undefined,
   };
 }

@@ -45,7 +45,9 @@ export type WeaponId =
   | 'chrono_eclipse'
   | 'starfall'
   | 'frost_scythe'
-  | 'thunder_bell';
+  | 'thunder_bell'
+  | 'astral_tempest'
+  | 'glacial_reaper';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal' | 'titan_foes' | 'swift_night' | 'blood_tithe';
 export type ArcanaId =
@@ -252,10 +254,20 @@ export interface DailyChallengeDef {
   id: string;
   title: string;
   icon: string;
-  kind: 'kills' | 'bosses' | 'gold' | 'elapsed' | 'level' | 'survive_sec' | 'evos';
+  kind: 'kills' | 'bosses' | 'gold' | 'elapsed' | 'level' | 'survive_sec' | 'evos' | 'combo' | 'runs' | 'shrines';
   target: number;
   rewardGold: number;
   tier?: 'common' | 'rare' | 'epic';
+}
+
+export interface HunterRankDef {
+  level: number;
+  title: string;
+  minAchievements: number;
+  goldBonusPct: number;
+  xpBonusPct: number;
+  damageBonusPct: number;
+  maxHpBonus: number;
 }
 
 export interface MapDef {

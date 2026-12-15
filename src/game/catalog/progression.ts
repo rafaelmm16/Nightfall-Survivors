@@ -1,4 +1,4 @@
-import { AchievementDef, ArcanaDef, AuraSkinDef, CharacterDef, CurseDef, DailyChallengeDef, DifficultyDef, MapDef, PassiveDef, PassiveId, PermUpgradeDef, WeaponId } from './types';
+import { AchievementDef, ArcanaDef, AuraSkinDef, CharacterDef, CurseDef, DailyChallengeDef, DifficultyDef, HunterRankDef, MapDef, PassiveDef, PassiveId, PermUpgradeDef, WeaponId } from './types';
 
 export const DEFAULT_UNLOCKED_CHARS = ['alaric', 'lyra', 'gideon'];
 export const DEFAULT_UNLOCKED_WEAPONS: WeaponId[] = [
@@ -666,18 +666,37 @@ export const DIFFICULTIES: DifficultyDef[] = [
 ];
 
 export const DAILY_CHALLENGES_POOL: DailyChallengeDef[] = [
-  { id: 'd_kills_150', title: 'Extermínio Noturno: Abata 150 inimigos', icon: '💀', kind: 'kills', target: 150, rewardGold: 130, tier: 'common' },
-  { id: 'd_kills_400', title: 'Ceifa Implacável: Abata 400 inimigos', icon: '⚔️', kind: 'kills', target: 400, rewardGold: 230, tier: 'rare' },
-  { id: 'd_kills_750', title: 'Purgatório da Horda: Abata 750 inimigos', icon: '🔥', kind: 'kills', target: 750, rewardGold: 360, tier: 'epic' },
+  { id: 'd_kills_150', title: 'Extermínio Noturno: Abata 150 inimigos', icon: '💀', kind: 'kills', target: 150, rewardGold: 135, tier: 'common' },
+  { id: 'd_kills_400', title: 'Ceifa Implacável: Abata 400 inimigos', icon: '⚔️', kind: 'kills', target: 400, rewardGold: 240, tier: 'rare' },
+  { id: 'd_kills_800', title: 'Purgatório da Horda: Abata 800 inimigos', icon: '🔥', kind: 'kills', target: 800, rewardGold: 380, tier: 'epic' },
   { id: 'd_survive_180', title: 'Resistência: Sobreviva 03:00 em uma partida', icon: '⏳', kind: 'survive_sec', target: 180, rewardGold: 150, tier: 'common' },
-  { id: 'd_survive_360', title: 'Guardião da Madrugada: Sobreviva 06:00', icon: '🌙', kind: 'survive_sec', target: 360, rewardGold: 260, tier: 'rare' },
-  { id: 'd_boss_1', title: 'Sangue de Titã: Derrote 1 Chefe hoje', icon: '👹', kind: 'bosses', target: 1, rewardGold: 150, tier: 'common' },
-  { id: 'd_boss_2', title: 'Caçador de Chefes: Derrote 2 Chefes hoje', icon: '👑', kind: 'bosses', target: 2, rewardGold: 250, tier: 'rare' },
-  { id: 'd_gold_150', title: 'Saqueador: Colete 150 de Ouro nas partidas', icon: '🪙', kind: 'gold', target: 150, rewardGold: 140, tier: 'common' },
-  { id: 'd_gold_350', title: 'Tesouro Amaldiçoado: Colete 350 de Ouro', icon: '💰', kind: 'gold', target: 350, rewardGold: 250, tier: 'rare' },
+  { id: 'd_survive_360', title: 'Guardião da Madrugada: Sobreviva 06:00', icon: '🌙', kind: 'survive_sec', target: 360, rewardGold: 270, tier: 'rare' },
+  { id: 'd_boss_1', title: 'Sangue de Titã: Derrote 1 Chefe hoje', icon: '👹', kind: 'bosses', target: 1, rewardGold: 160, tier: 'common' },
+  { id: 'd_boss_2', title: 'Caçador de Chefes: Derrote 2 Chefes hoje', icon: '👑', kind: 'bosses', target: 2, rewardGold: 265, tier: 'rare' },
+  { id: 'd_boss_4', title: 'Flagelo Diário: Derrote 4 Chefes hoje', icon: '👑', kind: 'bosses', target: 4, rewardGold: 410, tier: 'epic' },
+  { id: 'd_gold_150', title: 'Saqueador: Colete 150 de Ouro nas partidas', icon: '🪙', kind: 'gold', target: 150, rewardGold: 145, tier: 'common' },
+  { id: 'd_gold_350', title: 'Tesouro Amaldiçoado: Colete 350 de Ouro', icon: '💰', kind: 'gold', target: 350, rewardGold: 260, tier: 'rare' },
   { id: 'd_level_10', title: 'Ascensão Arcana: Alcance o Nível 10', icon: '✨', kind: 'level', target: 10, rewardGold: 160, tier: 'common' },
-  { id: 'd_level_18', title: 'Poder Desperto: Alcance o Nível 18', icon: '🌟', kind: 'level', target: 18, rewardGold: 320, tier: 'epic' },
-  { id: 'd_evo_1', title: 'Alquimia Bélica: Evolua 1 arma hoje', icon: '⚡', kind: 'evos', target: 1, rewardGold: 220, tier: 'rare' },
+  { id: 'd_level_18', title: 'Poder Desperto: Alcance o Nível 18', icon: '🌟', kind: 'level', target: 18, rewardGold: 340, tier: 'epic' },
+  { id: 'd_evo_1', title: 'Alquimia Bélica: Evolua 1 arma hoje', icon: '⚡', kind: 'evos', target: 1, rewardGold: 230, tier: 'rare' },
+  { id: 'd_evo_2', title: 'Forja Suprema: Evolua 2 armas hoje', icon: '⚡', kind: 'evos', target: 2, rewardGold: 390, tier: 'epic' },
+  { id: 'd_combo_75', title: 'Ritmo Sombrio: Atinja combo 75x', icon: '🔥', kind: 'combo', target: 75, rewardGold: 155, tier: 'common' },
+  { id: 'd_combo_180', title: 'Frenesi Carmesim: Atinja combo 180x', icon: '🔥', kind: 'combo', target: 180, rewardGold: 350, tier: 'epic' },
+  { id: 'd_runs_2', title: 'Vigília Noturna: Conclua 2 caçadas hoje', icon: '🧭', kind: 'runs', target: 2, rewardGold: 175, tier: 'common' },
+  { id: 'd_shrines_2', title: 'Devoto dos Altares: Ative 2 Altares em campo', icon: '🔥', kind: 'shrines', target: 2, rewardGold: 245, tier: 'rare' },
+];
+
+export const WEEKLY_BONUS_GOLD = 850;
+
+export const WEEKLY_CHALLENGES_POOL: DailyChallengeDef[] = [
+  { id: 'w_kills_2200', title: 'Cruzada Semanal: Abata 2.200 inimigos', icon: '💀', kind: 'kills', target: 2200, rewardGold: 520, tier: 'rare' },
+  { id: 'w_boss_6', title: 'Caça aos Soberanos: Derrote 6 Chefes', icon: '👑', kind: 'bosses', target: 6, rewardGold: 560, tier: 'epic' },
+  { id: 'w_gold_1400', title: 'Tesouro da Semana: Colete 1.400 Ouro', icon: '💰', kind: 'gold', target: 1400, rewardGold: 480, tier: 'rare' },
+  { id: 'w_evo_4', title: 'Mestre Alquimista: Evolua 4 armas', icon: '⚡', kind: 'evos', target: 4, rewardGold: 580, tier: 'epic' },
+  { id: 'w_runs_5', title: 'Expedição Contínua: Conclua 5 partidas', icon: '🧭', kind: 'runs', target: 5, rewardGold: 460, tier: 'common' },
+  { id: 'w_combo_220', title: 'Tempestade da Semana: Atinja combo 220x', icon: '🔥', kind: 'combo', target: 220, rewardGold: 540, tier: 'epic' },
+  { id: 'w_shrines_6', title: 'Guardião dos Altares: Ative 6 Altares', icon: '🔥', kind: 'shrines', target: 6, rewardGold: 500, tier: 'rare' },
+  { id: 'w_level_24', title: 'Ascensão Semanal: Alcance o Nível 24', icon: '🌟', kind: 'level', target: 24, rewardGold: 520, tier: 'rare' },
 ];
 
 export function getDailyChallengesForDate(dateKey: string, customIds?: string[]): DailyChallengeDef[] {
@@ -695,11 +714,36 @@ export function getDailyChallengesForDate(dateKey: string, customIds?: string[])
   const pool = [...DAILY_CHALLENGES_POOL];
   const picked: DailyChallengeDef[] = [];
   const usedKinds = new Set<string>();
+  const desiredTiers: Array<'common' | 'rare' | 'epic'> = ['common', 'rare', 'epic'];
 
   for (let i = 0; i < 3 && pool.length > 0; i++) {
+    const tier = desiredTiers[i];
+    const tierAndKind = pool.filter((c) => c.tier === tier && !usedKinds.has(c.kind));
     const distinctCandidates = pool.filter((c) => !usedKinds.has(c.kind));
-    const source = distinctCandidates.length > 0 ? distinctCandidates : pool;
+    const source = tierAndKind.length > 0 ? tierAndKind : distinctCandidates.length > 0 ? distinctCandidates : pool;
     const idx = (hash + i * 7) % source.length;
+    const chosen = source[idx];
+    picked.push(chosen);
+    usedKinds.add(chosen.kind);
+    const poolIdx = pool.findIndex((c) => c.id === chosen.id);
+    if (poolIdx >= 0) pool.splice(poolIdx, 1);
+  }
+  return picked;
+}
+
+export function getWeeklyChallengesForWeek(weekKey: string): DailyChallengeDef[] {
+  let hash = 0;
+  for (let i = 0; i < weekKey.length; i++) {
+    hash = (hash * 37 + weekKey.charCodeAt(i)) >>> 0;
+  }
+  const pool = [...WEEKLY_CHALLENGES_POOL];
+  const picked: DailyChallengeDef[] = [];
+  const usedKinds = new Set<string>();
+
+  for (let i = 0; i < 3 && pool.length > 0; i++) {
+    const distinct = pool.filter((c) => !usedKinds.has(c.kind));
+    const source = distinct.length > 0 ? distinct : pool;
+    const idx = (hash + i * 5) % source.length;
     const chosen = source[idx];
     picked.push(chosen);
     usedKinds.add(chosen.kind);
@@ -842,11 +886,16 @@ export const MAPS: MapDef[] = [
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   // Combat
+  { id: 'ach_kills_100', title: 'Batismo de Sangue', description: 'Abata seus primeiros 100 inimigos.', icon: '🩸', category: 'combat', tier: 'bronze', kind: 'totalKills', target: 100, rewardGold: 120 },
   { id: 'ach_kills_250', title: 'Primeiro Banho de Sangue', description: 'Abata 250 inimigos no total.', icon: '🩸', category: 'combat', tier: 'bronze', kind: 'totalKills', target: 250, rewardGold: 180 },
   { id: 'ach_kills_1500', title: 'Lenda da Madrugada', description: 'Abata 1.500 inimigos acumulados.', icon: '💀', category: 'combat', tier: 'silver', kind: 'totalKills', target: 1500, rewardGold: 380 },
   { id: 'ach_kills_5000', title: 'Anjo do Extermínio', description: 'Abata 5.000 inimigos ao longo das caçadas.', icon: '⚔️', category: 'combat', tier: 'gold', kind: 'totalKills', target: 5000, rewardGold: 650 },
+  { id: 'ach_kills_10000', title: 'Ceifador do Eclipse', description: 'Abata 10.000 inimigos acumulados.', icon: '💀', category: 'combat', tier: 'mythic', kind: 'totalKills', target: 10000, rewardGold: 1100 },
+  { id: 'ach_boss_1', title: 'Primeiro Soberano', description: 'Derrote seu primeiro Chefe.', icon: '👹', category: 'combat', tier: 'bronze', kind: 'totalBosses', target: 1, rewardGold: 150 },
   { id: 'ach_boss_5', title: 'Caçador de Titãs', description: 'Derrote 5 Chefes nas expedições.', icon: '👑', category: 'combat', tier: 'silver', kind: 'totalBosses', target: 5, rewardGold: 340 },
   { id: 'ach_boss_15', title: 'Flagelo dos Soberanos', description: 'Derrote 15 Chefes no total.', icon: '👹', category: 'combat', tier: 'gold', kind: 'totalBosses', target: 15, rewardGold: 600 },
+  { id: 'ach_boss_30', title: 'Carrasco Imortal', description: 'Derrote 30 Chefes no total.', icon: '👑', category: 'combat', tier: 'mythic', kind: 'totalBosses', target: 30, rewardGold: 1050 },
+  { id: 'ach_combo_75', title: 'Ritmo Mortal', description: 'Atinja 75 abates em sequência.', icon: '🔥', category: 'combat', tier: 'bronze', kind: 'maxCombo', target: 75, rewardGold: 160 },
   { id: 'ach_combo_200', title: 'Combo Lendário', description: 'Atinja 200 abates em sequência.', icon: '🔥', category: 'combat', tier: 'silver', kind: 'maxCombo', target: 200, rewardGold: 340 },
   { id: 'ach_combo_400', title: 'Tempestade Incessante', description: 'Atinja 400 abates em sequência.', icon: '⚡', category: 'combat', tier: 'mythic', kind: 'maxCombo', target: 400, rewardGold: 780 },
 
@@ -860,19 +909,51 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_level_40', title: 'Apoteose do Eclipse', description: 'Alcance o Nível 40 em uma caçada.', icon: '✨', category: 'survival', tier: 'mythic', kind: 'maxLevel', target: 40, rewardGold: 750 },
 
   // Arsenal
+  { id: 'ach_evo_1', title: 'Primeira Evolução', description: 'Desperte sua primeira arma evoluída.', icon: '⚡', category: 'arsenal', tier: 'bronze', kind: 'totalEvos', target: 1, rewardGold: 150 },
   { id: 'ach_evo_3', title: 'Mestre da Forja', description: 'Evolua 3 armas no total.', icon: '⚡', category: 'arsenal', tier: 'bronze', kind: 'totalEvos', target: 3, rewardGold: 220 },
   { id: 'ach_evo_8', title: 'Arquimago da Forja', description: 'Evolua 8 armas no total.', icon: '✨', category: 'arsenal', tier: 'silver', kind: 'totalEvos', target: 8, rewardGold: 420 },
   { id: 'ach_evo_20', title: 'Ferreiro Imortal', description: 'Evolua 20 armas ao longo das partidas.', icon: '🔥', category: 'arsenal', tier: 'mythic', kind: 'totalEvos', target: 20, rewardGold: 850 },
   { id: 'ach_weapons_10', title: 'Colecionador de Relíquias', description: 'Desbloqueie 10 armas no arsenal.', icon: '🗡️', category: 'arsenal', tier: 'bronze', kind: 'unlockedWeapons', target: 10, rewardGold: 240 },
   { id: 'ach_weapons_20', title: 'Arsenal Lendário', description: 'Desbloqueie 20 armas no arsenal.', icon: '⚔️', category: 'arsenal', tier: 'gold', kind: 'unlockedWeapons', target: 20, rewardGold: 580 },
   { id: 'ach_chars_6', title: 'Irmandade da Noite', description: 'Recrute ou desbloqueie 6 caçadores.', icon: '🧙', category: 'arsenal', tier: 'silver', kind: 'unlockedChars', target: 6, rewardGold: 400 },
+  { id: 'ach_chars_10', title: 'Legião do Crepúsculo', description: 'Recrute ou desbloqueie 10 caçadores.', icon: '🛡️', category: 'arsenal', tier: 'gold', kind: 'unlockedChars', target: 10, rewardGold: 720 },
 
   // Mastery
   { id: 'ach_gold_1000', title: 'Cofre Real', description: 'Acumule 1.000 de Ouro obtidos.', icon: '🪙', category: 'mastery', tier: 'bronze', kind: 'totalGold', target: 1000, rewardGold: 240 },
   { id: 'ach_gold_5000', title: 'Fortuna do Eclipse', description: 'Acumule 5.000 de Ouro obtidos.', icon: '💰', category: 'mastery', tier: 'gold', kind: 'totalGold', target: 5000, rewardGold: 620 },
   { id: 'ach_talents_6', title: 'Despertar Astral', description: 'Desbloqueie 6 nós na Árvore de Talentos.', icon: '✨', category: 'mastery', tier: 'silver', kind: 'unlockedTalents', target: 6, rewardGold: 360 },
   { id: 'ach_talents_18', title: 'Arquiteto das Constelações', description: 'Desbloqueie 18 nós na Árvore de Talentos.', icon: '🌌', category: 'mastery', tier: 'mythic', kind: 'unlockedTalents', target: 18, rewardGold: 900 },
+  { id: 'ach_talents_25', title: 'Soberano Estelar', description: 'Desbloqueie 25 nós na Árvore de Talentos.', icon: '🌌', category: 'mastery', tier: 'mythic', kind: 'unlockedTalents', target: 25, rewardGold: 1300 },
 ];
+
+export const HUNTER_RANKS: HunterRankDef[] = [
+  { level: 1, title: 'Aprendiz da Madrugada', minAchievements: 0, goldBonusPct: 0, xpBonusPct: 0, damageBonusPct: 0, maxHpBonus: 0 },
+  { level: 2, title: 'Sentinela do Crepúsculo', minAchievements: 3, goldBonusPct: 4, xpBonusPct: 0, damageBonusPct: 0, maxHpBonus: 0 },
+  { level: 3, title: 'Caçador Juramentado', minAchievements: 7, goldBonusPct: 6, xpBonusPct: 4, damageBonusPct: 0, maxHpBonus: 0 },
+  { level: 4, title: 'Veterano Sombrio', minAchievements: 12, goldBonusPct: 8, xpBonusPct: 6, damageBonusPct: 4, maxHpBonus: 0 },
+  { level: 5, title: 'Inquisidor da Noite', minAchievements: 18, goldBonusPct: 10, xpBonusPct: 8, damageBonusPct: 6, maxHpBonus: 10 },
+  { level: 6, title: 'Soberano do Crepúsculo', minAchievements: 24, goldBonusPct: 14, xpBonusPct: 10, damageBonusPct: 8, maxHpBonus: 20 },
+  { level: 7, title: 'Lenda do Eclipse', minAchievements: 30, goldBonusPct: 18, xpBonusPct: 14, damageBonusPct: 12, maxHpBonus: 30 },
+];
+
+export function getHunterRankProgress(claimedCount: number): {
+  current: HunterRankDef;
+  next: HunterRankDef | null;
+  pct: number;
+} {
+  let current = HUNTER_RANKS[0];
+  let next: HunterRankDef | null = HUNTER_RANKS[1] ?? null;
+  for (let i = 0; i < HUNTER_RANKS.length; i++) {
+    if (claimedCount >= HUNTER_RANKS[i].minAchievements) {
+      current = HUNTER_RANKS[i];
+      next = HUNTER_RANKS[i + 1] ?? null;
+    }
+  }
+  if (!next) return { current, next: null, pct: 100 };
+  const span = Math.max(1, next.minAchievements - current.minAchievements);
+  const done = Math.max(0, claimedCount - current.minAchievements);
+  return { current, next, pct: Math.min(100, Math.round((done / span) * 100)) };
+}
 
 export const AURA_SKINS: AuraSkinDef[] = [
   { id: 'default', name: 'Padrão do Herói', color: '#a855f7', cost: 0, description: 'Visual clássico sem anel elemental extra.' },
@@ -1003,7 +1084,7 @@ export const ARCANAS: ArcanaDef[] = [
   { id: 'titan_aegis', name: 'Arcano do Titã', icon: '🛡️', description: '+45 HP Máx, +3 Armadura e +35 Escudo Inicial' },
 ];
 
-export const HERO_MASTERY_MAX_LEVEL = 10;
+export const HERO_MASTERY_MAX_LEVEL = 15;
 
 export function getHeroMasteryLevel(xp: number): number {
   let lvl = 1;
@@ -1025,6 +1106,8 @@ export function getHeroMasteryProgress(xp: number): {
   damageBonusPct: number;
   maxHpBonus: number;
   goldXpBonusPct: number;
+  cooldownReductionPct: number;
+  critBonusPct: number;
 } {
   let level = 1;
   let remaining = Math.max(0, Math.floor(xp));
@@ -1042,9 +1125,11 @@ export function getHeroMasteryProgress(xp: number): {
     currentXp: isMax ? req : remaining,
     nextXp: req,
     pct: isMax ? 100 : Math.min(100, Math.round((remaining / req) * 100)),
-    damageBonusPct: ranks * 2,
-    maxHpBonus: ranks * 4,
-    goldXpBonusPct: ranks * 2,
+    damageBonusPct: ranks * 2 + (level >= 15 ? 4 : 0),
+    maxHpBonus: ranks * 4 + (level >= 15 ? 10 : 0),
+    goldXpBonusPct: ranks * 2 + (level >= 15 ? 5 : 0),
+    cooldownReductionPct: level >= 15 ? 8 : level >= 5 ? 4 : 0,
+    critBonusPct: level >= 15 ? 8 : level >= 10 ? 4 : 0,
   };
 }
 

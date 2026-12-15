@@ -63,6 +63,16 @@ export const SECRET_FUSION_RECIPES: Array<{
     ingredients: ["lunar_disc", "plague_flask"],
     desc: "Fusão Secreta: consome Eclipse Perpétuo e Peste Carmesim (libera 1 slot!).",
   },
+  {
+    id: "astral_tempest",
+    ingredients: ["starfall", "thunder_bell"],
+    desc: "Fusão Secreta: consome Constelação Ruinosa e Campana da Tempestade (libera 1 slot!).",
+  },
+  {
+    id: "glacial_reaper",
+    ingredients: ["frost_scythe", "boomerang"],
+    desc: "Fusão Secreta: consome Ceifadora do Inverno e Espada Celestial (libera 1 slot!).",
+  },
 ];
 
 export function buildUpgradePool(
@@ -117,7 +127,7 @@ export function buildUpgradePool(
             isNew: false,
             name: def.evolution.name,
             icon: def.evolution.icon,
-            desc: `Maestria Evoluída (+${nextExtra}/${EVOLVED_WEAPON_MAX_EXTRA_LEVELS}): +18% de dano e -4% recarga (+1 projétil em +3).`,
+            desc: `Maestria Evoluída (+${nextExtra}/${EVOLVED_WEAPON_MAX_EXTRA_LEVELS}): +18% dano, -4% recarga (+1 projétil em +3/+6 e +15% área em +6).`,
           });
         }
       } else if (eng.mode === "infinite") {

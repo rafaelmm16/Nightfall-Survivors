@@ -2,7 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import { Award, Check, Clock, Dices, Download, Flame, Gift, Sparkles, Upload } from 'lucide-react';
-import { ACHIEVEMENTS, AchievementCategory, AchievementTier, DailyChallengeDef } from '@/game/data';
+import {
+  ACHIEVEMENTS,
+  AchievementCategory,
+  AchievementTier,
+  DailyChallengeDef,
+  getHunterRankProgress,
+  WEEKLY_BONUS_GOLD,
+} from '@/game/data';
 import {
   DAILY_BONUS_GOLD,
   DAILY_STREAK_REWARDS,
@@ -10,18 +17,24 @@ import {
   formatMissionValue,
   getAchievementValue,
   MetaProgress,
+  WeeklyProgress,
 } from '@/game/types';
 import { GameIcon } from '../GameIcon';
 import { ChallengeKindIcon } from '../UiGlyph';
 
 interface DailyTabProps {
   todayKey: string;
+  weekKey?: string;
   dailyChallenges: DailyChallengeDef[];
   dailyState: DailyProgress;
+  weeklyChallenges?: DailyChallengeDef[];
+  weeklyState?: WeeklyProgress;
   meta: MetaProgress;
   onClaimDaily: (id: string) => void;
   onClaimDailyBonus?: () => void;
   onClaimDailyStreak?: () => void;
+  onClaimWeekly?: (id: string) => void;
+  onClaimWeeklyBonus?: () => void;
   onRerollDaily?: (id: string) => void;
   onClaimAchievement: (id: string) => void;
   onClaimAllRewards?: () => void;
@@ -51,33 +64,19 @@ const DAILY_TIER_LABELS: Record<'common' | 'rare' | 'epic', string> = {
   epic: 'Épica',
 };
 
-function getHunterRank(claimedCount: number, total: number): { title: string; nextAt: number } {
-  if (claimedCount >= total) return { title: 'Lenda do Eclipse', nextAt: total };
-  if (claimedCount >= 18) return { title: 'Inquisidor da Noite', nextAt: total };
-  if (claimedCount >= 12) return { title: 'Veterano Sombrio', nextAt: 18 };
-  if (claimedCount >= 6) return { title: 'Caçador Juramentado', nextAt: 12 };
-  if (claimedCount >= 2) return { title: 'Sentinela do Crepúsculo', nextAt: 6 };
-  return { title: 'Aprendiz da Madrugada', nextAt: 2 };
-}
-
-function getResetCountdownText(): string {
-  const now = new Date();
-  const midnight = new Date(now);
-  midnight.setHours(24, 0, 0, 0);
-  const diffMin = Math.max(1, Math.floor((midnight.getTime() - now.getTime()) / 60000));
-  const h = Math.floor(diffMin / 60);
-  const m = diffMin % 60;
-  return `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m`;
-}
-
 export function DailyTab({
   todayKey,
+  weekKey,
   dailyChallenges,
   dailyState,
+  weeklyChallenges = [],
+  weeklyState,
   meta,
   onClaimDaily,
   onClaimDailyBonus,
   onClaimDailyStreak,
+  onClaimWeekly,
+  onClaimWeeklyBonus,
   onRerollDaily,
   onClaimAchievement,
   onClaimAllRewards,
@@ -100,7 +99,17 @@ export function DailyTab({
   const allDailyDone = dailyChallenges.length > 0 && dailyCompletedCount >= dailyChallenges.length;
   const dailyBonusReady = allDailyDone && !dailyState.bonusClaimed;
 
-  // Total claimable gold across Daily + Bonus + Achievements
+  const weeklyCompletedCount = useMemo(
+    () =>
+      weeklyChallenges.filter(
+        (ch) => weeklyState?.claimed.includes(ch.id) || (weeklyState?.progress[ch.id] || 0) >= ch.target
+      ).length,
+    [weeklyChallenges, weeklyState]
+  );
+  const allWeeklyDone = weeklyChallenges.length > 0 && weeklyCompletedCount >= weeklyChallenges.length;
+  const weeklyBonusReady = allWeeklyDone && !weeklyState?.bonusClaimed;
+
+  // Total claimable gold across Daily + Bonus + Weekly + Weekly Bonus + Achievements
   const claimableSummary = useMemo(() => {
     let count = 0;
     let gold = 0;
@@ -114,6 +123,16 @@ export function DailyTab({
       count++;
       gold += DAILY_BONUS_GOLD;
     }
+    for (const wch of weeklyChallenges) {
+      if (weeklyState && !weeklyState.claimed.includes(wch.id) && (weeklyState.progress[wch.id] || 0) >= wch.target) {
+        count++;
+        gold += wch.rewardGold;
+      }
+    }
+    if (weeklyBonusReady) {
+      count++;
+      gold += WEEKLY_BONUS_GOLD;
+    }
     for (const ach of ACHIEVEMENTS) {
       if (!achClaimed.includes(ach.id) && getAchievementValue(ach, meta) >= ach.target) {
         count++;
@@ -121,7 +140,7 @@ export function DailyTab({
       }
     }
     return { count, gold };
-  }, [achClaimed, dailyBonusReady, dailyChallenges, dailyState, meta]);
+  }, [achClaimed, dailyBonusReady, dailyChallenges, dailyState, meta, weeklyBonusReady, weeklyChallenges, weeklyState]);
 
   const enrichedAchievements = useMemo(() => {
     return ACHIEVEMENTS.map((ach) => {
@@ -152,9 +171,20 @@ export function DailyTab({
   }, [achFilter, enrichedAchievements]);
 
   const totalClaimedAch = achClaimed.length;
-  const hunterRank = getHunterRank(totalClaimedAch, ACHIEVEMENTS.length);
-  const rankPct = Math.min(100, Math.round((totalClaimedAch / ACHIEVEMENTS.length) * 100));
-  const resetCountdown = getResetCountdownText();
+  const rankProgress = getHunterRankProgress(totalClaimedAch);
+  const hunterRank = rankProgress.current;
+  const rankPct = rankProgress.pct;
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const diffMin = Math.max(1, Math.floor((midnight.getTime() - now.getTime()) / 60000));
+  const resetCountdown = `${String(Math.floor(diffMin / 60)).padStart(2, '0')}h ${String(diffMin % 60).padStart(2, '0')}m`;
+
+  const activeRankBonuses: string[] = [];
+  if (hunterRank.goldBonusPct > 0) activeRankBonuses.push(`+${hunterRank.goldBonusPct}% Ouro`);
+  if (hunterRank.xpBonusPct > 0) activeRankBonuses.push(`+${hunterRank.xpBonusPct}% XP`);
+  if (hunterRank.damageBonusPct > 0) activeRankBonuses.push(`+${hunterRank.damageBonusPct}% Dano`);
+  if (hunterRank.maxHpBonus > 0) activeRankBonuses.push(`+${hunterRank.maxHpBonus} HP`);
 
   const streakClaimedToday = dailyState.streakClaimedDate === todayKey;
   const currentStreak = dailyState.streakCount ?? 0;
@@ -209,7 +239,7 @@ export function DailyTab({
           </div>
           <div className="missions-rank-info">
             <div className="missions-rank-top">
-              <span className="missions-rank-eyebrow">PATENTE DO CAÇADOR</span>
+              <span className="missions-rank-eyebrow">PATENTE NV.{hunterRank.level}</span>
               <strong>{hunterRank.title}</strong>
             </div>
             <div className="missions-rank-bar">
@@ -217,10 +247,11 @@ export function DailyTab({
             </div>
             <div className="missions-rank-meta">
               <span>
-                Conquistas: <strong>{totalClaimedAch} / {ACHIEVEMENTS.length}</strong> ({rankPct}%)
+                Conquistas: <strong>{totalClaimedAch} / {rankProgress.next ? rankProgress.next.minAchievements : ACHIEVEMENTS.length}</strong>
+                {rankProgress.next ? ` → ${rankProgress.next.title}` : ' (MÁX)'}
               </span>
               <span>
-                Diárias hoje: <strong>{dailyCompletedCount} / {dailyChallenges.length}</strong>
+                {activeRankBonuses.length > 0 ? activeRankBonuses.join(' · ') : 'Resgate 3 conquistas para +4% Ouro'}
               </span>
             </div>
           </div>
@@ -386,6 +417,131 @@ export function DailyTab({
           )}
         </button>
       </div>
+
+      {/* SECTION 1.5: WEEKLY BOUNTIES + WEEKLY CHEST */}
+      {weeklyChallenges.length > 0 && weeklyState && (
+        <>
+          <div className="mm-panel-header" style={{ marginTop: 20 }}>
+            <div>
+              <h2>Contratos Semanais {weekKey ? `(${weekKey})` : ''}</h2>
+              <p>
+                Metas de médio prazo da semana. Complete os 3 contratos para abrir o{' '}
+                <strong>Baú Semanal (+{WEEKLY_BONUS_GOLD} Ouro)</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div className="nf-daily-grid">
+            {weeklyChallenges.map((ch) => {
+              const prog = Math.min(ch.target, Math.floor(weeklyState.progress[ch.id] || 0));
+              const done = prog >= ch.target;
+              const claimed = weeklyState.claimed.includes(ch.id);
+              const pct = Math.min(100, (prog / ch.target) * 100);
+              const tier = ch.tier ?? 'rare';
+
+              return (
+                <div
+                  key={ch.id}
+                  className={`nf-daily-bounty tier-${tier} ${done ? 'done' : ''} ${claimed ? 'claimed' : ''}`}
+                >
+                  <div className="nf-bounty-top">
+                    <span className={`nf-tier-tag tier-${tier}`}>Semanal</span>
+                    <div className="nf-bounty-top-right">
+                      <span className="nf-reward-chip">
+                        <GameIcon kind="pickup" id="gold" size={12} />+{ch.rewardGold}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="nf-daily-title">
+                    <ChallengeKindIcon kind={ch.kind} size={15} />
+                    <span>{ch.title}</span>
+                  </div>
+
+                  <div className="nf-daily-bar">
+                    <div className="nf-daily-fill" style={{ width: `${pct}%` }} />
+                  </div>
+
+                  <div className="nf-bounty-foot">
+                    <span className="nf-bounty-progress">
+                      <strong>{formatMissionValue(ch.kind, prog)}</strong> /{' '}
+                      {formatMissionValue(ch.kind, ch.target)}
+                    </span>
+                    <button
+                      type="button"
+                      className={`shop-buy-btn nf-bounty-btn ${done && !claimed ? 'can-buy' : ''}`}
+                      disabled={!done || claimed || !onClaimWeekly}
+                      onClick={() => onClaimWeekly?.(ch.id)}
+                    >
+                      {claimed ? (
+                        <>
+                          <Check size={12} /> RESGATADO
+                        </>
+                      ) : done ? (
+                        <>
+                          RESGATAR <GameIcon kind="pickup" id="gold" size={12} /> {ch.rewardGold}
+                        </>
+                      ) : (
+                        `${Math.floor(pct)}%`
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div
+            className={`nf-daily-bonus-bar ${weeklyBonusReady ? 'ready' : ''} ${
+              weeklyState.bonusClaimed ? 'claimed' : ''
+            }`}
+          >
+            <div className="nf-daily-bonus-left">
+              <div className="nf-daily-bonus-icon">
+                <GameIcon kind="pickup" id="chest" size={26} />
+              </div>
+              <div>
+                <div className="nf-daily-bonus-title">
+                  <Gift size={13} />
+                  <strong>Baú Semanal do Eclipse</strong>
+                </div>
+                <p>
+                  Complete os 3 contratos semanais para receber{' '}
+                  <strong>+{WEEKLY_BONUS_GOLD} Ouro extras</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="nf-daily-bonus-pips" aria-label={`${weeklyCompletedCount} de 3 missões semanais`}>
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className={`nf-bonus-pip ${i < weeklyCompletedCount ? 'filled' : ''}`}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className={`shop-buy-btn nf-bonus-claim-btn ${weeklyBonusReady ? 'can-buy' : ''}`}
+              disabled={!weeklyBonusReady || !onClaimWeeklyBonus}
+              onClick={() => onClaimWeeklyBonus?.()}
+            >
+              {weeklyState.bonusClaimed ? (
+                <>
+                  <Check size={13} /> BAÚ ABERTO
+                </>
+              ) : weeklyBonusReady ? (
+                <>
+                  ABRIR BAÚ · <GameIcon kind="pickup" id="gold" size={12} /> {WEEKLY_BONUS_GOLD}
+                </>
+              ) : (
+                `${weeklyCompletedCount} / ${weeklyChallenges.length} CONCLUÍDAS`
+              )}
+            </button>
+          </div>
+        </>
+      )}
 
       {/* SECTION 2: PERMANENT ACHIEVEMENTS */}
       <div className="mm-panel-header" style={{ marginTop: 20 }}>
