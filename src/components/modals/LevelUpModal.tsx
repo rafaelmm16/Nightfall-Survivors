@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Ban, ChevronDown, ChevronRight, ChevronUp, Dices, FlaskConical, Heart, Sparkles } from 'lucide-react';
+import { Ban, ChevronDown, ChevronRight, ChevronUp, Dices, FlaskConical, Heart, PlayCircle, Sparkles } from 'lucide-react';
 import { getWeaponStats, PASSIVES, PassiveId, WEAPONS, WeaponId, WeaponStats } from '@/game/data';
 import { HudSnapshot, UpgradeChoice } from '@/game/types';
 import { SECRET_FUSION_RECIPES } from '@/game/upgradePool';
@@ -155,10 +155,13 @@ export function LevelUpModal({
   hud,
   rerollsLeft = 0,
   paidRerollCost = 30,
+  adRerollsLeft = 0,
+  adBusy = false,
   banishesLeft = 0,
   autoPickFullSlots = false,
   onSelect,
   onReroll,
+  onAdReroll,
   onBanish,
   onBuyPotion,
   onEnableAutoPick,
@@ -167,10 +170,13 @@ export function LevelUpModal({
   hud?: HudSnapshot;
   rerollsLeft?: number;
   paidRerollCost?: number;
+  adRerollsLeft?: number;
+  adBusy?: boolean;
   banishesLeft?: number;
   autoPickFullSlots?: boolean;
   onSelect: (index: number) => void;
   onReroll?: () => void;
+  onAdReroll?: () => void;
   onBanish?: (index: number) => void;
   onBuyPotion?: () => void;
   onEnableAutoPick?: () => void;
@@ -736,6 +742,18 @@ export function LevelUpModal({
                     <span>{paidRerollCost}</span>
                   </>
                 )}
+              </button>
+            )}
+            {rerollsLeft <= 0 && adRerollsLeft > 0 && onAdReroll && (
+              <button
+                type="button"
+                className="btn-secondary levelup-action-btn ad-reroll-btn"
+                disabled={adBusy}
+                onClick={onAdReroll}
+                title="Assistir um vídeo curto para ganhar +1 Reroll grátis"
+              >
+                <PlayCircle size={14} />
+                <span>{adBusy ? 'Carregando...' : `Reroll Grátis (${adRerollsLeft})`}</span>
               </button>
             )}
             {onBuyPotion && (

@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Toaster } from 'sonner';
+import { Toaster, toast } from 'sonner';
 import { getAdaptiveMultipliers } from '@/game/adaptiveDifficulty';
+import { areRewardedAdsAvailable, initAds, showRewardedAd } from '@/game/ads';
 import { gameAudio } from '@/game/audio';
 import { applyConstellationTalents } from '@/game/constellation';
 import {
@@ -144,6 +145,7 @@ export default function SurvivorGame() {
     handleImportSave,
     devUnlockAll,
     devAddGold,
+    grantBonusGold,
     devResetMeta,
   } = useMetaProgress(setSelectedCharId);
   const isTouchRef = useRef(false);
@@ -151,6 +153,14 @@ export default function SurvivorGame() {
   const timeScaleRef = useRef<1 | 2 | 3>(1);
   timeScaleRef.current = timeScale;
   const [requestedMenuTab, setRequestedMenuTab] = useState<'play' | 'shop' | null>(null);
+  const [adBusy, setAdBusy] = useState(false);
+  const [adReviveUsed, setAdReviveUsed] = useState(false);
+  const [adDoubleGoldClaimed, setAdDoubleGoldClaimed] = useState(false);
+  const [adRerollsLeft, setAdRerollsLeft] = useState(2);
+
+  useEffect(() => {
+    void initAds();
+  }, []);
 
   const engRef = useRef<EngineState>(createInitialEngineState());
 
@@ -354,6 +364,9 @@ export default function SurvivorGame() {
       engRef.current = fresh;
       setRerollsLeft(fresh.rerollsLeft ?? 3);
       setBanishesLeft(fresh.banishesLeft ?? 2);
+      setAdReviveUsed(false);
+      setAdDoubleGoldClaimed(false);
+      setAdRerollsLeft(2);
 
       const viewW = window.innerWidth;
       const viewH = window.innerHeight;
@@ -631,6 +644,109 @@ export default function SurvivorGame() {
   const handleStartCurrentRun = useCallback(() => {
     startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId);
   }, [selectedCharId, selectedDifficulty, selectedMapId, selectedMode, startGame]);
+
+  const runWithAdAudioMute = useCallback(
+    async <T,>(fn: () => Promise<T>): Promise<T> => {
+      const wasMuted = muted;
+      if (!wasMuted) gameAudio.toggleMute();
+      setAdBusy(true);
+      try {
+        return await fn();
+      } finally {
+        setAdBusy(false);
+        if (!wasMuted) gameAudio.toggleMute();
+      }
+    },
+    [muted]
+  );
+
+  const handleAdRevive = useCallback(async () => {
+    if (adBusy || adReviveUsed) return;
+    const eng = engRef.current;
+    const p = eng.player;
+    if (!p || eng.state !== 'gameover' || eng.worldDestroyed) return;
+
+    const res = await runWithAdAudioMute(() =>
+      showRewardedAd('revive', { allowWebDevSim: devMode })
+    );
+    if (!res.rewarded) {
+      if (res.error) toast.error(res.error);
+      return;
+    }
+
+    setAdReviveUsed(true);
+    p.hp = Math.max(1, Math.round(p.maxHp * 0.7));
+    p.invulnTimer = 3.2;
+    eng.enemyProjectiles = [];
+    for (const e of eng.enemies) {
+      if (e.hp <= 0) continue;
+      const dx = e.x - p.x;
+      const dy = e.y - p.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= 280) {
+        if (!e.isBoss) {
+          const len = dist || 1;
+          e.knockX += (dx / len) * 520;
+          e.knockY += (dy / len) * 520;
+        }
+        e.hp -= Math.round(180 * p.damageMult);
+      }
+    }
+    eng.visualEffects.push({
+      kind: 'explosion',
+      x: p.x,
+      y: p.y,
+      radius: 260,
+      evolved: true,
+      life: 0.45,
+      maxLife: 0.45,
+    });
+    eng.floatingTexts.push(new FloatingText(p.x, p.y - 34, 'RESSURREIÇÃO!', '#fde047', 18));
+    eng.state = 'playing';
+    gameAudio.playRevive();
+    clearTransientInputs();
+    setGameState('playing');
+    syncHud(null);
+    toast.success('Você reviveu com 70% de vida e invulnerabilidade!');
+  }, [adBusy, adReviveUsed, clearTransientInputs, devMode, runWithAdAudioMute, setGameState, syncHud]);
+
+  const handleAdDoubleGold = useCallback(async () => {
+    if (adBusy || adDoubleGoldClaimed || hud.gold <= 0) return;
+    const res = await runWithAdAudioMute(() =>
+      showRewardedAd('double_gold', { allowWebDevSim: devMode })
+    );
+    if (!res.rewarded) {
+      if (res.error) toast.error(res.error);
+      return;
+    }
+    setAdDoubleGoldClaimed(true);
+    grantBonusGold(hud.gold, 'Ouro Dobrado (Vídeo)');
+  }, [adBusy, adDoubleGoldClaimed, devMode, grantBonusGold, hud.gold, runWithAdAudioMute]);
+
+  const handleAdReroll = useCallback(async () => {
+    if (adBusy || adRerollsLeft <= 0) return;
+    const eng = engRef.current;
+    if (eng.state !== 'levelup') return;
+    const res = await runWithAdAudioMute(() =>
+      showRewardedAd('extra_reroll', { allowWebDevSim: devMode })
+    );
+    if (!res.rewarded) {
+      if (res.error) toast.error(res.error);
+      return;
+    }
+    const pool = buildUpgradePool(eng, metaRef.current.unlockedWeapons);
+    if (pool.length === 0) return;
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const choices = pool.slice(0, 3);
+    eng.upgradeChoices = choices;
+    setUpgradeChoices(choices);
+    setAdRerollsLeft((n) => Math.max(0, n - 1));
+    gameAudio.playGem();
+    toast.success('Novas cartas sorteadas!');
+  }, [adBusy, adRerollsLeft, devMode, metaRef, runWithAdAudioMute, setUpgradeChoices]);
 
   useGameInput({
     engRef,
@@ -978,10 +1094,13 @@ export default function SurvivorGame() {
           hud={hud}
           rerollsLeft={rerollsLeft}
           paidRerollCost={30 + (engRef.current.paidRerollsUsed ?? 0) * 15}
+          adRerollsLeft={areRewardedAdsAvailable(devMode) ? adRerollsLeft : 0}
+          adBusy={adBusy}
           banishesLeft={banishesLeft}
           autoPickFullSlots={Boolean(meta.settings?.autoPickFullSlots)}
           onSelect={applyUpgradeChoice}
           onReroll={rerollUpgradeChoices}
+          onAdReroll={handleAdReroll}
           onBanish={banishUpgradeChoice}
           onBuyPotion={buyLevelUpPotion}
           onEnableAutoPick={() => {
@@ -1034,6 +1153,12 @@ export default function SurvivorGame() {
           history={runHistory}
           meta={meta}
           highScore={highScore}
+          canAdRevive={areRewardedAdsAvailable(devMode) && !adReviveUsed && !hud.worldDestroyed}
+          canAdDoubleGold={areRewardedAdsAvailable(devMode) && !adDoubleGoldClaimed && hud.gold > 0}
+          adDoubleGoldClaimed={adDoubleGoldClaimed}
+          adBusy={adBusy}
+          onAdRevive={handleAdRevive}
+          onAdDoubleGold={handleAdDoubleGold}
           onRetry={() => startGame(selectedCharId, selectedDifficulty, selectedMode, selectedMapId)}
           onMenu={backToMenu}
           onOpenShop={() => {

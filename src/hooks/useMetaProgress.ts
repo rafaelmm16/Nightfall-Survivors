@@ -1306,6 +1306,29 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     toast.success(`${refund} ouro reembolsados da Árvore de Talentos.`);
   }, [commitMeta]);
 
+  const grantBonusGold = useCallback(
+    (amount: number, label = 'Bônus de Ouro') => {
+      if (amount <= 0) return;
+      const cur = metaRef.current;
+      const prevAch = cur.achievements ?? {
+        claimed: [],
+        stats: { totalKills: 0, totalBosses: 0, totalEvos: 0, maxElapsed: 0 },
+      };
+      const nextTotalEarned = Math.max(cur.totalGold, prevAch.stats.totalGoldEarned ?? 0) + amount;
+      commitMeta({
+        ...cur,
+        totalGold: cur.totalGold + amount,
+        achievements: {
+          ...prevAch,
+          stats: { ...prevAch.stats, totalGoldEarned: nextTotalEarned },
+        },
+      });
+      gameAudio.playChestReveal(true);
+      toast.success(`${label}: +${amount.toLocaleString('pt-BR')} Ouro!`);
+    },
+    [commitMeta]
+  );
+
   return {
     meta,
     metaRef,
@@ -1349,6 +1372,7 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     handleImportSave,
     devUnlockAll,
     devAddGold,
+    grantBonusGold,
     devResetMeta,
   };
 }

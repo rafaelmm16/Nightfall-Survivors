@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Award, Crown, Flame, Hourglass, ShoppingBag, Skull, Sparkles, Target, Trophy, Zap } from 'lucide-react';
+import { Award, Check, Crown, Flame, Heart, Hourglass, PlayCircle, ShoppingBag, Skull, Sparkles, Target, Trophy, Zap } from 'lucide-react';
 import { ACHIEVEMENTS, CHARACTERS, DIFFICULTIES, MAPS, PASSIVES, PERM_UPGRADES, WEAPONS } from '@/game/data';
 import {
   formatMissionValue,
@@ -40,6 +40,12 @@ export function GameOverModal({
   history = [],
   meta,
   highScore,
+  canAdRevive = false,
+  canAdDoubleGold = false,
+  adDoubleGoldClaimed = false,
+  adBusy = false,
+  onAdRevive,
+  onAdDoubleGold,
   onRetry,
   onMenu,
   onOpenShop,
@@ -48,6 +54,12 @@ export function GameOverModal({
   history?: RunHistoryEntry[];
   meta?: MetaProgress;
   highScore?: HighScore | null;
+  canAdRevive?: boolean;
+  canAdDoubleGold?: boolean;
+  adDoubleGoldClaimed?: boolean;
+  adBusy?: boolean;
+  onAdRevive?: () => void;
+  onAdDoubleGold?: () => void;
   onRetry: () => void;
   onMenu: () => void;
   onOpenShop?: () => void;
@@ -345,6 +357,44 @@ export function GameOverModal({
                 </span>
               </div>
             ))}
+          </div>
+        )}
+
+        {(canAdRevive || canAdDoubleGold || adDoubleGoldClaimed) && (
+          <div className="ad-reward-strip">
+            {canAdRevive && onAdRevive && (
+              <button
+                type="button"
+                className="ad-reward-btn revive"
+                disabled={adBusy}
+                onClick={onAdRevive}
+              >
+                <Heart size={15} fill="currentColor" />
+                <span>{adBusy ? 'Carregando vídeo...' : 'Reviver na Partida (Vídeo)'}</span>
+                <PlayCircle size={15} />
+              </button>
+            )}
+            {(canAdDoubleGold || adDoubleGoldClaimed) && onAdDoubleGold && hud.gold > 0 && (
+              <button
+                type="button"
+                className={`ad-reward-btn gold ${adDoubleGoldClaimed ? 'claimed' : ''}`}
+                disabled={adBusy || adDoubleGoldClaimed}
+                onClick={onAdDoubleGold}
+              >
+                {adDoubleGoldClaimed ? (
+                  <>
+                    <Check size={15} />
+                    <span>Ouro Dobrado (+{hud.gold} 🪙)</span>
+                  </>
+                ) : (
+                  <>
+                    <GameIcon kind="pickup" id="gold" size={15} />
+                    <span>{adBusy ? 'Carregando vídeo...' : `Dobrar Ouro (+${hud.gold} 🪙)`}</span>
+                    <PlayCircle size={15} />
+                  </>
+                )}
+              </button>
+            )}
           </div>
         )}
 
