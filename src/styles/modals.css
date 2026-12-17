@@ -2672,8 +2672,8 @@
   .levelup-panel {
     display: flex;
     flex-direction: column;
-    max-height: calc(100dvh - 14px);
-    padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 14px - var(--safe-top));
+    padding: 10px 10px calc(10px + var(--safe-bottom));
   }
 
   .upgrade-cards {

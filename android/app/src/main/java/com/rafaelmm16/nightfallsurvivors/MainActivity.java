@@ -1,5 +1,6 @@
 package com.rafaelmm16.nightfallsurvivors;
 
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -28,10 +29,14 @@ public class MainActivity extends BridgeActivity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
             lp.layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER;
             getWindow().setAttributes(lp);
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        View content = findViewById(android.R.id.content);
+        if (content != null) {
+            content.setBackgroundColor(Color.parseColor("#0a0909"));
+        }
         enableImmersiveMode();
         observeSystemInsets();
     }
@@ -63,18 +68,26 @@ public class MainActivity extends BridgeActivity {
 
     private void observeSystemInsets() {
         View decor = getWindow().getDecorView();
+        View content = findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(decor, (v, insets) -> {
-            Insets systemAndCutout = insets.getInsetsIgnoringVisibility(
+            Insets cutout = insets.getInsetsIgnoringVisibility(
+                    WindowInsetsCompat.Type.displayCutout()
+            );
+            Insets systemBars = insets.getInsetsIgnoringVisibility(
                     WindowInsetsCompat.Type.statusBars()
-                            | WindowInsetsCompat.Type.displayCutout()
                             | WindowInsetsCompat.Type.navigationBars()
             );
+            // Physically pad the root container past the camera cutout (works on Android 15+/targetSdk 37 edge-to-edge)
+            if (content != null) {
+                content.setPadding(cutout.left, cutout.top, cutout.right, cutout.bottom);
+            }
             float density = getResources().getDisplayMetrics().density;
             if (density <= 0f) density = 1f;
-            insetTopDp = Math.round(systemAndCutout.top / density);
-            insetBottomDp = Math.round(systemAndCutout.bottom / density);
-            insetLeftDp = Math.round(systemAndCutout.left / density);
-            insetRightDp = Math.round(systemAndCutout.right / density);
+            // Expose remaining non-cutout system bar insets to CSS so we don't double-pad
+            insetTopDp = Math.round(Math.max(0, systemBars.top - cutout.top) / density);
+            insetBottomDp = Math.round(Math.max(0, systemBars.bottom - cutout.bottom) / density);
+            insetLeftDp = Math.round(Math.max(0, systemBars.left - cutout.left) / density);
+            insetRightDp = Math.round(Math.max(0, systemBars.right - cutout.right) / density);
             pushInsetsToWebView();
             return insets;
         });

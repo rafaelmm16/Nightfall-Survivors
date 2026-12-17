@@ -1186,7 +1186,7 @@
 
 @media (max-width: 720px) {
   #xp-bar-container {
-    top: env(safe-area-inset-top, 0px);
+    top: var(--safe-top);
     height: 6px;
   }
 
