@@ -20,6 +20,12 @@
 [Como Executar](#-como-executar-localmente) •
 [Estrutura](#-estrutura-do-projeto)
 
+<br />
+
+<a href="https://rafaelmm16.github.io/Nightfall-Survivors/">
+  <img src="docs/preview.png" alt="Nightfall Survivors — Santuário da Caçada" width="100%" />
+</a>
+
 </div>
 
 ---
