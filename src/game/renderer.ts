@@ -29,39 +29,38 @@ function getCombinedAtmosphereCanvas(mapId: string): HTMLCanvasElement | null {
   const gctx = c.getContext('2d');
   if (!gctx) return null;
 
-  // Bake biome atmospheric rim tint + soft central vignette into a single reusable texture
-  const atmGrad = gctx.createRadialGradient(sz / 2, sz / 2, sz * 0.16, sz / 2, sz / 2, sz * 0.72);
+  // Bake subtle biome outer rim tint + edge vignette (center stays 100% transparent so no spotlight circle covers the hero)
+  const atmGrad = gctx.createRadialGradient(sz / 2, sz / 2, sz * 0.28, sz / 2, sz / 2, sz * 0.72);
   if (mapId === 'volcano') {
-    atmGrad.addColorStop(0, 'rgba(234, 88, 12, 0.05)');
+    atmGrad.addColorStop(0, 'rgba(234, 88, 12, 0)');
     atmGrad.addColorStop(1, 'rgba(153, 27, 27, 0.22)');
   } else if (mapId === 'glacier') {
-    atmGrad.addColorStop(0, 'rgba(186, 230, 253, 0.04)');
+    atmGrad.addColorStop(0, 'rgba(186, 230, 253, 0)');
     atmGrad.addColorStop(1, 'rgba(12, 74, 110, 0.24)');
   } else if (mapId === 'swamp') {
-    atmGrad.addColorStop(0, 'rgba(74, 222, 128, 0.04)');
+    atmGrad.addColorStop(0, 'rgba(74, 222, 128, 0)');
     atmGrad.addColorStop(1, 'rgba(6, 78, 59, 0.22)');
   } else if (mapId === 'cathedral') {
-    atmGrad.addColorStop(0, 'rgba(214, 171, 82, 0.05)');
+    atmGrad.addColorStop(0, 'rgba(214, 171, 82, 0)');
     atmGrad.addColorStop(1, 'rgba(136, 19, 55, 0.24)');
   } else if (mapId === 'abyss') {
-    atmGrad.addColorStop(0, 'rgba(103, 232, 249, 0.04)');
+    atmGrad.addColorStop(0, 'rgba(103, 232, 249, 0)');
     atmGrad.addColorStop(1, 'rgba(76, 29, 149, 0.26)');
   } else if (mapId === 'desert') {
-    atmGrad.addColorStop(0, 'rgba(251, 191, 36, 0.06)');
+    atmGrad.addColorStop(0, 'rgba(251, 191, 36, 0)');
     atmGrad.addColorStop(1, 'rgba(120, 53, 15, 0.25)');
   } else if (mapId === 'citadel') {
-    atmGrad.addColorStop(0, 'rgba(56, 189, 248, 0.05)');
+    atmGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
     atmGrad.addColorStop(1, 'rgba(15, 23, 42, 0.28)');
   } else {
-    atmGrad.addColorStop(0, 'rgba(167, 139, 250, 0.03)');
+    atmGrad.addColorStop(0, 'rgba(167, 139, 250, 0)');
     atmGrad.addColorStop(1, 'rgba(22, 16, 38, 0.22)');
   }
   gctx.fillStyle = atmGrad;
   gctx.fillRect(0, 0, sz, sz);
 
-  const vigGrad = gctx.createRadialGradient(sz / 2, sz / 2, sz * 0.06, sz / 2, sz / 2, sz * 0.74);
-  vigGrad.addColorStop(0, 'rgba(255, 220, 150, 0.08)');
-  vigGrad.addColorStop(0.45, 'rgba(0, 0, 0, 0)');
+  const vigGrad = gctx.createRadialGradient(sz / 2, sz / 2, sz * 0.34, sz / 2, sz / 2, sz * 0.74);
+  vigGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
   vigGrad.addColorStop(1, 'rgba(0, 0, 0, 0.32)');
   gctx.fillStyle = vigGrad;
   gctx.fillRect(0, 0, sz, sz);
@@ -537,13 +536,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
       const grad = ctx.createRadialGradient(
         viewW / 2,
         viewH / 2,
-        40,
+        Math.min(viewW, viewH) * 0.32,
         viewW / 2,
         viewH / 2,
         Math.max(viewW, viewH) * 0.78
       );
-      grad.addColorStop(0, 'rgba(255, 220, 150, 0.08)');
-      grad.addColorStop(0.45, 'rgba(0,0,0,0)');
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
       grad.addColorStop(1, 'rgba(0,0,0,0.32)');
       cachedVignetteGrad = grad;
     }

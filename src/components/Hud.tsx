@@ -26,6 +26,7 @@ import {
 } from '@/game/data';
 import { formatTime, HudSnapshot, HYPER_MODE_DURATION, TIMED_MODE_DURATION } from '@/game/types';
 import { GameIcon } from './GameIcon';
+import { AnimatedNumber } from './ui/AnimatedNumber';
 import { BiomeIcon, ChallengeKindIcon, CurseIcon, ModeIcon, NightEventIcon, UltimateIcon } from './UiGlyph';
 
 interface HudProps {
@@ -546,11 +547,11 @@ export function Hud({
             <div className="hud-counters">
               <div className="stat-pill" title="Abates">
                 <Skull size={13} />
-                <span>{hud.kills}</span>
+                <AnimatedNumber value={hud.kills} />
               </div>
               <div className="stat-pill" title="Ouro">
                 <GameIcon kind="pickup" id="gold" size={14} />
-                <span>{hud.gold}</span>
+                <AnimatedNumber value={hud.gold} />
               </div>
             </div>
             <div className="hud-action-btns">

@@ -28,6 +28,8 @@ import {
 } from '@/game/constellation';
 import { MetaProgress, TalentId } from '@/game/types';
 import { GameIcon } from '../GameIcon';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
+import { FloatingTooltip } from '../ui/FloatingTooltip';
 import { TalentBranchIcon, TalentNodeIcon } from '../UiGlyph';
 
 interface ConstellationTabProps {
@@ -558,35 +560,56 @@ export function ConstellationTab({
             </span>
             <span className="ctree-stat-chip gold">
               <GameIcon kind="pickup" id="gold" size={11} />
-              <strong>{meta.totalGold.toLocaleString('pt-BR')}</strong>
+              <strong>
+                <AnimatedNumber value={meta.totalGold} />
+              </strong>
             </span>
           </div>
         </div>
 
         <div className="ctree-top-actions">
-          <button
-            type="button"
-            className={`ctree-pill-btn ${selectedId === 'core' ? 'active' : ''}`}
-            onClick={() => {
-              setSelectedId('core');
-              setFocusedBranch('all');
-              const fit = getFitZoom(viewportSize.w, viewportSize.h);
-              animateCameraTo({ x: 0, y: 0 }, fit);
-            }}
+          <FloatingTooltip
+            placement="bottom"
+            content={
+              <div>
+                <strong>Ascensão Astral</strong>: Complete 2, 4, 6 ou 8 ramos inteiros para
+                desbloquear bônus permanentes extras.
+              </div>
+            }
           >
-            <Crown size={12} />
-            Ascensão ({masteredBranches.length}/8)
-          </button>
-          <button
-            type="button"
-            className="btn-refund"
-            onClick={onRefundAllTalents}
+            <button
+              type="button"
+              className={`ctree-pill-btn ${selectedId === 'core' ? 'active' : ''}`}
+              onClick={() => {
+                setSelectedId('core');
+                setFocusedBranch('all');
+                const fit = getFitZoom(viewportSize.w, viewportSize.h);
+                animateCameraTo({ x: 0, y: 0 }, fit);
+              }}
+            >
+              <Crown size={12} />
+              Ascensão ({masteredBranches.length}/8)
+            </button>
+          </FloatingTooltip>
+          <FloatingTooltip
+            placement="bottom-end"
             disabled={unlocked.length === 0}
-            title={`Reembolsar todos os talentos (+${totalGoldSpent} ouro)`}
+            content={
+              <div>
+                Devolve <strong>100% do ouro</strong> investido (+{totalGoldSpent.toLocaleString('pt-BR')}g)
+              </div>
+            }
           >
-            <RotateCcw size={12} />
-            Reembolsar Tudo
-          </button>
+            <button
+              type="button"
+              className="btn-refund"
+              onClick={onRefundAllTalents}
+              disabled={unlocked.length === 0}
+            >
+              <RotateCcw size={12} />
+              Reembolsar Tudo
+            </button>
+          </FloatingTooltip>
         </div>
       </div>
 

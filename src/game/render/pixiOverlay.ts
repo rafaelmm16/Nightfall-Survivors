@@ -214,24 +214,9 @@ export class PixiVfxOverlay {
     // Mirror major explosions & visual effects as additive GPU bloom halos
     const p = eng.player;
     let burstIdx = 0;
+    // Keep fixed center aura halo hidden (hero auras are rendered accurately on hero world coords in cosmetics.ts)
     if (this.playerAuraGlow) {
-      const auraId = eng.settings?.auraSkin;
-      const isDashing = Boolean(p && p.dashTimer > 0);
-      if (p && !reduced && (isDashing || (auraId && auraId !== 'default'))) {
-        const auraDef = AURA_SKINS.find((a) => a.id === auraId);
-        const dashDef = DASH_STYLES.find((d) => d.id === (eng.settings?.dashStyle ?? 'classic'));
-        this.playerAuraGlow.visible = true;
-        this.playerAuraGlow.x = w / 2;
-        this.playerAuraGlow.y = h / 2 + 4;
-        const pulse = 1 + Math.sin(eng.elapsed * 4.5) * 0.1;
-        this.playerAuraGlow.scale.set((isDashing ? 2.15 : 1.55) * pulse);
-        this.playerAuraGlow.alpha = isDashing ? 0.42 : 0.28;
-        this.playerAuraGlow.tint = isDashing
-          ? hexToNumber(dashDef?.color, 0x38bdf8)
-          : hexToNumber(auraDef?.color, 0xa855f7);
-      } else {
-        this.playerAuraGlow.visible = false;
-      }
+      this.playerAuraGlow.visible = false;
     }
     if (p && !reduced) {
       const camX = p.x - w / 2;

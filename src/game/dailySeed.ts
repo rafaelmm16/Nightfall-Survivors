@@ -1,3 +1,6 @@
+import { uniformFloat64 } from 'pure-rand/distribution/uniformFloat64';
+import { uniformInt } from 'pure-rand/distribution/uniformInt';
+import { xoroshiro128plus } from 'pure-rand/generator/xoroshiro128plus';
 import { CHARACTERS, DifficultyId, MapId, MAPS } from './data';
 
 export interface DailyMutatorDef {
@@ -24,6 +27,13 @@ export interface DailySeedConfig {
   mutators: DailyMutatorDef[];
 }
 
+export interface SeededRng {
+  int: (min: number, max: number) => number;
+  float: () => number;
+  pick: <T>(items: readonly T[]) => T;
+  shuffle: <T>(items: readonly T[]) => T[];
+}
+
 function hashString(str: string): number {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
@@ -33,16 +43,34 @@ function hashString(str: string): number {
   return h >>> 0;
 }
 
+/**
+ * Deterministic PRNG powered by pure-rand (xoroshiro128+) for fair Daily Seeds & procedural rolls.
+ */
+export function createSeededRng(seed: number): SeededRng {
+  const rng = xoroshiro128plus(seed);
+  const int = (min: number, max: number): number => uniformInt(rng, min, max);
+  const float = (): number => uniformFloat64(rng);
+  const pick = <T,>(items: readonly T[]): T => items[int(0, items.length - 1)];
+  const shuffle = <T,>(items: readonly T[]): T[] => {
+    const out = [...items];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = int(0, i);
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+  return { int, float, pick, shuffle };
+}
+
 export function getDailySeedConfig(dateKey: string): DailySeedConfig {
   const seed = hashString(`nightfall_daily_${dateKey}`);
-  const char = CHARACTERS[seed % CHARACTERS.length];
-  const map = MAPS[(seed >>> 4) % MAPS.length];
-  const diffs: DifficultyId[] = ['normal', 'hard', 'nightmare'];
-  const difficulty = diffs[(seed >>> 8) % diffs.length];
+  const rng = createSeededRng(seed);
 
-  const m1Idx = (seed >>> 12) % DAILY_MUTATORS.length;
-  let m2Idx = (seed >>> 16) % DAILY_MUTATORS.length;
-  if (m2Idx === m1Idx) m2Idx = (m1Idx + 1) % DAILY_MUTATORS.length;
+  const char = rng.pick(CHARACTERS);
+  const map = rng.pick(MAPS);
+  const diffs: DifficultyId[] = ['normal', 'hard', 'nightmare'];
+  const difficulty = rng.pick(diffs);
+  const mutators = rng.shuffle(DAILY_MUTATORS).slice(0, 2);
 
   return {
     dateKey,
@@ -50,6 +78,6 @@ export function getDailySeedConfig(dateKey: string): DailySeedConfig {
     charId: char.id,
     mapId: map.id,
     difficulty,
-    mutators: [DAILY_MUTATORS[m1Idx], DAILY_MUTATORS[m2Idx]],
+    mutators,
   };
 }

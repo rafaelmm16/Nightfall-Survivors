@@ -85,8 +85,11 @@ import { BestiaryTab } from './menu/BestiaryTab';
 import { CodexTab } from './menu/CodexTab';
 import { ConstellationTab } from './menu/ConstellationTab';
 import { DailyTab } from './menu/DailyTab';
+import { MenuAmbientParticles } from './menu/MenuAmbientParticles';
 import { ControlsTab, SettingsTab, StatsTab } from './menu/MenuPopovers';
 import { ShopSectionId, ShopTab } from './menu/ShopTab';
+import { AnimatedNumber } from './ui/AnimatedNumber';
+import { FloatingTooltip } from './ui/FloatingTooltip';
 
 interface MainMenuProps {
   initialTab?: 'play' | 'shop';
@@ -546,6 +549,7 @@ export function MainMenu({
   return (
     <div className="mm-root">
       <div className="mm-vignette" />
+      <MenuAmbientParticles mapId={selectedMapId} reducedParticles={Boolean(settings.reducedParticles)} />
 
       {/* LEFT VERTICAL GOTHIC NAVIGATION RAIL */}
       <aside className="mm-rail" aria-label="Navegação Principal">
@@ -672,10 +676,21 @@ export function MainMenu({
               </button>
             )}
 
-            <div className="mm-gold-vault" title="Ouro acumulado na conta">
-              <GameIcon kind="pickup" id="gold" size={18} />
-              <strong>{meta.totalGold.toLocaleString('pt-BR')}</strong>
-            </div>
+            <FloatingTooltip
+              placement="bottom-end"
+              content={
+                <div>
+                  <strong>Cofre de Ouro</strong> — Use na Forja ou na Constelação de Talentos.
+                </div>
+              }
+            >
+              <div className="mm-gold-vault">
+                <GameIcon kind="pickup" id="gold" size={18} />
+                <strong>
+                  <AnimatedNumber value={meta.totalGold} />
+                </strong>
+              </div>
+            </FloatingTooltip>
           </div>
         </header>
 

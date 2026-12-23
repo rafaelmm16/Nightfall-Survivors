@@ -14,6 +14,7 @@ import {
   RunHistoryEntry,
 } from '@/game/types';
 import { GameIcon } from '../GameIcon';
+import { AnimatedNumber } from '../ui/AnimatedNumber';
 import { DifficultyIcon } from '../UiGlyph';
 import { MotionModalShell } from './MotionModalShell';
 
@@ -186,7 +187,10 @@ export function GameOverModal({
                 {hud.worldDestroyed ? 'SOBREVIVÊNCIA COMPLETA' : 'FIM DE JOGO'}
               </h2>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                {charDef.name} · {charDef.title} · DPS Médio: <strong style={{ color: '#f8fafc' }}>{avgDps.toLocaleString('pt-BR')}</strong>
+                {charDef.name} · {charDef.title} · DPS Médio:{' '}
+                <strong style={{ color: '#f8fafc' }}>
+                  <AnimatedNumber value={avgDps} />
+                </strong>
               </div>
             </div>
           </div>
@@ -220,16 +224,21 @@ export function GameOverModal({
           </div>
           <div className="summary-box">
             <span>Abates</span>
-            <strong>{hud.kills.toLocaleString('pt-BR')}</strong>
+            <strong>
+              <AnimatedNumber value={hud.kills} />
+            </strong>
           </div>
           <div className="summary-box">
             <span>Combo Máx</span>
-            <strong>{maxCombo}x</strong>
+            <strong>
+              <AnimatedNumber value={maxCombo} suffix="x" />
+            </strong>
           </div>
           <div className="summary-box">
             <span>Ouro Ganho</span>
             <strong>
-              <GameIcon kind="pickup" id="gold" size={14} />+{hud.gold}
+              <GameIcon kind="pickup" id="gold" size={14} />
+              <AnimatedNumber value={hud.gold} prefix="+" />
             </strong>
           </div>
         </div>

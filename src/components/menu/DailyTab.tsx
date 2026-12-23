@@ -186,30 +186,57 @@ export function DailyTab({
   if (hunterRank.damageBonusPct > 0) activeRankBonuses.push(`+${hunterRank.damageBonusPct}% Dano`);
   if (hunterRank.maxHpBonus > 0) activeRankBonuses.push(`+${hunterRank.maxHpBonus} HP`);
 
+  const yesterdayDate = new Date(now);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterdayKey = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+
   const streakClaimedToday = dailyState.streakClaimedDate === todayKey;
-  const currentStreak = dailyState.streakCount ?? 0;
-  const nextStreakDay = streakClaimedToday ? currentStreak : currentStreak >= 7 ? 1 : currentStreak + 1;
-  const nextStreakGold = DAILY_STREAK_REWARDS[Math.min(DAILY_STREAK_REWARDS.length - 1, Math.max(0, nextStreakDay - 1))];
+  const rawStreak = dailyState.streakCount ?? 0;
+  const streakContinued = dailyState.lastStreakDate === yesterdayKey;
+  const currentStreak = streakClaimedToday ? rawStreak : streakContinued ? rawStreak : 0;
+  const nextStreakDay = streakClaimedToday
+    ? currentStreak
+    : currentStreak >= 7
+      ? 1
+      : currentStreak + 1;
+  const nextStreakGold =
+    DAILY_STREAK_REWARDS[Math.min(DAILY_STREAK_REWARDS.length - 1, Math.max(0, nextStreakDay - 1))];
 
   return (
     <div className="mm-panel-scroll">
       {/* 7-DAY LOGIN STREAK TRACK */}
       {onClaimDailyStreak && (
-        <div className="nf-streak-card">
+        <div className={`nf-streak-card ${streakClaimedToday ? 'claimed' : 'ready'}`}>
           <div className="nf-streak-head">
-            <div className="nf-streak-title">
-              <Flame size={15} />
-              <span>Sequência Diária</span>
-              <span className="nf-streak-pill">{currentStreak}/7 dias</span>
+            <div className="nf-streak-title-col">
+              <div className="nf-streak-title">
+                <Flame size={15} />
+                <span>Recompensa Diária</span>
+                <span className="nf-streak-pill">{currentStreak}/7 dias</span>
+                {!streakClaimedToday && <span className="nf-streak-ready-tag">DISPONÍVEL</span>}
+              </div>
+              <p className="nf-streak-sub">
+                {streakClaimedToday
+                  ? `Recompensa de hoje resgatada! Volte amanhã para continuar sua sequência (${resetCountdown}).`
+                  : `Seu bônus do Dia ${nextStreakDay} está pronto — clique para resgatar +${nextStreakGold} Ouro agora.`}
+              </p>
             </div>
             <button
               type="button"
-              className={`shop-buy-btn ${streakClaimedToday ? 'owned' : ''}`}
+              className={`shop-buy-btn nf-streak-claim-btn ${streakClaimedToday ? 'claimed' : 'can-buy'}`}
               disabled={streakClaimedToday}
               onClick={onClaimDailyStreak}
-              style={{ width: 'auto', minWidth: 132 }}
             >
-              {streakClaimedToday ? 'Resgatado Hoje' : `Resgatar +${nextStreakGold} 🪙`}
+              {streakClaimedToday ? (
+                <>
+                  <Check size={13} /> RESGATADO HOJE
+                </>
+              ) : (
+                <>
+                  <Gift size={13} /> RESGATAR DIA {nextStreakDay} ·{' '}
+                  <GameIcon kind="pickup" id="gold" size={12} /> +{nextStreakGold}
+                </>
+              )}
             </button>
           </div>
           <div className="nf-streak-track">
@@ -217,13 +244,38 @@ export function DailyTab({
               const dayNum = idx + 1;
               const isPast = streakClaimedToday ? dayNum <= currentStreak : dayNum < nextStreakDay;
               const isToday = !streakClaimedToday && dayNum === nextStreakDay;
+              if (isToday) {
+                return (
+                  <button
+                    key={dayNum}
+                    type="button"
+                    className={`nf-streak-node ready clickable ${dayNum === 7 ? 'jackpot' : ''}`}
+                    onClick={onClaimDailyStreak}
+                    title={`Clique para resgatar a recompensa do Dia ${dayNum} (+${gold} Ouro)`}
+                  >
+                    <span className="nf-streak-today-tag">HOJE</span>
+                    <span className="nf-streak-day">Dia {dayNum}</span>
+                    <strong>
+                      <GameIcon kind="pickup" id="gold" size={11} /> +{gold}
+                    </strong>
+                  </button>
+                );
+              }
               return (
                 <div
                   key={dayNum}
-                  className={`nf-streak-node ${isPast ? 'done' : ''} ${isToday ? 'ready' : ''} ${dayNum === 7 ? 'jackpot' : ''}`}
+                  className={`nf-streak-node ${isPast ? 'done' : ''} ${dayNum === 7 ? 'jackpot' : ''}`}
                 >
-                  <span className="nf-streak-day">D{dayNum}</span>
-                  <strong>{isPast ? <Check size={12} /> : `+${gold}`}</strong>
+                  <span className="nf-streak-day">Dia {dayNum}</span>
+                  <strong>
+                    {isPast ? (
+                      <Check size={13} />
+                    ) : (
+                      <>
+                        <GameIcon kind="pickup" id="gold" size={11} /> +{gold}
+                      </>
+                    )}
+                  </strong>
                 </div>
               );
             })}
