@@ -54,7 +54,6 @@ export class Player {
   public isMoving = false;
   public moveBlend = 0;
   public facingSign = 1;
-  public facingVisual = 1;
   public attackAnimTimer = 0;
   public hurtAnimTimer = 0;
   public dashRecoverTimer = 0;
@@ -429,11 +428,9 @@ export class Player {
 
     const hurtJitterX = hurtT > 0 ? Math.sin(time * 88) * 3.4 * hurtT : 0;
 
-    // Smooth elastic turn-around flip using facingVisual (clamped so sprite never flattens paper-thin)
-    const rawFlip = this.facingVisual;
-    const flipSign = rawFlip >= 0 ? 1 : -1;
-    const visualFlip = flipSign * Math.max(0.45, Math.min(1, Math.abs(rawFlip)));
-    const dirBack = this.facingSign >= 0 ? -1 : 1;
+    // Crisp 2D pixel-art horizontal mirror (avoids "spinning paper" squash-flip)
+    const visualFlip = this.facingSign >= 0 ? 1 : -1;
+    const dirBack = -visualFlip;
 
     ctx.save();
     ctx.translate(sx + hurtJitterX, sy);

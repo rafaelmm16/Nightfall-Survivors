@@ -26,7 +26,6 @@ export class Enemy {
   public knockY = 0;
   public orbHitCooldown = 0;
   public facingX = 1;
-  public facingVisual = 1;
   public spawnAnim = 0;
   public animTime = 0;
   public castCharge = 0;
@@ -258,9 +257,7 @@ export class Enemy {
     const rawStep = Math.floor(((phase / (Math.PI * 0.5)) % 4 + 4) % 4);
     const animFrame = rawStep as EnemyAnimFrame;
     const sprite = getEnemySprite(this.type, animFrame);
-    const rawFlip = this.facingVisual;
-    const flipSign = rawFlip >= 0 ? 1 : -1;
-    const visualFlip = flipSign * Math.max(0.45, Math.min(1, Math.abs(rawFlip)));
+    const visualFlip = this.facingX >= 0 ? 1 : -1;
 
     if (sprite) {
       ctx.save();

@@ -36,7 +36,6 @@ export function applyPlayerHazardDamage(
   cb: HazardCallbacks,
   emitBlood = false,
 ): boolean {
-  if (eng.godMode) return false;
   const isPerfectParry = p.parryWindowTimer > 0;
   if (!isPerfectParry && p.invulnTimer > 0) return false;
   // Prevent multi-frame parry spam during Gideon's 3.5s Ultimate Perfect Parry

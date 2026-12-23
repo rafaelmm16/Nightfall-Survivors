@@ -374,7 +374,6 @@ export function updateEngine(
       p2.y += p2y * p2.speed * hyperSpd * dt;
       p2.walkAnim += dt * ((p2.speed * hyperSpd) / 185);
     }
-    p2.facingVisual += (p2.facingSign - p2.facingVisual) * Math.min(1, dt * 18);
     p2.displayHp += (p2.hp - p2.displayHp) * Math.min(1, dt * 7);
     // Keep P2 tethered within visible camera bounds around P1
     const maxDx = Math.max(220, viewW * 0.44);
@@ -453,7 +452,6 @@ export function updateEngine(
   if (p.dashRecoverTimer > 0) p.dashRecoverTimer = Math.max(0, p.dashRecoverTimer - dt);
   if (p.collectAnimTimer > 0) p.collectAnimTimer = Math.max(0, p.collectAnimTimer - dt);
   if (p.levelUpAnimTimer > 0) p.levelUpAnimTimer = Math.max(0, p.levelUpAnimTimer - dt);
-  p.facingVisual += (p.facingSign - p.facingVisual) * Math.min(1, dt * 18);
   if (p.displayHp > p.hp) {
     p.displayHp = Math.max(p.hp, p.displayHp - Math.max(18, (p.displayHp - p.hp) * 4.5) * dt);
   } else {

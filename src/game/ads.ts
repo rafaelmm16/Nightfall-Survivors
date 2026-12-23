@@ -46,8 +46,8 @@ export function isNativeMobileAdsPlatform(): boolean {
   }
 }
 
-export function areRewardedAdsAvailable(allowWebDevSim = false): boolean {
-  return isNativeMobileAdsPlatform() || allowWebDevSim;
+export function areRewardedAdsAvailable(): boolean {
+  return isNativeMobileAdsPlatform();
 }
 
 export async function initAds(): Promise<boolean> {
@@ -92,15 +92,9 @@ export async function preloadRewardedAd(placement: RewardedPlacement): Promise<b
 }
 
 export async function showRewardedAd(
-  placement: RewardedPlacement,
-  options?: { allowWebDevSim?: boolean }
+  placement: RewardedPlacement
 ): Promise<RewardedAdResult> {
-  // Dev-mode simulation on Web so the UI flow can be tested without an Android device
   if (!isNativeMobileAdsPlatform()) {
-    if (options?.allowWebDevSim) {
-      await new Promise((r) => setTimeout(r, 900));
-      return { rewarded: true, simulated: true };
-    }
     return { rewarded: false, error: 'Anúncios premiados disponíveis apenas no app Android.' };
   }
 

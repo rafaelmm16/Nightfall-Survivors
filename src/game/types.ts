@@ -574,7 +574,6 @@ export interface EngineState {
   freezeTimer?: number;
   maxCombo?: number;
   worldDestroyed?: boolean;
-  godMode?: boolean;
   player: Player | null;
   player2?: Player | null;
   coOpMode?: boolean;

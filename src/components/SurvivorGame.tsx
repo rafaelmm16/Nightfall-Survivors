@@ -53,7 +53,6 @@ import { useGameInput } from '@/hooks/useGameInput';
 import { useGamepad } from '@/hooks/useGamepad';
 import { useMetaProgress } from '@/hooks/useMetaProgress';
 import { useGameStore } from '@/store/useGameStore';
-import { DevHudPanel } from './dev/DevHudPanel';
 import { Hud } from './Hud';
 import { MainMenu } from './MainMenu';
 import { ChestModal, GameOverModal, LevelUpModal, MerchantModal, PauseModal } from './Modals';
@@ -93,12 +92,6 @@ export default function SurvivorGame() {
     setMerchantOffers,
     coOpMode,
     toggleCoOpMode,
-    devMode,
-    toggleDevMode,
-    godMode,
-    setGodMode,
-    timeScale,
-    setTimeScale,
     hud,
     setHud,
   } = useGameStore();
@@ -143,15 +136,10 @@ export default function SurvivorGame() {
     recordRunEnd,
     handleExportSave,
     handleImportSave,
-    devUnlockAll,
-    devAddGold,
     grantBonusGold,
-    devResetMeta,
   } = useMetaProgress(setSelectedCharId);
   const isTouchRef = useRef(false);
   isTouchRef.current = isTouch;
-  const timeScaleRef = useRef<1 | 2 | 3>(1);
-  timeScaleRef.current = timeScale;
   const [requestedMenuTab, setRequestedMenuTab] = useState<'play' | 'shop' | null>(null);
   const [adBusy, setAdBusy] = useState(false);
   const [adReviveUsed, setAdReviveUsed] = useState(false);
@@ -266,7 +254,6 @@ export default function SurvivorGame() {
         [selectedArcana]
       );
       fresh.state = 'playing';
-      fresh.godMode = godMode;
       fresh.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings };
       fresh.unlockedTalents = talents;
       fresh.dailyMutators = dailyCfg ? dailyCfg.mutators.map((m) => m.id) : [];
@@ -380,7 +367,7 @@ export default function SurvivorGame() {
       setGameState('playing');
       syncHud(null);
     },
-    [clearInputs, coOpMode, consumeExpeditionBuffs, godMode, selectedArcana, selectedCurses, selectedMapId, syncHud]
+    [clearInputs, coOpMode, consumeExpeditionBuffs, selectedArcana, selectedCurses, selectedMapId, syncHud]
   );
 
   const togglePause = useCallback(() => {
@@ -666,9 +653,7 @@ export default function SurvivorGame() {
     const p = eng.player;
     if (!p || eng.state !== 'gameover' || eng.worldDestroyed) return;
 
-    const res = await runWithAdAudioMute(() =>
-      showRewardedAd('revive', { allowWebDevSim: devMode })
-    );
+    const res = await runWithAdAudioMute(() => showRewardedAd('revive'));
     if (!res.rewarded) {
       if (res.error) toast.error(res.error);
       return;
@@ -708,28 +693,24 @@ export default function SurvivorGame() {
     setGameState('playing');
     syncHud(null);
     toast.success('Você reviveu com 70% de vida e invulnerabilidade!');
-  }, [adBusy, adReviveUsed, clearTransientInputs, devMode, runWithAdAudioMute, setGameState, syncHud]);
+  }, [adBusy, adReviveUsed, clearTransientInputs, runWithAdAudioMute, setGameState, syncHud]);
 
   const handleAdDoubleGold = useCallback(async () => {
     if (adBusy || adDoubleGoldClaimed || hud.gold <= 0) return;
-    const res = await runWithAdAudioMute(() =>
-      showRewardedAd('double_gold', { allowWebDevSim: devMode })
-    );
+    const res = await runWithAdAudioMute(() => showRewardedAd('double_gold'));
     if (!res.rewarded) {
       if (res.error) toast.error(res.error);
       return;
     }
     setAdDoubleGoldClaimed(true);
     grantBonusGold(hud.gold, 'Ouro Dobrado (Vídeo)');
-  }, [adBusy, adDoubleGoldClaimed, devMode, grantBonusGold, hud.gold, runWithAdAudioMute]);
+  }, [adBusy, adDoubleGoldClaimed, grantBonusGold, hud.gold, runWithAdAudioMute]);
 
   const handleAdReroll = useCallback(async () => {
     if (adBusy || adRerollsLeft <= 0) return;
     const eng = engRef.current;
     if (eng.state !== 'levelup') return;
-    const res = await runWithAdAudioMute(() =>
-      showRewardedAd('extra_reroll', { allowWebDevSim: devMode })
-    );
+    const res = await runWithAdAudioMute(() => showRewardedAd('extra_reroll'));
     if (!res.rewarded) {
       if (res.error) toast.error(res.error);
       return;
@@ -746,12 +727,11 @@ export default function SurvivorGame() {
     setAdRerollsLeft((n) => Math.max(0, n - 1));
     gameAudio.playGem();
     toast.success('Novas cartas sorteadas!');
-  }, [adBusy, adRerollsLeft, devMode, metaRef, runWithAdAudioMute, setUpgradeChoices]);
+  }, [adBusy, adRerollsLeft, metaRef, runWithAdAudioMute, setUpgradeChoices]);
 
   useGameInput({
     engRef,
     clearInputs,
-    toggleDevMode,
     togglePause,
     toggleMute: handleToggleMute,
     closeMerchant: closeMerchantModal,
@@ -848,7 +828,7 @@ export default function SurvivorGame() {
       const viewH = window.innerHeight;
 
       if (eng.state === 'playing') {
-        updateEngine(eng, dt * timeScaleRef.current, viewW, viewH, {
+        updateEngine(eng, dt, viewW, viewH, {
           unlockedWeapons: metaRef.current.unlockedWeapons,
           onUnlock: grantUnlock,
           onClearInputs: clearTransientInputs,
@@ -1062,29 +1042,6 @@ export default function SurvivorGame() {
           onClaimAllRewards={claimAllRewards}
           onExportSave={handleExportSave}
           onImportSave={handleImportSave}
-          devMode={devMode}
-          onToggleDevMode={toggleDevMode}
-          onDevUnlockAll={devUnlockAll}
-          onDevAddGold={devAddGold}
-          onDevResetMeta={devResetMeta}
-        />
-      )}
-
-      {devMode && gameState === 'playing' && (
-        <DevHudPanel
-          engRef={engRef}
-          unlockedWeapons={metaRef.current.unlockedWeapons}
-          timeScale={timeScale}
-          godMode={godMode}
-          onSetTimeScale={setTimeScale}
-          onSetGodMode={setGodMode}
-          onOpenLevelUp={(choices) => {
-            setUpgradeChoices(choices);
-            setGameState('levelup');
-          }}
-          onSyncHud={syncHud}
-          onClearInputs={clearInputs}
-          onClose={toggleDevMode}
         />
       )}
 
@@ -1094,7 +1051,7 @@ export default function SurvivorGame() {
           hud={hud}
           rerollsLeft={rerollsLeft}
           paidRerollCost={30 + (engRef.current.paidRerollsUsed ?? 0) * 15}
-          adRerollsLeft={areRewardedAdsAvailable(devMode) ? adRerollsLeft : 0}
+          adRerollsLeft={areRewardedAdsAvailable() ? adRerollsLeft : 0}
           adBusy={adBusy}
           banishesLeft={banishesLeft}
           autoPickFullSlots={Boolean(meta.settings?.autoPickFullSlots)}
@@ -1153,8 +1110,8 @@ export default function SurvivorGame() {
           history={runHistory}
           meta={meta}
           highScore={highScore}
-          canAdRevive={areRewardedAdsAvailable(devMode) && !adReviveUsed && !hud.worldDestroyed}
-          canAdDoubleGold={areRewardedAdsAvailable(devMode) && !adDoubleGoldClaimed && hud.gold > 0}
+          canAdRevive={areRewardedAdsAvailable() && !adReviveUsed && !hud.worldDestroyed}
+          canAdDoubleGold={areRewardedAdsAvailable() && !adDoubleGoldClaimed && hud.gold > 0}
           adDoubleGoldClaimed={adDoubleGoldClaimed}
           adBusy={adBusy}
           onAdRevive={handleAdRevive}

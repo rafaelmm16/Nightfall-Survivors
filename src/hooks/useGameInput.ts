@@ -17,7 +17,6 @@ const MOVE_KEY_CODES = new Set([
 interface UseGameInputOptions {
   engRef: MutableRefObject<EngineState>;
   clearInputs: () => void;
-  toggleDevMode: () => void;
   togglePause: () => void;
   toggleMute?: () => void;
   closeMerchant?: () => void;
@@ -27,7 +26,6 @@ interface UseGameInputOptions {
 export function useGameInput({
   engRef,
   clearInputs,
-  toggleDevMode,
   togglePause,
   toggleMute,
   closeMerchant,
@@ -41,11 +39,6 @@ export function useGameInput({
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'F9') {
-        e.preventDefault();
-        toggleDevMode();
-        return;
-      }
       if (e.ctrlKey || e.metaKey || e.altKey) {
         return;
       }
@@ -138,5 +131,5 @@ export function useGameInput({
       window.removeEventListener('pagehide', clearInputs);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [applyUpgradeChoice, clearInputs, closeMerchant, engRef, toggleDevMode, toggleMute, togglePause]);
+  }, [applyUpgradeChoice, clearInputs, closeMerchant, engRef, toggleMute, togglePause]);
 }

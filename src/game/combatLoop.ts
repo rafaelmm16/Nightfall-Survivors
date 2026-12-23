@@ -345,8 +345,7 @@ export function updateEnemies(
       e.dead = true;
       continue;
     }
-    if (Math.abs(dx) > 1) e.facingX = dx >= 0 ? 1 : -1;
-    e.facingVisual += (e.facingX - e.facingVisual) * Math.min(1, dt * 14);
+    if (Math.abs(dx) > 6) e.facingX = dx >= 0 ? 1 : -1;
 
     const isFrozen = (eng.freezeTimer ?? 0) > 0;
     if (!isFrozen) {

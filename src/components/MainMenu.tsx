@@ -17,15 +17,12 @@ import {
   HelpCircle,
   Lock,
   MoreHorizontal,
-  RotateCcw,
   Settings,
   ShieldAlert,
   Sliders,
   Sparkles,
   Swords,
-  Unlock,
   Wind,
-  Wrench,
   X,
   Zap,
 } from 'lucide-react';
@@ -142,11 +139,6 @@ interface MainMenuProps {
   onClaimAllRewards?: () => void;
   onExportSave: () => void;
   onImportSave: () => void;
-  devMode: boolean;
-  onToggleDevMode: () => void;
-  onDevUnlockAll: () => void;
-  onDevAddGold: () => void;
-  onDevResetMeta: () => void;
 }
 
 const CHAR_ARCHETYPE: Record<string, { style: string; badge: string; beginnerFriendly?: boolean }> = {
@@ -249,11 +241,6 @@ export function MainMenu({
   onClaimAllRewards,
   onExportSave,
   onImportSave,
-  devMode,
-  onToggleDevMode,
-  onDevUnlockAll,
-  onDevAddGold,
-  onDevResetMeta,
 }: MainMenuProps) {
   const [menuTab, setMenuTab] = useState<MenuTabId>(initialTab ?? 'play');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
@@ -262,7 +249,6 @@ export function MainMenu({
   const [rosterFilter, setRosterFilter] = useState<'all' | 'unlocked' | 'recruit'>('all');
   const [inspectedCharId, setInspectedCharId] = useState<string | null>(null);
   const [expeditionTab, setExpeditionTab] = useState<'basics' | 'modifiers'>('basics');
-  const [secretClicks, setSecretClicks] = useState(0);
   const settings: GameSettings = { ...DEFAULT_SETTINGS, ...meta.settings };
 
   useEffect(() => {
@@ -563,22 +549,9 @@ export function MainMenu({
 
       {/* LEFT VERTICAL GOTHIC NAVIGATION RAIL */}
       <aside className="mm-rail" aria-label="Navegação Principal">
-        <button
-          type="button"
-          className="mm-rail-crest"
-          title="Nightfall Survivors"
-          onClick={() => {
-            const next = secretClicks + 1;
-            if (next >= 5) {
-              setSecretClicks(0);
-              onToggleDevMode();
-            } else {
-              setSecretClicks(next);
-            }
-          }}
-        >
+        <div className="mm-rail-crest" title="Nightfall Survivors">
           <GameIcon kind="weapon" id="scythe" size={24} />
-        </button>
+        </div>
 
         <nav className="mm-rail-nav">
           <button
@@ -705,26 +678,6 @@ export function MainMenu({
             </div>
           </div>
         </header>
-
-        {devMode && (
-          <div className="mm-dev-bar">
-            <span className="dev-tag">
-              <Wrench size={12} /> DEV
-            </span>
-            <button type="button" className="dev-btn" onClick={onDevUnlockAll}>
-              <Unlock size={12} /> Desbloquear Tudo
-            </button>
-            <button type="button" className="dev-btn" onClick={onDevAddGold}>
-              +5.000 Ouro
-            </button>
-            <button type="button" className="dev-btn danger" onClick={onDevResetMeta}>
-              <RotateCcw size={12} /> Resetar Save
-            </button>
-            <button type="button" className="dev-btn" onClick={onToggleDevMode}>
-              <X size={12} /> Fechar
-            </button>
-          </div>
-        )}
 
         <main className="mm-stage">
           {menuTab === 'play' && (

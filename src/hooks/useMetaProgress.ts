@@ -23,7 +23,6 @@ import {
   WEEKLY_BONUS_GOLD,
 } from '@/game/data';
 import {
-  clearAuxiliarySaveData,
   exportSaveData,
   getDefaultMeta,
   getTodayKey,
@@ -1092,41 +1091,6 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     toast.success('Progresso restaurado com sucesso!');
   }, [onSelectChar]);
 
-  const devUnlockAll = useCallback(() => {
-    commitMeta({
-      ...metaRef.current,
-      unlockedChars: CHARACTERS.map((c) => c.id),
-      unlockedWeapons: Object.values(WEAPONS)
-        .filter((w) => !w.fusionOnly)
-        .map((w) => w.id),
-      unlockedAuras: AURA_SKINS.map((a) => a.id),
-      unlockedTrails: TRAIL_SKINS.map((t) => t.id),
-      unlockedDashStyles: DASH_STYLES.map((d) => d.id),
-      unlockedKillEffects: KILL_EFFECTS.map((k) => k.id),
-      unlockedDamageStyles: DAMAGE_STYLES.map((d) => d.id),
-      unlockedAccessories: HERO_ACCESSORIES.map((a) => a.id),
-    });
-    gameAudio.playChest();
-  }, [commitMeta]);
-
-  const devAddGold = useCallback(() => {
-    commitMeta({
-      ...metaRef.current,
-      totalGold: metaRef.current.totalGold + 5000,
-    });
-    gameAudio.playGem();
-  }, [commitMeta]);
-
-  const devResetMeta = useCallback(() => {
-    historyVersionRef.current += 1;
-    pendingProgressRef.current = null;
-    clearAuxiliarySaveData();
-    setHighScore(null);
-    setRunHistory([]);
-    commitMeta(getDefaultMeta());
-    onSelectChar('alaric');
-  }, [commitMeta, onSelectChar]);
-
   const buyExpeditionBuff = useCallback(
     (id: ExpeditionBuffId) => {
       gameAudio.init();
@@ -1370,9 +1334,6 @@ export function useMetaProgress(onSelectChar: (id: string) => void) {
     recordRunEnd,
     handleExportSave,
     handleImportSave,
-    devUnlockAll,
-    devAddGold,
     grantBonusGold,
-    devResetMeta,
   };
 }

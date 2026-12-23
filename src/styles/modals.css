@@ -2374,69 +2374,6 @@
   color: var(--text-soft);
 }
 
-/* ========================
-   HIDDEN DEVELOPER MODE
-======================== */
-.dev-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--accent-cyan);
-  margin-right: 4px;
-}
-
-.dev-hud-panel {
-  position: fixed;
-  bottom: 16px;
-  left: 16px;
-  z-index: 45;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  max-width: min(560px, calc(100vw - 180px));
-  padding: 7px 9px;
-  border-radius: 2px;
-  background: rgba(15, 14, 14, 0.96);
-  border: 1px dashed var(--accent-cyan);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8);
-}
-
-.dev-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid #3c545e;
-  background: #171c1f;
-  color: var(--text-main);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 2px;
-  cursor: pointer;
-}
-
-.dev-btn:hover {
-  background: #20292e;
-  border-color: var(--accent-cyan);
-}
-
-.dev-btn.active {
-  background: #162a1d;
-  border-color: var(--accent-emerald);
-  color: #a6d9b3;
-}
-
-.dev-btn.danger {
-  border-color: #6b242a;
-  color: #e4a1a8;
-}
-
 @media (max-width: 720px), (max-height: 520px) and (pointer: coarse) {
   .overlay {
     padding: var(--mobile-gesture-top) calc(10px + var(--safe-right)) calc(10px + var(--mobile-gesture-bottom)) calc(10px + var(--safe-left));

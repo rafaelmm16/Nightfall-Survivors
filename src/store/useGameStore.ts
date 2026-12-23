@@ -50,9 +50,6 @@ interface GameStoreState {
   chestReward: ChestReward | null;
   merchantOffers: MerchantOffer[];
   coOpMode: boolean;
-  devMode: boolean;
-  godMode: boolean;
-  timeScale: 1 | 2 | 3;
   rendererBackend: RendererBackend;
   hud: HudSnapshot;
 
@@ -71,9 +68,6 @@ interface GameStoreState {
   setChestReward: (v: ChestReward | null) => void;
   setMerchantOffers: (v: MerchantOffer[]) => void;
   toggleCoOpMode: () => void;
-  toggleDevMode: () => void;
-  setGodMode: (updater: boolean | ((prev: boolean) => boolean)) => void;
-  setTimeScale: (updater: (1 | 2 | 3) | ((prev: 1 | 2 | 3) => 1 | 2 | 3)) => void;
   setRendererBackend: (v: RendererBackend) => void;
   setHud: (v: HudSnapshot) => void;
 }
@@ -94,9 +88,6 @@ export const useGameStore = create<GameStoreState>((set) => ({
   chestReward: null,
   merchantOffers: [],
   coOpMode: false,
-  devMode: false,
-  godMode: false,
-  timeScale: 1,
   rendererBackend: 'canvas2d',
   hud: INITIAL_HUD,
 
@@ -120,11 +111,6 @@ export const useGameStore = create<GameStoreState>((set) => ({
   setChestReward: (chestReward) => set({ chestReward }),
   setMerchantOffers: (merchantOffers) => set({ merchantOffers }),
   toggleCoOpMode: () => set((s) => ({ coOpMode: !s.coOpMode })),
-  toggleDevMode: () => set((s) => ({ devMode: !s.devMode })),
-  setGodMode: (updater) =>
-    set((s) => ({ godMode: typeof updater === 'function' ? updater(s.godMode) : updater })),
-  setTimeScale: (updater) =>
-    set((s) => ({ timeScale: typeof updater === 'function' ? updater(s.timeScale) : updater })),
   setRendererBackend: (rendererBackend) => set({ rendererBackend }),
   setHud: (hud) => set({ hud }),
 }));
