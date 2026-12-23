@@ -374,7 +374,7 @@ export function PauseModal({
             Continuar
           </button>
           <button type="button" className="btn-danger" onClick={onQuit}>
-            Voltar ao Menu
+            Encerrar e Salvar
           </button>
         </div>
     </MotionModalShell>

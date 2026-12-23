@@ -140,6 +140,7 @@ export default function SurvivorGame() {
   } = useMetaProgress(setSelectedCharId);
   const isTouchRef = useRef(false);
   isTouchRef.current = isTouch;
+  const runRecordedRef = useRef(false);
   const [requestedMenuTab, setRequestedMenuTab] = useState<'play' | 'shop' | null>(null);
   const [adBusy, setAdBusy] = useState(false);
   const [adReviveUsed, setAdReviveUsed] = useState(false);
@@ -253,6 +254,7 @@ export default function SurvivorGame() {
         selectedCurses,
         [selectedArcana]
       );
+      runRecordedRef.current = false;
       fresh.state = 'playing';
       fresh.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings };
       fresh.unlockedTalents = talents;
@@ -389,6 +391,35 @@ export default function SurvivorGame() {
     gameAudio.setMusicDucked(false);
     gameAudio.startMenuMusic();
     const eng = engRef.current;
+    const p = eng.player;
+    if (p && eng.state !== 'menu' && !runRecordedRef.current) {
+      runRecordedRef.current = true;
+      if (eng.elapsed >= 1 || p.gold > 0 || p.kills > 0) {
+        const charName = p.charDef.name || 'Caçador';
+        const mapName = MAPS.find((m) => m.id === eng.mapId)?.name || 'Cemitério';
+        recordRunEnd(
+          {
+            date: getTodayKey(),
+            charName,
+            mapName,
+            elapsed: eng.elapsed,
+            kills: p.kills,
+            level: p.level,
+            gold: p.gold,
+          },
+          {
+            maxCombo: eng.maxCombo,
+            hasCurse: (eng.curses?.length ?? 0) > 0,
+            victory: Boolean(eng.worldDestroyed),
+          }
+        );
+        if (p.gold > 0) {
+          toast.success(`Recompensas salvas! +${p.gold.toLocaleString('pt-BR')} Ouro contabilizado.`);
+        } else {
+          toast.success('Progresso da partida contabilizado!');
+        }
+      }
+    }
     eng.state = 'menu';
     eng.player = null;
     eng.player2 = null;
@@ -399,7 +430,7 @@ export default function SurvivorGame() {
     setUpgradeChoices([]);
     clearInputs();
     setGameState('menu');
-  }, [clearInputs]);
+  }, [clearInputs, recordRunEnd]);
 
   const applyUpgradeChoice = useCallback(
     (index: number, preserveJoystick = false) => {
@@ -876,23 +907,27 @@ export default function SurvivorGame() {
                 colors: ['#fde047', '#4ade80', '#38bdf8', '#f472b6'],
               });
             }
-            const charName = engNow.player?.charDef.name || 'Caçador';
-            const mapName = MAPS.find((m) => m.id === engNow.mapId)?.name || 'Cemitério';
-            recordRunEnd(
-              {
-                date: getTodayKey(),
-                charName,
-                mapName,
-                elapsed,
-                kills,
-                level,
-                gold,
-              },
-              {
-                maxCombo: engNow.maxCombo,
-                hasCurse: (engNow.curses?.length ?? 0) > 0,
-              },
-            );
+            if (!runRecordedRef.current) {
+              runRecordedRef.current = true;
+              const charName = engNow.player?.charDef.name || 'Caçador';
+              const mapName = MAPS.find((m) => m.id === engNow.mapId)?.name || 'Cemitério';
+              recordRunEnd(
+                {
+                  date: getTodayKey(),
+                  charName,
+                  mapName,
+                  elapsed,
+                  kills,
+                  level,
+                  gold,
+                },
+                {
+                  maxCombo: engNow.maxCombo,
+                  hasCurse: (engNow.curses?.length ?? 0) > 0,
+                  victory: Boolean(engNow.worldDestroyed),
+                },
+              );
+            }
             syncHud(null);
             setGameState('gameover');
           },
