@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import {
   ArrowRight,
   BarChart3,
@@ -67,6 +68,7 @@ import {
   HighScore,
   KillEffectId,
   MetaProgress,
+  resolveAutoPickMode,
   RunHistoryEntry,
   TalentId,
   TrailSkinId,
@@ -104,6 +106,7 @@ interface MainMenuProps {
   onSelectMap: (mapId: MapId) => void;
   selectedCurses: CurseId[];
   onToggleCurse: (id: CurseId) => void;
+  onSetCurses?: (curses: CurseId[]) => void;
   selectedArcana?: ArcanaId;
   onSelectArcana?: (id: ArcanaId) => void;
   meta: MetaProgress;
@@ -157,6 +160,11 @@ const CHAR_ARCHETYPE: Record<string, { style: string; badge: string; beginnerFri
   seraphina: { style: 'Lâminas Múltiplas', badge: 'Ricochete' },
   valerius: { style: 'Vanguarda Sagrada', badge: 'Escudo · Ondas' },
   pyra: { style: 'Rajada Ígnea', badge: 'Velocidade · Fogo' },
+  orion: { style: 'Bombardeio Astral', badge: 'Área · Coleta' },
+  freya: { style: 'Valquíria Ártica', badge: 'Escudo · Gelo' },
+  nyx: { style: 'Tempestade Voltaica', badge: 'Recarga · Cadeia' },
+  draven: { style: 'Gravidade & Vazio', badge: 'Área · Controle' },
+  isolde: { style: 'Frenesi Cortante', badge: 'Ricochete · Fúria' },
 };
 
 const MAP_SHORT_LABELS: Record<MapId, { label: string; tag: string }> = {
@@ -168,6 +176,8 @@ const MAP_SHORT_LABELS: Record<MapId, { label: string; tag: string }> = {
   abyss: { label: 'Abismo Astral', tag: '+35% XP · +30% Ouro' },
   desert: { label: 'Dunas do Crepúsculo', tag: '+30% Ouro · +15% XP' },
   citadel: { label: 'Cidadela do Relâmpago', tag: '+40% XP · +35% Ouro' },
+  blood_forest: { label: 'Floresta de Sangue', tag: '+30% Ouro · +25% XP' },
+  sunken_ruins: { label: 'Ruínas Submersas', tag: '+40% XP · +20% Ouro' },
 };
 
 type MenuTabId =
@@ -206,6 +216,7 @@ export function MainMenu({
   onSelectMap,
   selectedCurses,
   onToggleCurse,
+  onSetCurses,
   selectedArcana = 'multishot',
   onSelectArcana,
   meta,
@@ -297,6 +308,42 @@ export function MainMenu({
   const openShopAt = (section: ShopSectionId) => {
     setShopInitialSection(section);
     setMenuTab('shop');
+  };
+
+  const currentAutoPickMode = resolveAutoPickMode(settings);
+
+  const randomizeEverything = () => {
+    const unlocked = CHARACTERS.filter((c) => meta.unlockedChars.includes(c.id));
+    const charPick =
+      unlocked.length > 0 ? unlocked[Math.floor(Math.random() * unlocked.length)] : CHARACTERS[0];
+    onSelectChar(charPick.id);
+    setInspectedCharId(null);
+
+    const mapPick = MAPS[Math.floor(Math.random() * MAPS.length)];
+    onSelectMap(mapPick.id);
+
+    const modes: GameMode[] = ['timed', 'infinite', 'boss_rush', 'hyper'];
+    const modePick = modes[Math.floor(Math.random() * modes.length)];
+    onSelectMode(modePick);
+
+    const diffPick = DIFFICULTIES[Math.floor(Math.random() * DIFFICULTIES.length)];
+    onSelectDifficulty(diffPick.id);
+
+    const arcPick = ARCANAS[Math.floor(Math.random() * ARCANAS.length)];
+    onSelectArcana?.(arcPick.id);
+
+    let rolledCurses: CurseId[] = [];
+    if (onSetCurses) {
+      const roll = Math.random();
+      const curseCount = roll < 0.45 ? 0 : roll < 0.8 ? 1 : 2;
+      const shuffledCurses = [...CURSES].sort(() => Math.random() - 0.5);
+      rolledCurses = shuffledCurses.slice(0, curseCount).map((c) => c.id);
+      onSetCurses(rolledCurses);
+    }
+
+    toast.success(`Caçada sorteada: ${charPick.name} · ${MAP_SHORT_LABELS[mapPick.id]?.label ?? mapPick.name} · ${diffPick.name}`, {
+      description: `${arcPick.name}${rolledCurses.length > 0 ? ` · ${rolledCurses.length} maldição(ões)` : ' · Sem maldições'}`,
+    });
   };
 
   useEffect(() => {
@@ -956,27 +1003,11 @@ export function MainMenu({
                     <button
                       type="button"
                       className="mm-dice-btn"
-                      onClick={() => {
-                        const unlocked = CHARACTERS.filter((c) =>
-                          meta.unlockedChars.includes(c.id)
-                        );
-                        if (unlocked.length > 0) {
-                          const pick = unlocked[Math.floor(Math.random() * unlocked.length)];
-                          onSelectChar(pick.id);
-                          setInspectedCharId(null);
-                        }
-                        const mapPick = MAPS[Math.floor(Math.random() * MAPS.length)];
-                        if (selectedMode === 'daily_seed') onSelectMode('timed');
-                        onSelectMap(mapPick.id);
-                        if (onSelectArcana) {
-                          const arcPick = ARCANAS[Math.floor(Math.random() * ARCANAS.length)];
-                          onSelectArcana(arcPick.id);
-                        }
-                      }}
-                      title="Sortear Caçador liberado, Cenário e Arcano"
+                      onClick={randomizeEverything}
+                      title="Sortear tudo: Caçador, Cenário, Modo, Dificuldade, Arcano e Maldições"
                     >
                       <Dices size={13} />
-                      <span>Sortear</span>
+                      <span>Tudo Aleatório</span>
                     </button>
                   </div>
 
@@ -1424,6 +1455,43 @@ export function MainMenu({
                       })}
                     </div>
                   )}
+
+                  <div className="mm-auto-random-row">
+                    <button
+                      type="button"
+                      className="mm-auto-random-btn"
+                      onClick={randomizeEverything}
+                      title="Sortear Caçador, Cenário, Modo, Dificuldade, Arcano e Maldições"
+                    >
+                      <Dices size={13} />
+                      <span>Sortear Tudo</span>
+                    </button>
+                    {onUpdateSettings && (
+                      <button
+                        type="button"
+                        className={`mm-auto-random-btn ${currentAutoPickMode !== 'off' ? 'active' : ''}`}
+                        onClick={() => {
+                          const next = currentAutoPickMode === 'all_random' ? 'off' : 'all_random';
+                          onUpdateSettings({
+                            autoPickMode: next,
+                            autoPickFullSlots: next !== 'off',
+                          });
+                        }}
+                        title="Escolher automaticamente e aleatoriamente todas as dádivas ao subir de nível e coletar baús"
+                      >
+                        <Sparkles size={13} />
+                        <span>
+                          {currentAutoPickMode === 'all_random'
+                            ? 'Auto Aleatório: ON'
+                            : currentAutoPickMode === 'all_smart'
+                              ? 'Auto Tudo: ON'
+                              : currentAutoPickMode === 'full_slots_smart'
+                                ? 'Auto 6/6: ON'
+                                : 'Auto Aleatório: OFF'}
+                        </span>
+                      </button>
+                    )}
+                  </div>
 
                   <button type="button" className="mm-launch-btn" onClick={onStartGame}>
                     <span className="mm-launch-title">

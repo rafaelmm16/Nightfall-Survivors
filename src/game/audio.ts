@@ -11,6 +11,8 @@ export type MusicTrackId =
   | 'abyss'
   | 'desert'
   | 'citadel'
+  | 'blood_forest'
+  | 'sunken_ruins'
   | 'boss'
   | 'eclipse_boss';
 
@@ -427,6 +429,88 @@ export const MUSIC_TRACKS: Record<MusicTrackId, TrackDef> = {
     hatMask: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   },
 
+  blood_forest: {
+    id: 'blood_forest',
+    label: 'Floresta de Sangue',
+    stepMs: 210,
+    leadWave: 'sawtooth',
+    leadFilterHz: 1800,
+    bassWave: 'triangle',
+    bassFilterHz: 400,
+    padWave: 'triangle',
+    padVol: 0.042,
+    drumIntensity: 0.95,
+    // Dark B harmonic minor crimson woodland hunt
+    melody: [
+      N.B4, 0, N.D5, N.Fs5, N.E5, 0, N.D5, N.Cs5,
+      N.B4, 0, N.As4, N.B4, N.G4, 0, N.Fs4, 0,
+      N.E4, N.G4, N.B4, N.D5, N.Cs5, 0, N.B4, N.A4,
+      N.G4, 0, N.Fs4, N.As4, N.Cs5, 0, N.B4, 0,
+    ],
+    counter: [
+      0, N.Fs4, 0, N.B3, 0, N.D4, 0, N.Fs4,
+      0, N.G3, 0, N.B3, 0, N.D4, 0, N.G3,
+      0, N.E3, 0, N.G3, 0, N.B3, 0, N.E3,
+      0, N.Fs3, 0, N.As3, 0, N.Cs4, 0, N.Fs3,
+    ],
+    bass: [
+      N.B2, 0, N.Fs2, 0, N.B2, 0, N.D3, 0,
+      N.G2, 0, N.D3, 0, N.G2, 0, N.Fs2, 0,
+      N.E2, 0, N.B2, 0, N.E2, 0, N.G2, 0,
+      N.Fs2, 0, N.Cs3, 0, N.Fs2, 0, N.As2, 0,
+    ],
+    chords: [
+      [N.B2, N.D3, N.Fs3],
+      [N.G2, N.B2, N.D3],
+      [N.E2, N.G2, N.B2],
+      [N.Fs2, N.As2, N.Cs3],
+    ],
+    kickMask: [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+    snareMask: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1],
+    hatMask: [1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1],
+  },
+
+  sunken_ruins: {
+    id: 'sunken_ruins',
+    label: 'Ruínas Submersas',
+    stepMs: 235,
+    leadWave: 'triangle',
+    leadFilterHz: 2200,
+    bassWave: 'sine',
+    bassFilterHz: 350,
+    padWave: 'sine',
+    padVol: 0.05,
+    drumIntensity: 0.78,
+    // Deep oceanic E Dorian flowing abyssal chimes
+    melody: [
+      N.E4, N.G4, N.B4, 0, N.Cs5, 0, N.B4, N.A4,
+      N.G4, 0, N.Fs4, N.E4, N.D4, 0, N.E4, 0,
+      N.B4, N.A4, N.G4, 0, N.Fs4, 0, N.A4, N.G4,
+      N.Fs4, 0, N.E4, N.D4, N.E4, 0, N.B3, 0,
+    ],
+    counter: [
+      0, N.B3, 0, N.E4, 0, N.G4, 0, N.B3,
+      0, N.A3, 0, N.D4, 0, N.Fs4, 0, N.A3,
+      0, N.G3, 0, N.B3, 0, N.D4, 0, N.G3,
+      0, N.Fs3, 0, N.A3, 0, N.B3, 0, 0,
+    ],
+    bass: [
+      N.E2, 0, 0, N.B2, 0, 0, N.E2, 0,
+      N.D2, 0, 0, N.A2, 0, 0, N.D2, 0,
+      N.C2, 0, 0, N.G2, 0, 0, N.A2, 0,
+      N.B2, 0, 0, N.Fs2, 0, 0, N.E2, 0,
+    ],
+    chords: [
+      [N.E3, N.G3, N.B3],
+      [N.D3, N.Fs3, N.A3],
+      [N.C3, N.E3, N.G3],
+      [N.B2, N.D3, N.Fs3],
+    ],
+    kickMask: [1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0],
+    snareMask: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+    hatMask: [1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+  },
+
   boss: {
     id: 'boss',
     label: 'Ira do Chefe',
@@ -752,8 +836,14 @@ export class SoundEngine {
         filterHz: track.leadFilterHz,
         volume: 0.085,
       });
-      // Subtle octave bell shimmer on strong beats for Glacier, Abyss & Menu
-      if ((track.id === 'glacier' || track.id === 'abyss' || track.id === 'menu') && step % 4 === 0) {
+      // Subtle octave bell shimmer on strong beats for Glacier, Abyss, Sunken Ruins & Menu
+      if (
+        (track.id === 'glacier' ||
+          track.id === 'abyss' ||
+          track.id === 'sunken_ruins' ||
+          track.id === 'menu') &&
+        step % 4 === 0
+      ) {
         this.playSynthNote({
           bus: 'music',
           freq: melFreq * 2,

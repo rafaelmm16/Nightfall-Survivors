@@ -149,67 +149,40 @@ export function GameOverModal({
           <span>{mapDef.name.toUpperCase()}</span>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            marginBottom: 8,
-            padding: '10px 14px',
-            borderRadius: 10,
-            border: `1px solid ${hud.worldDestroyed ? 'rgba(253, 224, 71, 0.45)' : 'rgba(255, 255, 255, 0.12)'}`,
-            background: hud.worldDestroyed
-              ? 'linear-gradient(135deg, rgba(120, 53, 15, 0.35), rgba(88, 28, 135, 0.35))'
-              : 'rgba(255, 255, 255, 0.03)',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left' }}>
+        <div className={`gameover-hero-banner ${hud.worldDestroyed ? 'victory' : ''}`}>
+          <div className="gameover-hero-left">
             <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 10,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                background: 'rgba(15, 13, 24, 0.85)',
-                border: `1px solid ${charDef.color}88`,
-              }}
+              className="gameover-hero-avatar"
+              style={{ borderColor: `${charDef.color}99` }}
             >
               <GameIcon kind="char" id={charDef.id} size={34} />
             </div>
-            <div>
-              <h2
-                className={`gameover-title ${hud.worldDestroyed ? 'victory' : ''}`}
-                style={{ margin: 0, textAlign: 'left', fontSize: 20 }}
-              >
+            <div className="gameover-hero-copy">
+              <h2 className={`gameover-title ${hud.worldDestroyed ? 'victory' : ''}`}>
                 {hud.worldDestroyed ? 'SOBREVIVÊNCIA COMPLETA' : 'FIM DE JOGO'}
               </h2>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                {charDef.name} · {charDef.title} · DPS Médio:{' '}
-                <strong style={{ color: '#f8fafc' }}>
-                  <AnimatedNumber value={avgDps} />
-                </strong>
+              <div className="gameover-hero-meta">
+                <span>{charDef.name}</span>
+                <span className="gameover-meta-dot">·</span>
+                <span>{charDef.title}</span>
+                <span className="gameover-meta-dot">·</span>
+                <span className="gameover-hero-dps">
+                  DPS Médio:{' '}
+                  <strong>
+                    <AnimatedNumber value={avgDps} />
+                  </strong>
+                </span>
               </div>
             </div>
           </div>
 
           <div
-            style={{
-              minWidth: 64,
-              padding: '6px 10px',
-              borderRadius: 10,
-              textAlign: 'center',
-              border: `1px solid ${rank.color}88`,
-              background: 'rgba(12, 10, 20, 0.85)',
-            }}
+            className="gameover-rank-crest"
+            style={{ '--rank-color': rank.color } as React.CSSProperties}
             title={`Classificação da Caçada: ${rank.label}`}
           >
-            <div style={{ fontSize: 22, fontWeight: 900, lineHeight: 1, color: rank.color }}>{rank.grade}</div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2, letterSpacing: '0.05em' }}>
-              {rank.label.toUpperCase()}
-            </div>
+            <div className="gameover-rank-grade">{rank.grade}</div>
+            <div className="gameover-rank-label">{rank.label}</div>
           </div>
         </div>
 
@@ -256,34 +229,43 @@ export function GameOverModal({
 
         <div className="damage-breakdown">
           <div className="damage-breakdown-head">
-            <h3>Dano por Arma</h3>
+            <h3>Dano &amp; DPS por Arma</h3>
             <span className="damage-breakdown-total">
-              Total: <strong>{totalDmg.toLocaleString('pt-BR')}</strong> ({avgDps} DPS)
+              Total: <strong>{totalDmg.toLocaleString('pt-BR')}</strong> ·{' '}
+              <span className="damage-breakdown-dps">{avgDps.toLocaleString('pt-BR')} DPS</span>
             </span>
           </div>
           {sorted.map((w, idx) => {
             const def = WEAPONS[w.id];
             const isMvp = idx === 0 && w.damageDealt > 0;
+            const isFusion = Boolean(def?.fusionOnly);
             const sharePct = Math.round((w.damageDealt / totalDmg) * 100);
+            const relPct = w.damageDealt > 0 ? Math.max(4, Math.round((w.damageDealt / maxDmg) * 100)) : 0;
             const dps = Math.round(w.damageDealt / Math.max(1, hud.elapsed));
+            const barTone = isMvp ? 'mvp' : isFusion ? 'fusion' : w.evolved ? 'evolved' : '';
             return (
-              <div key={w.id} className="dmg-item">
+              <div key={w.id} className={`dmg-item ${isMvp ? 'is-mvp' : ''}`}>
                 <div className="dmg-row">
                   <span className="dmg-weapon-label">
-                    <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={16} />
-                    {w.evolved
-                      ? `${def.evolution.name} ★${w.level > def.maxLevel ? ` +${w.level - def.maxLevel}` : ''}`
-                      : `${def.name} (Nv ${w.level})`}
+                    <span className="dmg-rank-num">#{idx + 1}</span>
+                    <GameIcon kind="weapon" id={w.id} evolved={w.evolved} size={17} />
+                    <span className="dmg-weapon-name">
+                      {w.evolved
+                        ? `${def.evolution.name} ★${w.level > def.maxLevel ? ` +${w.level - def.maxLevel}` : ''}`
+                        : `${def.name} (Nv ${w.level})`}
+                    </span>
                     {isMvp && <span className="dmg-mvp-tag">MVP</span>}
                   </span>
-                  <strong className="dmg-value">
-                    {w.damageDealt.toLocaleString('pt-BR')} ({sharePct}% · {dps} DPS)
-                  </strong>
+                  <div className="dmg-metrics">
+                    <span className="dmg-dps-badge">{dps.toLocaleString('pt-BR')} DPS</span>
+                    <span className="dmg-share-pill">{sharePct}%</span>
+                    <strong className="dmg-value">{w.damageDealt.toLocaleString('pt-BR')}</strong>
+                  </div>
                 </div>
                 <div className="dmg-bar-bg">
                   <div
-                    className={`dmg-bar-fill ${isMvp ? 'mvp' : ''}`}
-                    style={{ width: `${Math.round((w.damageDealt / maxDmg) * 100)}%` }}
+                    className={`dmg-bar-fill ${barTone}`}
+                    style={{ width: `${relPct}%` }}
                   />
                 </div>
               </div>
@@ -291,25 +273,12 @@ export function GameOverModal({
           })}
 
           {hud.passives.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+            <div className="gameover-passives-row">
               {hud.passives.map((ps) => (
-                <span
-                  key={ps.id}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    fontSize: 11,
-                    padding: '3px 7px',
-                    borderRadius: 6,
-                    background: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    color: '#e2e8f0',
-                  }}
-                >
+                <span key={ps.id} className="gameover-passive-chip">
                   <GameIcon kind="passive" id={ps.id} size={13} />
                   <span>{PASSIVES[ps.id].name}</span>
-                  <strong style={{ color: '#94a3b8' }}>Nv.{ps.level}</strong>
+                  <strong>Nv.{ps.level}</strong>
                 </span>
               ))}
             </div>

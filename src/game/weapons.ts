@@ -30,6 +30,8 @@ const TARGET_REQUIRED_WEAPONS = new Set<WeaponId>([
   'gravity_bell',
   'prism_turret',
   'astral_tempest',
+  'phantom_cards',
+  'inferno_mortar',
 ]);
 
 export type DamageEnemyFn = (
@@ -1696,6 +1698,96 @@ export function updateWeapons(
             weaponId: 'glacial_reaper',
             aoeRadius,
             evolved: true,
+          })
+        );
+      }
+    } else if (id === 'phantom_cards') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('blade');
+      const count = stats.count ?? 3;
+      const speed = (stats.speed ?? 540) * p.projSpeedMult;
+      const pierce = stats.pierce ?? 3;
+      let nearest = visibleEnemies[0];
+      let bestDist = Infinity;
+      for (const e of visibleEnemies) {
+        const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = e;
+        }
+      }
+      const baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+      const arc = wState.evolved ? 0.84 : 0.56;
+      for (let i = 0; i < count; i++) {
+        const angle = count === 1 ? baseAngle : baseAngle + (i / (count - 1) - 0.5) * arc;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            radius: wState.evolved ? 11 : 8,
+            damage: stats.damage,
+            pierce,
+            life: (wState.evolved ? 2.2 : 1.75) * p.durationMult,
+            spin: 22,
+            color: wState.evolved ? '#fde047' : i % 2 === 0 ? '#e879f9' : '#f43f5e',
+            weaponId: 'phantom_cards',
+            bounce: true,
+            evolved: Boolean(wState.evolved),
+          })
+        );
+      }
+    } else if (id === 'inferno_mortar') {
+      if (visibleEnemies.length === 0) continue;
+      gameAudio.playShoot('fire');
+      const count = stats.count ?? 1;
+      const speed = (stats.speed ?? 310) * p.projSpeedMult;
+      const aoeRadius = (stats.aoeRadius ?? 84) * p.areaMult;
+      const sampleCount = Math.min(12, visibleEnemies.length);
+      const step = Math.max(1, Math.floor(visibleEnemies.length / sampleCount));
+      const scored: Array<{ e: Enemy; cluster: number }> = [];
+      for (let idx = 0; idx < visibleEnemies.length && scored.length < sampleCount; idx += step) {
+        const cand = visibleEnemies[idx];
+        let cluster = 0;
+        for (let j = 0; j < visibleEnemies.length; j++) {
+          const other = visibleEnemies[j];
+          const dx = other.x - cand.x;
+          const dy = other.y - cand.y;
+          if (dx * dx + dy * dy <= 115 * 115) cluster++;
+        }
+        scored.push({ e: cand, cluster });
+      }
+      scored.sort((a, b) => b.cluster - a.cluster);
+      const gravity = 360;
+      for (let i = 0; i < count; i++) {
+        const target = scored[i % scored.length].e;
+        const jitterX = i >= scored.length ? (Math.random() - 0.5) * 44 : (Math.random() - 0.5) * 18;
+        const jitterY = i >= scored.length ? (Math.random() - 0.5) * 44 : (Math.random() - 0.5) * 18;
+        const dx = target.x + jitterX - p.x;
+        const dy = target.y + jitterY - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const flightTime = Math.max(0.35, Math.min(1.05, dist / Math.max(180, speed)));
+        const vx = dx / flightTime;
+        const vy = dy / flightTime - 0.5 * gravity * flightTime;
+        eng.projectiles.push(
+          new Projectile({
+            x: p.x,
+            y: p.y - 8,
+            vx,
+            vy,
+            gravity,
+            radius: wState.evolved ? 15 : 12,
+            damage: stats.damage,
+            pierce: 1,
+            life: flightTime + 0.08,
+            spin: 9,
+            color: wState.evolved ? '#f43f5e' : '#f97316',
+            weaponId: 'inferno_mortar',
+            aoeRadius,
+            splitOnHit: Boolean(wState.evolved),
+            splitCount: 4,
+            evolved: Boolean(wState.evolved),
           })
         );
       }

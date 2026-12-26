@@ -59,6 +59,7 @@ interface GameStoreState {
   setSelectedMode: (v: GameMode) => void;
   setSelectedMapId: (v: MapId) => void;
   toggleCurse: (id: CurseId) => void;
+  setSelectedCurses: (curses: CurseId[]) => void;
   setSelectedArcana: (v: ArcanaId) => void;
   setRerollsLeft: (v: number) => void;
   setBanishesLeft: (v: number) => void;
@@ -102,6 +103,7 @@ export const useGameStore = create<GameStoreState>((set) => ({
         ? s.selectedCurses.filter((c) => c !== id)
         : [...s.selectedCurses, id],
     })),
+  setSelectedCurses: (selectedCurses) => set({ selectedCurses }),
   setSelectedArcana: (selectedArcana) => set({ selectedArcana }),
   setRerollsLeft: (rerollsLeft) => set({ rerollsLeft }),
   setBanishesLeft: (banishesLeft) => set({ banishesLeft }),

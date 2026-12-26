@@ -17,6 +17,7 @@ import {
 import {
   AccessorySkinId,
   AuraSkinId,
+  AutoPickMode,
   DamageStyleId,
   DashStyleId,
   DEFAULT_SETTINGS,
@@ -25,6 +26,7 @@ import {
   HudSnapshot,
   KillEffectId,
   MetaProgress,
+  resolveAutoPickMode,
   TrailSkinId,
 } from '@/game/types';
 import { GameIcon } from '../GameIcon';
@@ -251,13 +253,23 @@ export function PauseModal({
               />
               <span>Partículas Reduzidas</span>
             </label>
-            <label className="pause-toggle-label" title="Seleciona automaticamente a melhor dádiva ao preencher os 6 slots de armas e 6 de passivos">
-              <input
-                type="checkbox"
-                checked={Boolean(settings.autoPickFullSlots)}
-                onChange={(e) => onUpdateSettings({ autoPickFullSlots: e.target.checked })}
-              />
-              <span>Auto-Escolher (6/6)</span>
+            <label className="pause-cosmetic-field" title="Define como dádivas e baús são escolhidos automaticamente durante a partida">
+              <span>Auto-Escolha</span>
+              <select
+                value={resolveAutoPickMode(settings)}
+                onChange={(e) => {
+                  const next = e.target.value as AutoPickMode;
+                  onUpdateSettings({
+                    autoPickMode: next,
+                    autoPickFullSlots: next !== 'off',
+                  });
+                }}
+              >
+                <option value="off">Manual</option>
+                <option value="full_slots_smart">Auto 6/6 (Inteligente)</option>
+                <option value="all_smart">Auto Tudo (Inteligente)</option>
+                <option value="all_random">Auto Tudo (Aleatório)</option>
+              </select>
             </label>
           </div>
         )}

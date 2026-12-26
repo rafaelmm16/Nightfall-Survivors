@@ -15,6 +15,7 @@ import {
   Volume2,
   VolumeX,
   Wind,
+  Zap,
 } from 'lucide-react';
 import {
   CHARACTERS,
@@ -335,6 +336,14 @@ export function Hud({
 
   const lowHp = hud.maxHp > 0 && hud.hp / hud.maxHp <= 0.3;
   const nearLevelUp = hud.xpPercent >= 85;
+  const feverTier = hud.comboFeverTier ?? 0;
+  const feverRoman = feverTier === 3 ? 'III' : feverTier === 2 ? 'II' : feverTier === 1 ? 'I' : '';
+  const feverTitle =
+    feverTier === 3
+      ? 'Febre III — Êxtase: +30% Ataque, -15% Recarga, +20% Ouro'
+      : feverTier === 2
+        ? 'Febre II — Frenesi: +18% Ataque, -10% Recarga'
+        : 'Febre I — Ritmo: +10% Velocidade, +10% XP';
   const padScale = Math.max(0.82, Math.min(1.22, mobileButtonScale));
 
   return (
@@ -349,7 +358,7 @@ export function Hud({
 
       <div id="hud-top">
         <div id="hud-left">
-          <div className={`hud-hp-card ${lowHp ? 'is-low-hp' : ''}`}>
+          <div className={`hud-hp-card ${lowHp ? 'is-low-hp low-hp' : ''}`}>
             <div className="hud-hp-header">
               <span className="hud-char-label">
                 <GameIcon kind="char" id={currentChar.id} size={15} />
@@ -539,14 +548,23 @@ export function Hud({
 
         <div id="stats-panel">
           <div className="hud-status-pills">
+            {feverTier >= 1 && (
+              <div
+                className={`stat-pill status-fever status-fever-${feverTier}`}
+                title={feverTitle}
+              >
+                <Zap size={11} />
+                <span>FEBRE {feverRoman}</span>
+              </div>
+            )}
             {(hud.furyTimer ?? 0) > 0 && (
-              <div className="stat-pill status-ember">
+              <div className="stat-pill status-ember" title="Fúria ativa">
                 <Flame size={11} />
                 {Math.ceil(hud.furyTimer ?? 0)}s
               </div>
             )}
             {(hud.freezeTimer ?? 0) > 0 && (
-              <div className="stat-pill status-ice">
+              <div className="stat-pill status-ice" title="Tempo congelado">
                 <Hourglass size={11} />
                 {Math.ceil(hud.freezeTimer ?? 0)}s
               </div>

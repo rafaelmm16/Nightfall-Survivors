@@ -29,6 +29,7 @@ import {
   Target,
   Trees,
   Trophy,
+  Waves,
   Wind,
   Zap,
 } from 'lucide-react';
@@ -50,6 +51,10 @@ export function BiomeIcon({ id, size = 14 }: { id: string; size?: number }) {
       return <Wind size={size} strokeWidth={2} />;
     case 'citadel':
       return <Zap size={size} strokeWidth={2} />;
+    case 'blood_forest':
+      return <Droplets size={size} strokeWidth={2} />;
+    case 'sunken_ruins':
+      return <Waves size={size} strokeWidth={2} />;
     default:
       return <Moon size={size} strokeWidth={2} />;
   }
@@ -161,6 +166,10 @@ export function UltimateIcon({ charId, size = 20 }: { charId: string; size?: num
       return <Snowflake size={size} strokeWidth={1.8} />;
     case 'nyx':
       return <Zap size={size} strokeWidth={1.8} />;
+    case 'draven':
+      return <Target size={size} strokeWidth={1.8} />;
+    case 'isolde':
+      return <Wind size={size} strokeWidth={1.8} />;
     default:
       return <Zap size={size} strokeWidth={1.8} />;
   }

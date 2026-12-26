@@ -52,6 +52,12 @@ function getCombinedAtmosphereCanvas(mapId: string): HTMLCanvasElement | null {
   } else if (mapId === 'citadel') {
     atmGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
     atmGrad.addColorStop(1, 'rgba(15, 23, 42, 0.28)');
+  } else if (mapId === 'blood_forest') {
+    atmGrad.addColorStop(0, 'rgba(251, 113, 133, 0)');
+    atmGrad.addColorStop(1, 'rgba(136, 19, 55, 0.25)');
+  } else if (mapId === 'sunken_ruins') {
+    atmGrad.addColorStop(0, 'rgba(94, 234, 212, 0)');
+    atmGrad.addColorStop(1, 'rgba(13, 78, 86, 0.26)');
   } else {
     atmGrad.addColorStop(0, 'rgba(167, 139, 250, 0)');
     atmGrad.addColorStop(1, 'rgba(22, 16, 38, 0.22)');

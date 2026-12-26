@@ -75,6 +75,10 @@ const MetaProgressSchema = z.object({
       screenShake: z.boolean().optional().catch(undefined),
       reducedParticles: z.boolean().optional().catch(undefined),
       autoPickFullSlots: z.boolean().optional().catch(undefined),
+      autoPickMode: z
+        .enum(["off", "full_slots_smart", "all_smart", "all_random"])
+        .optional()
+        .catch(undefined),
       mobileLeftHanded: z.boolean().optional().catch(undefined),
       mobileJoystickMode: z.enum(["floating", "fixed"]).optional().catch(undefined),
       mobileButtonScale: z.number().min(0.8).max(1.25).optional().catch(undefined),

@@ -15,7 +15,7 @@ import {
   updateVolatileTraps,
 } from '../worldEvents';
 import { MUSIC_TRACKS, SoundEngine } from '../audio';
-import { DEFAULT_SETTINGS } from '../types';
+import { DEFAULT_SETTINGS, resolveAutoPickMode } from '../types';
 import {
   ACHIEVEMENTS,
   ARCANAS,
@@ -67,6 +67,7 @@ import {
   createInitialEngineState,
   getMerchantRerollCost,
   pickBestAutoUpgradeIndex,
+  pickRandomUpgradeIndex,
   purchaseMerchantOffer,
   rerollMerchantOffers,
   spawnEnemy,
@@ -89,7 +90,7 @@ import { getDefaultMeta, getStorageDiagnostics, importSaveData, loadMeta, saveMe
 import { ENEMY_TYPES } from '../data';
 import { CHARACTER_ANIM_SPRITES, CHARACTER_SPRITES } from '../icons/characterSprites';
 import { ENEMY_SPRITES } from '../icons/enemySprites';
-import { PASSIVE_SPRITES, UPGRADE_SPRITES } from '../icons/itemSprites';
+import { PASSIVE_SPRITES, PICKUP_SPRITES, UPGRADE_SPRITES } from '../icons/itemSprites';
 import { EVOLVED_WEAPON_SPRITES, PROJECTILE_SPRITES, WEAPON_SPRITES } from '../icons/weaponSprites';
 import { formatMissionValue, getAchievementValue } from '../types';
 
@@ -233,7 +234,7 @@ describe('Survivor Game Core Logic', () => {
   });
 
   it('computes achievement progress via getAchievementValue including cumulative gold, runs, and talents', () => {
-    expect(ACHIEVEMENTS.length).toBe(24);
+    expect(ACHIEVEMENTS.length).toBe(32);
     const meta = getDefaultMeta();
     meta.totalGold = 200;
     meta.unlockedTalents = ['carnage_1', 'carnage_2', 'bastion_1', 'arcane_1', 'shadow_1', 'blood_1'];
@@ -1324,8 +1325,8 @@ describe('Survivor Game Core Logic', () => {
     expect(eng.visualEffects.some((fx) => fx.kind === 'explosion' && fx.style === 'fire')).toBe(true);
   });
 
-  it('supports all 8 realms with valid pixel-art props, dedicated music tracks, and new biome zones', () => {
-    expect(MAPS.length).toBe(8);
+  it('supports all 10 realms with valid pixel-art props, dedicated music tracks, and new biome zones', () => {
+    expect(MAPS.length).toBe(10);
     for (const m of MAPS) {
       expect(MUSIC_TRACKS[m.id]).toBeDefined();
       expect(m.atmosphere).toBeTruthy();
@@ -1660,5 +1661,269 @@ describe('Survivor Game Core Logic', () => {
     updateBountyContract(eng, 1280, 720, 30);
     expect(eng.bounty).toBeNull();
     expect(escapedFoe.dead).toBe(true);
+  });
+
+  it('supports automatic smart and random upgrade picking modes with save persistence', () => {
+    expect(resolveAutoPickMode(undefined)).toBe('off');
+    expect(resolveAutoPickMode({ autoPickFullSlots: true })).toBe('full_slots_smart');
+    expect(resolveAutoPickMode({ autoPickMode: 'all_smart' })).toBe('all_smart');
+    expect(resolveAutoPickMode({ autoPickMode: 'all_random' })).toBe('all_random');
+
+    const choices = [
+      { kind: 'weapon' as const, id: 'whip' as const, nextLevel: 2, isNew: false, name: 'Chicote', icon: '⚔️', desc: '' },
+      { kind: 'passive' as const, id: 'boots' as const, nextLevel: 1, isNew: true, name: 'Botas', icon: '🥾', desc: '' },
+      { kind: 'weapon' as const, id: 'wand' as const, nextLevel: 1, isNew: true, name: 'Varinha', icon: '✨', desc: '' },
+    ];
+    expect(pickRandomUpgradeIndex(choices, () => 0)).toBe(0);
+    expect(pickRandomUpgradeIndex(choices, () => 0.5)).toBe(1);
+    expect(pickRandomUpgradeIndex(choices, () => 0.99)).toBe(2);
+
+    const payload = JSON.stringify({
+      meta: {
+        totalGold: 150,
+        settings: {
+          autoPickMode: 'all_random',
+          autoPickFullSlots: true,
+        },
+      },
+    });
+    const imported = importSaveData(payload);
+    expect(imported?.settings?.autoPickMode).toBe('all_random');
+  });
+
+  it('supports new characters Draven and Isolde with valid 4-frame sprites and distinct Ultimates', () => {
+    const draven = CHARACTERS.find((c) => c.id === 'draven');
+    const isolde = CHARACTERS.find((c) => c.id === 'isolde');
+    expect(draven).toBeDefined();
+    expect(isolde).toBeDefined();
+    expect(draven!.startWeapon).toBe('void_orb');
+    expect(isolde!.startWeapon).toBe('sawblade');
+
+    for (const id of ['draven', 'isolde'] as const) {
+      const set = CHARACTER_ANIM_SPRITES[id];
+      expect(set).toBeDefined();
+      for (const frame of ['idle', 'idle2', 'walk1', 'walk2'] as const) {
+        const sp = set[frame];
+        expect(sp.w).toBe(16);
+        expect(sp.h).toBe(16);
+        expect(sp.rows.length).toBe(16);
+        for (const row of sp.rows) {
+          expect(row.length).toBe(16);
+          for (const ch of row) {
+            if (ch !== '.') expect(sp.palette[ch]).toBeDefined();
+          }
+        }
+      }
+    }
+
+    // Draven Ultimate: pulls nearby enemies inward, triggers arcane explosion, launches 6 evolved void_orbs
+    const engD = createInitialEngineState('normal', 'timed', 'abyss');
+    engD.state = 'playing';
+    engD.player = new Player(draven!, {});
+    engD.ultCharge = 100;
+    const foe = new Enemy(ENEMY_TYPES.skeleton, 250, 0, 5, 1, 1);
+    const startDist = Math.hypot(foe.x - engD.player.x, foe.y - engD.player.y);
+    engD.enemies.push(foe);
+    expect(triggerUltimate(engD)).toBe(true);
+    expect(Math.hypot(foe.x - engD.player.x, foe.y - engD.player.y)).toBeLessThan(startDist);
+    expect(foe.slowTimer).toBeGreaterThan(0);
+    expect(engD.projectiles.filter((pr) => pr.weaponId === 'void_orb' && pr.evolved).length).toBe(6);
+
+    // Isolde Ultimate: fires 12 screen-bouncing evolved sawblades, grants Fury + heal/shield
+    const engI = createInitialEngineState('normal', 'timed', 'blood_forest');
+    engI.state = 'playing';
+    const pI = new Player(isolde!, {});
+    pI.hp = Math.round(pI.maxHp * 0.6);
+    const hpBefore = pI.hp;
+    engI.player = pI;
+    engI.ultCharge = 100;
+    expect(triggerUltimate(engI)).toBe(true);
+    expect(pI.hp).toBeGreaterThan(hpBefore);
+    expect(pI.furyBuffTimer).toBeGreaterThanOrEqual(5);
+    expect(
+      engI.projectiles.filter((pr) => pr.weaponId === 'sawblade' && pr.evolved && pr.screenBounce).length,
+    ).toBe(12);
+    expect(engI.visualEffects.some((fx) => fx.kind === 'explosion' && fx.style === 'blood')).toBe(true);
+  });
+
+  it('fires new weapons phantom_cards and inferno_mortar cleanly with valid sprites and combat effects', () => {
+    expect(WEAPONS.phantom_cards).toBeDefined();
+    expect(WEAPONS.inferno_mortar).toBeDefined();
+    expect(WEAPON_SPRITES.astral_tempest).toBeDefined();
+    expect(WEAPON_SPRITES.glacial_reaper).toBeDefined();
+    expect(EVOLVED_WEAPON_SPRITES.astral_tempest).toBeDefined();
+    expect(EVOLVED_WEAPON_SPRITES.glacial_reaper).toBeDefined();
+    expect(PROJECTILE_SPRITES.phantom_card_proj).toBeDefined();
+    expect(PROJECTILE_SPRITES.inferno_shell_proj).toBeDefined();
+
+    // Base + evolved firing for phantom_cards and inferno_mortar
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const p = new Player(CHARACTERS[0], {});
+    p.weapons = {
+      phantom_cards: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+      inferno_mortar: { level: 8, timer: 0, damageDealt: 0, evolved: true },
+    };
+    eng.player = p;
+    const foeA = new Enemy(ENEMY_TYPES.knight, 140, 10, 8, 1, 1);
+    const foeB = new Enemy(ENEMY_TYPES.knight, 180, -20, 8, 1, 1);
+    eng.enemies.push(foeA, foeB);
+
+    updateWeapons(eng, 0.016, () => {}, () => {}, 1280, 720);
+
+    const cards = eng.projectiles.filter((pr) => pr.weaponId === 'phantom_cards');
+    const shells = eng.projectiles.filter((pr) => pr.weaponId === 'inferno_mortar');
+    expect(cards.length).toBeGreaterThanOrEqual(7);
+    expect(shells.length).toBeGreaterThanOrEqual(5);
+    for (const pr of [...cards, ...shells]) {
+      expect(Number.isFinite(pr.vx)).toBe(true);
+      expect(Number.isFinite(pr.vy)).toBe(true);
+      expect(pr.life).toBeGreaterThan(0);
+    }
+    expect(cards.every((pr) => pr.bounce && pr.evolved)).toBe(true);
+    expect(shells.every((pr) => pr.aoeRadius > 0 && pr.splitOnHit && pr.evolved)).toBe(true);
+
+    // Evolved inferno_mortar shell landing detonates AoE, burns enemies, and splits into embers cleanly
+    eng.projectiles = [shells[0]];
+    shells[0].x = foeA.x;
+    shells[0].y = foeA.y;
+    shells[0].life = 0.01;
+    let mortarDmgHits = 0;
+    updateProjectiles(eng, 0.05, (target, dmg) => {
+      target.hp -= dmg;
+      mortarDmgHits++;
+    });
+    expect(mortarDmgHits).toBeGreaterThan(0);
+    expect(foeA.burnTimer).toBeGreaterThan(0);
+    expect(eng.projectiles.filter((pr) => pr.weaponId === 'inferno_mortar' && pr.splitDone).length).toBe(4);
+  });
+
+  it('validates all PICKUP_SPRITES and executes blood_chalice, chrono_orb, and golden_nova pickups cleanly', () => {
+    const requiredOrbs = ['blood_chalice', 'chrono_orb', 'golden_nova'] as const;
+    for (const [kind, sp] of Object.entries(PICKUP_SPRITES)) {
+      expect(sp.rows.length, `pickup:${kind} rows`).toBe(sp.h);
+      for (const row of sp.rows) {
+        expect(row.length, `pickup:${kind} width`).toBe(sp.w);
+        for (const ch of row) {
+          if (ch !== '.') expect(sp.palette[ch], `pickup:${kind} unknown pixel '${ch}'`).toBeDefined();
+        }
+      }
+    }
+    for (const orb of requiredOrbs) {
+      expect(PICKUP_SPRITES[orb]).toBeDefined();
+      expect(PICKUP_SPRITES[orb].w).toBe(16);
+      expect(PICKUP_SPRITES[orb].h).toBe(16);
+    }
+
+    const noopCb = {
+      unlockedWeapons: DEFAULT_UNLOCKED_WEAPONS,
+      onUnlock: () => {},
+      onGameOver: () => {},
+      onLevelUp: () => {},
+      onChestOpen: () => {},
+      onSyncHud: () => {},
+      onClearInputs: () => {},
+    };
+
+    // 1) blood_chalice: heals HP + damages nearby enemies (and grants gold when no_heal curse is active)
+    const eng1 = createInitialEngineState('normal', 'timed', 'blood_forest');
+    eng1.state = 'playing';
+    const p1 = new Player(CHARACTERS[0], {});
+    p1.hp = 40;
+    eng1.player = p1;
+    const foe1 = new Enemy(ENEMY_TYPES.knight, p1.x + 80, p1.y, 10, 1, 1);
+    const foe1StartHp = foe1.hp;
+    eng1.enemies.push(foe1);
+    eng1.pickups.push(new Pickup(p1.x, p1.y, 'blood_chalice', 45));
+    updateEngine(eng1, 0.016, 1280, 720, noopCb);
+    expect(p1.hp).toBeGreaterThan(40);
+    expect(foe1.hp).toBeLessThan(foe1StartHp);
+
+    const engNoHeal = createInitialEngineState('normal', 'timed', 'blood_forest', ['no_heal']);
+    engNoHeal.state = 'playing';
+    const pNoHeal = new Player(CHARACTERS[0], {});
+    pNoHeal.hp = 40;
+    engNoHeal.player = pNoHeal;
+    engNoHeal.pickups.push(new Pickup(pNoHeal.x, pNoHeal.y, 'blood_chalice', 45));
+    updateEngine(engNoHeal, 0.016, 1280, 720, noopCb);
+    expect(pNoHeal.hp).toBe(40);
+    expect(pNoHeal.gold).toBeGreaterThanOrEqual(40);
+
+    // 2) chrono_orb: slows all enemies, clears enemy projectiles, resets dash cooldown, grants Fury
+    const eng2 = createInitialEngineState('normal', 'timed', 'sunken_ruins');
+    eng2.state = 'playing';
+    const p2 = new Player(CHARACTERS[0], {});
+    p2.dashCooldown = 3.5;
+    eng2.player = p2;
+    const foe2 = new Enemy(ENEMY_TYPES.skeleton, p2.x + 250, p2.y, 5, 1, 1);
+    eng2.enemies.push(foe2);
+    eng2.enemyProjectiles = [
+      { x: p2.x + 120, y: p2.y, vx: -100, vy: 0, radius: 8, damage: 15, life: 2, color: '#f43f5e' },
+    ];
+    eng2.pickups.push(new Pickup(p2.x, p2.y, 'chrono_orb', 1));
+    updateEngine(eng2, 0.016, 1280, 720, noopCb);
+    expect(foe2.slowTimer).toBeGreaterThan(4);
+    expect(eng2.enemyProjectiles.length).toBe(0);
+    expect(p2.dashCooldown).toBe(0);
+    expect(p2.furyBuffTimer).toBeGreaterThanOrEqual(4.5);
+
+    // 3) golden_nova: grants +30 gold, magnetizes XP/gold, blasts nearby enemies, and drops magnetized coins
+    const eng3 = createInitialEngineState('normal', 'timed', 'desert');
+    eng3.state = 'playing';
+    const p3 = new Player(CHARACTERS[0], {});
+    eng3.player = p3;
+    const foe3 = new Enemy(ENEMY_TYPES.knight, p3.x + 90, p3.y, 10, 1, 1);
+    const foe3StartHp = foe3.hp;
+    eng3.enemies.push(foe3);
+    const farGem = new Pickup(p3.x + 400, p3.y, 'xp_blue', 2);
+    eng3.pickups.push(farGem, new Pickup(p3.x, p3.y, 'golden_nova', 30));
+    updateEngine(eng3, 0.016, 1280, 720, noopCb);
+    expect(p3.gold).toBeGreaterThanOrEqual(30);
+    expect(farGem.magnetized).toBe(true);
+    expect(foe3.hp).toBeLessThan(foe3StartHp);
+    expect(eng3.pickups.some((pk) => pk.kind === 'gold' && pk.magnetized)).toBe(true);
+  });
+
+  it('supports new realms blood_forest (blood_bloom) and sunken_ruins (tidal_surge) with music, profiles, and props', () => {
+    expect(MAPS.map((m) => m.id)).toEqual(expect.arrayContaining(['blood_forest', 'sunken_ruins']));
+    expect(MUSIC_TRACKS.blood_forest).toBeDefined();
+    expect(MUSIC_TRACKS.sunken_ruins).toBeDefined();
+    expect(MAP_SPAWN_PROFILES.blood_forest).toBeDefined();
+    expect(MAP_SPAWN_PROFILES.sunken_ruins).toBeDefined();
+    expect(MAP_PROP_SPRITES.blood_tree).toBeDefined();
+    expect(MAP_PROP_SPRITES.bone_totem).toBeDefined();
+    expect(MAP_PROP_SPRITES.coral_pillar).toBeDefined();
+    expect(MAP_PROP_SPRITES.sunken_lantern).toBeDefined();
+
+    // blood_forest: blood_bloom grants Fury + healing/shield to player and slows/burns enemies
+    const bfEng = createInitialEngineState('normal', 'timed', 'blood_forest');
+    const pBf = new Player(CHARACTERS[0], {});
+    pBf.hp = pBf.maxHp - 10;
+    bfEng.player = pBf;
+    const bfFoe = new Enemy(ENEMY_TYPES.werewolf, pBf.x + 25, pBf.y, 5, 1, 1);
+    bfEng.enemies.push(bfFoe);
+    bfEng.biomeZones = [
+      { id: 'bz_blood', kind: 'blood_bloom', x: pBf.x, y: pBf.y, radius: 82, life: 10, maxLife: 10 },
+    ];
+    updateBiomeZones(bfEng, pBf, 0.5, () => {});
+    expect(pBf.furyBuffTimer).toBeGreaterThan(0);
+    expect(pBf.hp).toBeGreaterThan(pBf.maxHp - 10);
+    expect(bfFoe.slowTimer).toBeGreaterThan(0);
+    expect(bfFoe.burnTimer).toBeGreaterThan(0);
+
+    // sunken_ruins: tidal_surge accelerates dash recovery, charges Ultimate, and slows enemies
+    const srEng = createInitialEngineState('normal', 'timed', 'sunken_ruins');
+    const pSr = new Player(CHARACTERS[0], {});
+    pSr.dashCooldown = 3.0;
+    srEng.player = pSr;
+    srEng.ultCharge = 10;
+    const srFoe = new Enemy(ENEMY_TYPES.gargoyle, pSr.x + 30, pSr.y, 5, 1, 1);
+    srEng.enemies.push(srFoe);
+    srEng.biomeZones = [
+      { id: 'bz_tidal', kind: 'tidal_surge', x: pSr.x, y: pSr.y, radius: 88, life: 10, maxLife: 10 },
+    ];
+    updateBiomeZones(srEng, pSr, 1.0, () => {});
+    expect(pSr.dashCooldown).toBeLessThan(2.0);
+    expect(srEng.ultCharge).toBeGreaterThan(13);
+    expect(srFoe.slowTimer).toBeGreaterThan(0);
   });
 });

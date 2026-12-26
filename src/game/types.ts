@@ -131,6 +131,8 @@ export const EXPEDITION_BUFFS: ExpeditionBuffDef[] = [
   },
 ];
 
+export type AutoPickMode = 'off' | 'full_slots_smart' | 'all_smart' | 'all_random';
+
 export interface GameSettings {
   musicVol: number;
   sfxVol: number;
@@ -138,6 +140,7 @@ export interface GameSettings {
   screenShake: boolean;
   reducedParticles: boolean;
   autoPickFullSlots?: boolean;
+  autoPickMode?: AutoPickMode;
   mobileLeftHanded?: boolean;
   mobileJoystickMode?: 'floating' | 'fixed';
   mobileButtonScale?: number;
@@ -156,6 +159,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   screenShake: true,
   reducedParticles: false,
   autoPickFullSlots: false,
+  autoPickMode: 'off',
   mobileLeftHanded: false,
   mobileJoystickMode: 'floating',
   mobileButtonScale: 1,
@@ -166,6 +170,12 @@ export const DEFAULT_SETTINGS: GameSettings = {
   killEffect: 'classic',
   accessorySkin: 'none',
 };
+
+export function resolveAutoPickMode(settings?: Partial<GameSettings>): AutoPickMode {
+  if (settings?.autoPickMode) return settings.autoPickMode;
+  if (settings?.autoPickFullSlots) return 'full_slots_smart';
+  return 'off';
+}
 
 export const TIMED_MODE_DURATION = 600; // 10 minutos em segundos
 export const HYPER_MODE_DURATION = 300; // 5 minutos em segundos
@@ -346,7 +356,17 @@ export interface MapShrine {
 
 export interface BiomeZone {
   id: string;
-  kind: 'magma' | 'frost' | 'acid' | 'spirit' | 'sanctified' | 'void_well' | 'sandstorm' | 'storm_spire';
+  kind:
+    | 'magma'
+    | 'frost'
+    | 'acid'
+    | 'spirit'
+    | 'sanctified'
+    | 'void_well'
+    | 'sandstorm'
+    | 'storm_spire'
+    | 'blood_bloom'
+    | 'tidal_surge';
   x: number;
   y: number;
   radius: number;

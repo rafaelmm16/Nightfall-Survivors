@@ -22,6 +22,8 @@ const BIOME_PARTICLE_THEMES: Record<
   abyss: { colors: ['#a855f7', '#67e8f9', '#e879f9'], direction: 'none', speed: 0.4, count: 40 },
   desert: { colors: ['#fbbf24', '#f59e0b', '#fef08a'], direction: 'top-right', speed: 0.75, count: 38 },
   citadel: { colors: ['#38bdf8', '#fde047', '#93c5fd'], direction: 'top', speed: 0.9, count: 40 },
+  blood_forest: { colors: ['#e11d48', '#fb7185', '#fda4af'], direction: 'bottom', speed: 0.55, count: 40 },
+  sunken_ruins: { colors: ['#14b8a6', '#5eead4', '#99f6e4'], direction: 'top', speed: 0.48, count: 42 },
 };
 
 interface MenuAmbientParticlesProps {

@@ -106,6 +106,60 @@ export function updateProjectiles(
       p &&
       (Math.abs(proj.x - p.x) > maxRangeX || Math.abs(proj.y - p.y) > maxRangeY);
     if (proj.life <= 0 || outOfRange) {
+      if (proj.life <= 0 && !outOfRange && proj.weaponId === "inferno_mortar" && proj.aoeRadius > 0) {
+        const r2 = proj.aoeRadius * proj.aoeRadius;
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: proj.x,
+          y: proj.y,
+          radius: proj.aoeRadius,
+          style: "fire",
+          evolved: proj.evolved,
+          life: 0.3,
+          maxLife: 0.3,
+        });
+        if (eng.particles.length < 150) {
+          spawnParticles(eng, proj.x, proj.y, proj.evolved ? "#f43f5e" : "#f97316", 12, 210);
+        }
+        eng.screenShake = Math.max(eng.screenShake, proj.evolved ? 5 : 2.5);
+        const landTargets = enemyGrid.queryRadius(proj.x, proj.y, proj.aoeRadius + 40, aoeScratch);
+        for (let aIdx = 0; aIdx < landTargets.length; aIdx++) {
+          const other = landTargets[aIdx];
+          if (other.hp <= 0) continue;
+          const odx = other.x - proj.x;
+          const ody = other.y - proj.y;
+          if (odx * odx + ody * ody <= r2) {
+            const olen = Math.hypot(odx, ody) || 1;
+            other.burnTimer = Math.max(other.burnTimer, proj.evolved ? 4.5 : 3.2);
+            damageEnemy(other, proj.damage, "inferno_mortar", odx / olen, ody / olen, 130);
+          }
+        }
+        if (proj.splitOnHit && !proj.splitDone && eng.projectiles.length < 130) {
+          proj.splitDone = true;
+          const emberCount = proj.splitCount || 4;
+          const emberColors = ["#fde047", "#f97316", "#ef4444", "#fb923c"];
+          for (let s = 0; s < emberCount; s++) {
+            const ang = (Math.PI * 2 * s) / emberCount + 0.4;
+            const shard = new Projectile({
+              x: proj.x,
+              y: proj.y,
+              vx: Math.cos(ang) * 340,
+              vy: Math.sin(ang) * 340,
+              radius: 7,
+              damage: Math.round(proj.damage * 0.55),
+              pierce: 1,
+              life: 0.55,
+              color: emberColors[s % emberColors.length],
+              weaponId: "inferno_mortar",
+              aoeRadius: 42,
+              angle: ang,
+              evolved: proj.evolved,
+            });
+            shard.splitDone = true;
+            eng.projectiles.push(shard);
+          }
+        }
+      }
       eng.projectiles[i] = eng.projectiles[eng.projectiles.length - 1];
       eng.projectiles.pop();
       continue;
@@ -185,15 +239,21 @@ export function updateProjectiles(
               if (proj.weaponId === "chrono_eclipse") {
                 other.poisonTimer = Math.max(other.poisonTimer, 3.0);
               }
+              if (proj.weaponId === "inferno_mortar") {
+                other.burnTimer = Math.max(other.burnTimer, proj.evolved ? 4.5 : 3.2);
+              }
               damageEnemy(
                 other,
                 proj.damage,
                 proj.weaponId,
                 odx / olen,
                 ody / olen,
-                100,
+                proj.weaponId === "inferno_mortar" ? 130 : 100,
               );
             }
+          }
+          if (proj.weaponId === "inferno_mortar") {
+            eng.screenShake = Math.max(eng.screenShake, proj.evolved ? 5 : 2.5);
           }
         } else {
           if (proj.weaponId === "frost" || proj.weaponId === "thermo_orb" || proj.weaponId === "frost_scythe") {
@@ -245,27 +305,30 @@ export function updateProjectiles(
             damageEnemy(ce, Math.round(proj.damage * 0.65), proj.weaponId, 0, 0, 50);
           }
         }
-        // Prism shatter split on impact (Prism Turret, Plague Flask splinters)
+        // Prism shatter split on impact (Prism Turret, Plague Flask splinters, Evolved Inferno Mortar embers)
         if (proj.splitOnHit && !proj.splitDone && eng.projectiles.length < 130) {
           proj.splitDone = true;
           const shardCount = proj.splitCount || 4;
           const colors =
             proj.weaponId === "plague_flask"
               ? ["#84cc16", "#bef264", "#f43f5e", "#4ade80"]
-              : ["#38bdf8", "#e879f9", "#fde047", "#fb7185", "#4ade80", "#c084fc"];
+              : proj.weaponId === "inferno_mortar"
+                ? ["#fde047", "#f97316", "#ef4444", "#fb923c"]
+                : ["#38bdf8", "#e879f9", "#fde047", "#fb7185", "#4ade80", "#c084fc"];
           for (let s = 0; s < shardCount; s++) {
             const ang = (Math.PI * 2 * s) / shardCount + 0.35;
             const shard = new Projectile({
               x: e.x,
               y: e.y,
-              vx: Math.cos(ang) * 430,
-              vy: Math.sin(ang) * 430,
+              vx: Math.cos(ang) * (proj.weaponId === "inferno_mortar" ? 340 : 430),
+              vy: Math.sin(ang) * (proj.weaponId === "inferno_mortar" ? 340 : 430),
               radius: proj.weaponId === "plague_flask" ? 6 : 7,
-              damage: Math.round(proj.damage * 0.72),
-              pierce: Math.max(1, proj.pierce),
-              life: 0.75,
+              damage: Math.round(proj.damage * (proj.weaponId === "inferno_mortar" ? 0.55 : 0.72)),
+              pierce: proj.weaponId === "inferno_mortar" ? 1 : Math.max(1, proj.pierce),
+              life: proj.weaponId === "inferno_mortar" ? 0.55 : 0.75,
               color: colors[s % colors.length],
               weaponId: proj.weaponId,
+              aoeRadius: proj.weaponId === "inferno_mortar" ? 42 : 0,
               angle: ang,
               evolved: proj.evolved,
             });

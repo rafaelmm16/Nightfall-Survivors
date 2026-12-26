@@ -217,7 +217,18 @@ export function getPickupSprite(kind: string): HTMLCanvasElement | null {
   const cached = pickupSpriteCache.get(kind);
   if (cached) return cached;
 
-  const size = kind === 'chest' ? 32 : kind === 'heal' || kind === 'magnet' ? 24 : 18;
+  const isLargeOrb =
+    kind === 'heal' ||
+    kind === 'magnet' ||
+    kind === 'nuke' ||
+    kind === 'freeze_all' ||
+    kind === 'frenzy_orb' ||
+    kind === 'overdrive_orb' ||
+    kind === 'shield_orb' ||
+    kind === 'blood_chalice' ||
+    kind === 'chrono_orb' ||
+    kind === 'golden_nova';
+  const size = kind === 'chest' ? 32 : isLargeOrb ? 24 : 18;
   const [c, ctx] = makeCanvas(size, size);
   if (!ctx) return null;
 

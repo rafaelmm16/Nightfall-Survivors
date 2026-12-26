@@ -64,17 +64,19 @@ export function MerchantModal({
   return (
     <div className="overlay">
       <div className="panel merchant-panel">
-        <div className="levelup-tag">
-          <Sparkles size={12} />
-          <span>MERCADOR ERRANTE</span>
-          <span>·</span>
-          <span>ESTOQUE ROTATIVO</span>
-        </div>
+        <div className="merchant-header">
+          <div className="levelup-tag">
+            <Sparkles size={12} />
+            <span>MERCADOR ERRANTE</span>
+            <span>·</span>
+            <span>ESTOQUE ROTATIVO</span>
+          </div>
 
-        <h2>LOJA DE CAMPO</h2>
-        <p className="merchant-subtitle">
-          Troque ouro da caçada por relíquias exclusivas, forjas instantâneas e pactos de sangue.
-        </p>
+          <h2>LOJA DE CAMPO</h2>
+          <p className="merchant-subtitle">
+            Troque ouro da caçada por relíquias exclusivas, forjas instantâneas e pactos de sangue.
+          </p>
+        </div>
 
         <div className="merchant-vitals-strip">
           <div className="merchant-vital gold">
@@ -82,7 +84,7 @@ export function MerchantModal({
             <span className="merchant-vital-label">OURO</span>
             <strong>{gold}</strong>
           </div>
-          <div className="merchant-vital hp">
+          <div className={`merchant-vital hp ${hpPct <= 30 ? 'low-hp' : ''}`}>
             <Heart size={13} />
             <span className="merchant-vital-label">VIDA</span>
             <strong>
@@ -102,14 +104,15 @@ export function MerchantModal({
         <div className="merchant-grid">
           {offers.map((offer, idx) => {
             const canBuy = !offer.bought && gold >= offer.cost;
+            const cantAfford = !offer.bought && gold < offer.cost;
             const rarity = offer.rarity ?? 'common';
             const hasDiscount = Boolean(offer.discountPercent && offer.originalCost && !offer.bought);
             return (
               <div
                 key={offer.id}
-                className={`merchant-offer-card rarity-${rarity} ${offer.bought ? 'bought' : ''} ${hasDiscount ? 'discounted' : ''}`}
+                className={`merchant-offer-card rarity-${rarity} ${offer.bought ? 'bought' : ''} ${hasDiscount ? 'discounted' : ''} ${cantAfford ? 'cant-afford' : ''}`}
               >
-                <div>
+                <div className="merchant-card-body">
                   <div className="merchant-offer-meta">
                     <span className={`merchant-cat-badge rarity-${rarity}`}>
                       {offer.category ?? RARITY_LABEL[rarity] ?? 'ITEM'}
@@ -124,7 +127,9 @@ export function MerchantModal({
                     </div>
                   </div>
                   <div className="merchant-offer-title">
-                    <MerchantOfferIcon id={offer.id} size={16} />
+                    <span className={`merchant-icon-socket rarity-${rarity}`}>
+                      <MerchantOfferIcon id={offer.id} size={16} />
+                    </span>
                     <span>{offer.name}</span>
                   </div>
                   <div className="merchant-offer-desc">{offer.description}</div>
@@ -141,11 +146,15 @@ export function MerchantModal({
                     </>
                   ) : (
                     <>
-                      Comprar · <GameIcon kind="pickup" id="gold" size={12} />
-                      {hasDiscount && (
-                        <span className="merchant-price-strike">{offer.originalCost}</span>
-                      )}
-                      <span>{offer.cost}</span>
+                      <span>{cantAfford ? 'Ouro Insuficiente' : 'Comprar'}</span>
+                      <span className="merchant-btn-sep">·</span>
+                      <span className="merchant-btn-price">
+                        <GameIcon kind="pickup" id="gold" size={12} />
+                        {hasDiscount && (
+                          <span className="merchant-price-strike">{offer.originalCost}</span>
+                        )}
+                        <strong>{offer.cost}</strong>
+                      </span>
                     </>
                   )}
                 </button>

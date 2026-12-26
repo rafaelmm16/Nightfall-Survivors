@@ -1620,6 +1620,82 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       return { damage: 148, cooldown: 0.68, count: 7, speed: 540, pierce: 99, aoeRadius: 56 };
     },
   },
+  phantom_cards: {
+    id: 'phantom_cards',
+    name: 'Baralho Espectral',
+    icon: '🃏',
+    maxLevel: 8,
+    unlockCost: 340,
+    unlockHint: 'Disponível na Loja por 340 Ouro',
+    description: 'Arremessa um leque de cartas cortantes velozes que ricocheteiam entre inimigos com alta chance crítica.',
+    evolution: {
+      name: 'Arcano do Destino',
+      icon: '🎴',
+      passive: 'clover',
+      description: 'Salva fatal de 7 cartas douradas do destino que ricocheteiam em alta velocidade com críticos devastadores.',
+    },
+    levelDesc: [
+      'Arremessa 3 cartas espectrais velozes em leque.',
+      '+1 carta adicional e +25% dano.',
+      '+2 ricochetes e velocidade ampliada.',
+      '-15% tempo de recarga.',
+      '+1 carta adicional no leque.',
+      '+35% dano e +2 ricochetes.',
+      '-15% recarga e maior alcance.',
+      'Leque supremo de 6 cartas pronto para evoluir.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 96, cooldown: 0.48, count: 7, speed: 650, pierce: 7 };
+      }
+      const count = 3 + (lvl >= 2 ? 1 : 0) + (lvl >= 5 ? 1 : 0) + (lvl >= 8 ? 1 : 0);
+      return {
+        damage: 19 + lvl * 6,
+        cooldown: Math.max(0.55, 1.12 - (lvl >= 4 ? 0.16 : 0) - (lvl >= 7 ? 0.16 : 0)),
+        count,
+        speed: 510 + (lvl >= 3 ? 65 : 0) + lvl * 10,
+        pierce: 3 + (lvl >= 3 ? 2 : 0) + (lvl >= 6 ? 2 : 0),
+      };
+    },
+  },
+  inferno_mortar: {
+    id: 'inferno_mortar',
+    name: 'Morteiro Abissal',
+    icon: '🌋',
+    maxLevel: 8,
+    unlockCost: 380,
+    unlockHint: 'Disponível na Loja por 380 Ouro',
+    description: 'Dispara obuses vulcânicos pesados em arco sobre grupos de inimigos, causando explosões massivas e queimadura.',
+    evolution: {
+      name: 'Chuva do Apocalipse',
+      icon: '☄️',
+      passive: 'area',
+      description: 'Bombardeio apocalíptico de 5 ogivas vulcânicas colossais que estilhaçam em brasas explosivas e incineram a arena.',
+    },
+    levelDesc: [
+      'Dispara 1 obus vulcânico explosivo em arco.',
+      '+25% raio de explosão vulcânica.',
+      '+1 obus adicional por salva.',
+      '+35% de dano incendiário.',
+      '-16% tempo de recarga.',
+      '+1 obus adicional e explosão maior.',
+      '+40% de dano e recarga reduzida.',
+      'Salva de 4 obuses vulcânicos pronta para evoluir.',
+    ],
+    getStats(lvl, evolved = false) {
+      if (evolved) {
+        return { damage: 168, cooldown: 1.05, count: 5, speed: 340, aoeRadius: 138 };
+      }
+      const count = 1 + (lvl >= 3 ? 1 : 0) + (lvl >= 6 ? 1 : 0) + (lvl >= 8 ? 1 : 0);
+      return {
+        damage: 38 + lvl * 12,
+        cooldown: Math.max(1.15, 2.05 - (lvl >= 5 ? 0.3 : 0) - (lvl >= 7 ? 0.22 : 0)),
+        count,
+        speed: 290 + lvl * 10,
+        aoeRadius: 76 + (lvl >= 2 ? 20 : 0) + (lvl >= 6 ? 22 : 0),
+      };
+    },
+  },
 };
 
 export const EVOLVED_WEAPON_MAX_EXTRA_LEVELS = 6;

@@ -58,7 +58,12 @@ import {
   spawnWanderingMerchantNow,
   updateWanderingMerchant,
 } from "./merchant";
-import { buildChestReward, buildUpgradePool, pickBestAutoUpgradeIndex } from "./upgradePool";
+import {
+  buildChestReward,
+  buildUpgradePool,
+  pickBestAutoUpgradeIndex,
+  pickRandomUpgradeIndex,
+} from "./upgradePool";
 import { triggerUltimate } from "./ultimates";
 import { updateWeapons } from "./weapons";
 import {
@@ -77,6 +82,7 @@ export {
   getMapDef,
   getMerchantRerollCost,
   pickBestAutoUpgradeIndex,
+  pickRandomUpgradeIndex,
   purchaseMerchantOffer,
   rerollMerchantOffers,
   spawnWanderingMerchantNow,
@@ -519,7 +525,11 @@ export function updateEngine(
                       ? "#fbbf24"
                       : eng.mapId === "citadel"
                         ? "#7dd3fc"
-                        : "#a8a29e";
+                        : eng.mapId === "blood_forest"
+                          ? "#fb7185"
+                          : eng.mapId === "sunken_ruins"
+                            ? "#2dd4bf"
+                            : "#a8a29e";
         spawnParticles(eng, p.x - mx * 6, p.y + 15, dustColor, 2, 28);
       }
     }
@@ -1010,7 +1020,13 @@ export function updateEngine(
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "freeze_all", 1));
       else if (roll < healThreshold + 0.016)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "frenzy_orb", 1));
-      else if (roll < healThreshold + 0.044)
+      else if (roll < healThreshold + 0.0195)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "blood_chalice", 45));
+      else if (roll < healThreshold + 0.0225)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "chrono_orb", 1));
+      else if (roll < healThreshold + 0.0255)
+        eng.pickups.push(new Pickup(enemy.x, enemy.y, "golden_nova", 30));
+      else if (roll < healThreshold + 0.0535)
         eng.pickups.push(new Pickup(enemy.x, enemy.y, "gold", 7));
       else if (eng.pickups.length < 200) {
         const xpKind =
@@ -1045,10 +1061,18 @@ export function updateEngine(
     knockForce = 90,
   ) => {
     if (enemy.dead) return;
-    const isCrit = Math.random() < p.critChance;
+    const cardCritBonus =
+      weaponId === "phantom_cards"
+        ? p.weapons.phantom_cards?.evolved
+          ? 0.32
+          : 0.18
+        : 0;
+    const isCrit = Math.random() < p.critChance + cardCritBonus;
     const talents = eng.unlockedTalents ?? [];
     const hasSuperCrit = talents.includes("carnage_key");
-    const critMult = isCrit ? p.critDmgMult + (hasSuperCrit ? 0.5 : 0) : 1;
+    const cardCritDmg =
+      weaponId === "phantom_cards" && p.weapons.phantom_cards?.evolved ? 0.35 : 0;
+    const critMult = isCrit ? p.critDmgMult + (hasSuperCrit ? 0.5 : 0) + cardCritDmg : 1;
     const hasExecutioner = talents.includes("carnage_2b");
     const execMult =
       hasExecutioner && (enemy.isBoss || enemy.isMiniBoss || enemy.hp <= enemy.maxHp * 0.4)
@@ -1083,7 +1107,8 @@ export function updateEngine(
       weaponId === "plague_flask" ||
       weaponId === "abyssal_storm" ||
       weaponId === "starfall" ||
-      weaponId === "astral_tempest";
+      weaponId === "astral_tempest" ||
+      weaponId === "inferno_mortar";
     const cataclysmDmgMult =
       isExplosiveWeapon && p.arcanas.includes("cataclysm") ? 1.28 : 1;
     let dmg = Math.max(
@@ -1156,7 +1181,8 @@ export function updateEngine(
       weaponId === "solar_eclipse" ||
       weaponId === "grimoire_beam" ||
       weaponId === "apocalypse_beam" ||
-      weaponId === "starfall";
+      weaponId === "starfall" ||
+      weaponId === "inferno_mortar";
     const isFrostWeapon =
       weaponId === "frost" ||
       weaponId === "thermo_orb" ||
@@ -1563,6 +1589,155 @@ export function updateEngine(
         spawnParticles(eng, p.x, p.y, "#38bdf8", 22, 210);
         eng.floatingTexts.push(
           new FloatingText(p.x, p.y - 28, `🛡️ ÉGIDE (+${maxShield} ESCUDO)!`, "#7dd3fc", 17),
+        );
+      } else if (pk.kind === "blood_chalice") {
+        gameAudio.playHeal();
+        if (noHeal) {
+          p.gold += 40;
+          if (eng.activeChallenge?.kind === "gold") {
+            eng.activeChallenge.progress += 40;
+          }
+          cb.onDailyProgress?.({ gold: 40 });
+        } else {
+          p.healWithShield(45);
+        }
+        const pulseR = 210 * p.areaMult;
+        const pulseR2 = pulseR * pulseR;
+        const pulseDmg = Math.round((75 + p.level * 6) * p.damageMult);
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: p.x,
+          y: p.y,
+          radius: pulseR,
+          style: "blood",
+          evolved: true,
+          life: 0.36,
+          maxLife: 0.36,
+        });
+        spawnParticles(eng, p.x, p.y, "#e11d48", 24, 230);
+        for (const e of [...eng.enemies]) {
+          if (e.hp <= 0) continue;
+          const edx = e.x - p.x;
+          const edy = e.y - p.y;
+          const d2 = edx * edx + edy * edy;
+          if (d2 <= pulseR2) {
+            const d = Math.sqrt(d2) || 1;
+            e.hp -= pulseDmg;
+            e.hitFlash = 0.1;
+            if (!e.isBoss) {
+              e.knockX += (edx / d) * 220;
+              e.knockY += (edy / d) * 220;
+            }
+          }
+        }
+        for (let bi = 0; bi < eng.enemies.length; bi++) {
+          const be = eng.enemies[bi];
+          if (be.hp <= 0 && !be.dead) {
+            handleEnemyDeath(be);
+            if ((eng.state as string) === "gameover") return;
+          }
+        }
+        eng.enemies = eng.enemies.filter((e) => e.hp > 0);
+        eng.floatingTexts.push(
+          new FloatingText(
+            p.x,
+            p.y - 28,
+            noHeal ? "🩸 CÁLICE CARMESIM (+40 🪙)!" : "🩸 CÁLICE CARMESIM (+45 HP)!",
+            "#fb7185",
+            17,
+          ),
+        );
+      } else if (pk.kind === "chrono_orb") {
+        gameAudio.playFreeze();
+        for (const e of eng.enemies) {
+          if (e.hp > 0) {
+            e.slowTimer = Math.max(e.slowTimer, 5.5);
+          }
+        }
+        if (eng.enemyProjectiles && eng.enemyProjectiles.length > 0) {
+          for (const ep of eng.enemyProjectiles) {
+            if (eng.particles.length < 150) {
+              spawnParticles(eng, ep.x, ep.y, "#67e8f9", 3, 100);
+            }
+          }
+          eng.enemyProjectiles = [];
+        }
+        p.dashCooldown = 0;
+        p.furyBuffTimer = Math.max(p.furyBuffTimer, 5.0);
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: p.x,
+          y: p.y,
+          radius: 280,
+          style: "frost",
+          evolved: true,
+          life: 0.36,
+          maxLife: 0.36,
+        });
+        spawnParticles(eng, p.x, p.y, "#38bdf8", 26, 230);
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 28, "⏳ ORBE TEMPORAL (LENTIDÃO + FÚRIA)!", "#67e8f9", 17),
+        );
+      } else if (pk.kind === "golden_nova") {
+        gameAudio.playMagnet();
+        gameAudio.playCoin();
+        p.gold += 30;
+        if (eng.activeChallenge?.kind === "gold") {
+          eng.activeChallenge.progress += 30;
+        }
+        cb.onDailyProgress?.({ gold: 30 });
+        for (const other of eng.pickups) {
+          if (other.kind.startsWith("xp_") || other.kind === "gold") {
+            other.magnetized = true;
+          }
+        }
+        const novaR = 280 * p.areaMult;
+        const novaR2 = novaR * novaR;
+        const novaDmg = Math.round((65 + p.level * 5) * p.damageMult);
+        eng.screenShake = Math.max(eng.screenShake, 10);
+        eng.visualEffects.push({
+          kind: "explosion",
+          x: p.x,
+          y: p.y,
+          radius: novaR,
+          style: "holy",
+          evolved: true,
+          life: 0.4,
+          maxLife: 0.4,
+        });
+        spawnParticles(eng, p.x, p.y, "#fde047", 28, 250);
+        let bonusGoldDrops = 0;
+        for (const e of [...eng.enemies]) {
+          if (e.hp <= 0) continue;
+          const edx = e.x - p.x;
+          const edy = e.y - p.y;
+          const d2 = edx * edx + edy * edy;
+          if (d2 <= novaR2) {
+            const d = Math.sqrt(d2) || 1;
+            e.hp -= novaDmg;
+            e.hitFlash = 0.1;
+            if (!e.isBoss) {
+              e.knockX += (edx / d) * 190;
+              e.knockY += (edy / d) * 190;
+            }
+            if (bonusGoldDrops < 12) {
+              bonusGoldDrops++;
+              const coin = new Pickup(e.x, e.y, "gold", 6);
+              coin.magnetized = true;
+              eng.pickups.push(coin);
+            }
+          }
+        }
+        for (let gi = 0; gi < eng.enemies.length; gi++) {
+          const ge = eng.enemies[gi];
+          if (ge.hp <= 0 && !ge.dead) {
+            handleEnemyDeath(ge);
+            if ((eng.state as string) === "gameover") return;
+          }
+        }
+        eng.enemies = eng.enemies.filter((e) => e.hp > 0);
+        eng.floatingTexts.push(
+          new FloatingText(p.x, p.y - 28, "✨ ORBE DE MIDAS (+30 🪙 · ÍMÃ)!", "#fde047", 17),
         );
       } else if (pk.kind === "chest") {
         gameAudio.playChest();

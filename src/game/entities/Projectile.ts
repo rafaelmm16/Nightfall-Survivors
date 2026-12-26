@@ -130,7 +130,10 @@ export class Projectile {
       this.weaponId === 'boomerang' ||
       this.weaponId === 'chakram' ||
       this.weaponId === 'sawblade' ||
-      this.weaponId === 'blood_saw';
+      this.weaponId === 'blood_saw' ||
+      this.weaponId === 'frost_scythe' ||
+      this.weaponId === 'glacial_reaper' ||
+      this.weaponId === 'phantom_cards';
     const isCrescentWave =
       this.weaponId === 'holy_sword' ||
       this.weaponId === 'solar_eclipse';
@@ -148,7 +151,8 @@ export class Projectile {
       this.weaponId === 'fireball' ||
       this.weaponId === 'thermo_orb' ||
       this.weaponId === 'eclipse_nova' ||
-      this.weaponId === 'ember_fan';
+      this.weaponId === 'ember_fan' ||
+      this.weaponId === 'inferno_mortar';
 
     ctx.save();
     ctx.imageSmoothingEnabled = false;
@@ -481,7 +485,8 @@ export class Projectile {
       this.weaponId === 'nova_pulse' ||
       this.weaponId === 'lunar_disc' ||
       this.weaponId === 'chrono_eclipse' ||
-      this.weaponId === 'plague_flask'
+      this.weaponId === 'plague_flask' ||
+      this.weaponId === 'inferno_mortar'
     ) {
       ctx.rotate(this.angle);
     } else {
@@ -497,6 +502,8 @@ export class Projectile {
       lunar_disc: ['lunar_disc_proj', 'lunar_disc_proj'],
       plague_flask: ['plague_flask_proj', 'plague_flask_proj'],
       solar_eclipse: ['solar_eclipse_wave', 'solar_eclipse_wave'],
+      phantom_cards: ['phantom_card_proj', 'phantom_card_proj'],
+      inferno_mortar: ['inferno_shell_proj', 'inferno_shell_proj'],
     };
     const mapped = projSpriteMap[this.weaponId];
     const sp = mapped

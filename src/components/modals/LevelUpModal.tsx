@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Ban, ChevronDown, ChevronRight, ChevronUp, Dices, FlaskConical, Heart, PlayCircle, Sparkles } from 'lucide-react';
 import { getWeaponStats, PASSIVES, PassiveId, WEAPONS, WeaponId, WeaponStats } from '@/game/data';
-import { HudSnapshot, UpgradeChoice } from '@/game/types';
+import { AutoPickMode, HudSnapshot, UpgradeChoice } from '@/game/types';
 import { SECRET_FUSION_RECIPES } from '@/game/upgradePool';
 import { GameIcon } from '../GameIcon';
 
@@ -158,13 +158,13 @@ export function LevelUpModal({
   adRerollsLeft = 0,
   adBusy = false,
   banishesLeft = 0,
-  autoPickFullSlots = false,
+  autoPickMode = 'off',
   onSelect,
   onReroll,
   onAdReroll,
   onBanish,
   onBuyPotion,
-  onEnableAutoPick,
+  onSetAutoPickMode,
 }: {
   choices: UpgradeChoice[];
   hud?: HudSnapshot;
@@ -173,13 +173,13 @@ export function LevelUpModal({
   adRerollsLeft?: number;
   adBusy?: boolean;
   banishesLeft?: number;
-  autoPickFullSlots?: boolean;
+  autoPickMode?: AutoPickMode;
   onSelect: (index: number) => void;
   onReroll?: () => void;
   onAdReroll?: () => void;
   onBanish?: (index: number) => void;
   onBuyPotion?: () => void;
-  onEnableAutoPick?: () => void;
+  onSetAutoPickMode?: (mode: AutoPickMode) => void;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [focusedIdx, setFocusedIdx] = useState<number | null>(null);
@@ -262,6 +262,9 @@ export function LevelUpModal({
       } else if (k === 'h' && onBuyPotion && canBuyPotion) {
         e.preventDefault();
         onBuyPotion();
+      } else if (k === 'a' && choices.length > 0) {
+        e.preventDefault();
+        onSelect(Math.floor(Math.random() * choices.length));
       } else if (e.key === 'ArrowRight' && choices.length > 0) {
         e.preventDefault();
         setFocusedIdx((prev) => (prev === null ? 0 : (prev + 1) % choices.length));
@@ -770,20 +773,42 @@ export function LevelUpModal({
                 <span>{potionCost}</span>
               </button>
             )}
-            {allSlotsFilled && onEnableAutoPick && !autoPickFullSlots && (
+            {choices.length > 1 && (
+              <button
+                type="button"
+                className="btn-secondary levelup-action-btn"
+                onClick={() => handleCardSelect(Math.floor(Math.random() * choices.length))}
+                title="Escolher uma das dádivas aleatoriamente agora (tecla A)"
+              >
+                <Dices size={14} />
+                <span>Aleatório</span>
+              </button>
+            )}
+            {onSetAutoPickMode && autoPickMode !== 'all_random' && (
               <button
                 type="button"
                 className="btn-secondary levelup-action-btn gold-ready"
-                onClick={onEnableAutoPick}
-                title="Ativar seleção automática nos próximos Level-Ups enquanto os 6/6 slots estiverem cheios (desative na Pausa ou Configurações)"
+                onClick={() => onSetAutoPickMode('all_random')}
+                title="Ativa escolha automática e aleatória para todos os próximos Level-Ups e Baús (desative na Pausa ou Configurações)"
               >
                 <Sparkles size={14} />
-                <span>Auto-Escolher (6/6)</span>
+                <span>Auto Tudo Aleatório</span>
+              </button>
+            )}
+            {allSlotsFilled && onSetAutoPickMode && autoPickMode === 'off' && (
+              <button
+                type="button"
+                className="btn-secondary levelup-action-btn gold-ready"
+                onClick={() => onSetAutoPickMode('full_slots_smart')}
+                title="Ativar seleção automática inteligente nos próximos Level-Ups enquanto os 6/6 slots estiverem cheios"
+              >
+                <Sparkles size={14} />
+                <span>Auto (6/6)</span>
               </button>
             )}
           </div>
           <p className="hint-text">
-            <kbd>1</kbd>–<kbd>3</kbd> ou <kbd>←</kbd>/<kbd>→</kbd> + <kbd>Enter</kbd> Escolher · <kbd>R</kbd> Rerollar · <kbd>H</kbd> Poção
+            <kbd>1</kbd>–<kbd>3</kbd> ou <kbd>←</kbd>/<kbd>→</kbd> + <kbd>Enter</kbd> Escolher · <kbd>A</kbd> Aleatório · <kbd>R</kbd> Rerollar · <kbd>H</kbd> Poção
           </p>
         </div>
       </div>

@@ -47,7 +47,9 @@ export type WeaponId =
   | 'frost_scythe'
   | 'thunder_bell'
   | 'astral_tempest'
-  | 'glacial_reaper';
+  | 'glacial_reaper'
+  | 'phantom_cards'
+  | 'inferno_mortar';
 
 export type CurseId = 'frenzy' | 'glass' | 'no_heal' | 'titan_foes' | 'swift_night' | 'blood_tithe';
 export type ArcanaId =
@@ -120,7 +122,9 @@ export type MapId =
   | 'cathedral'
   | 'abyss'
   | 'desert'
-  | 'citadel';
+  | 'citadel'
+  | 'blood_forest'
+  | 'sunken_ruins';
 export type PermUpgradeId =
   | 'might'
   | 'vitality'

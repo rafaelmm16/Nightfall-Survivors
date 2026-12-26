@@ -57,20 +57,26 @@ export function spawnScatteredItems(
     const x = p.x + Math.cos(angle) * dist;
     const y = p.y + Math.sin(angle) * dist;
     const roll = Math.random();
-    if (roll < 0.36) {
+    if (roll < 0.35) {
       eng.pickups.push(new Pickup(x, y, "gold", 8));
-    } else if (roll < 0.66) {
+    } else if (roll < 0.64) {
       eng.pickups.push(new Pickup(x, y, "xp_green", 5));
-    } else if (roll < 0.78 && !(eng.curses || []).includes("no_heal")) {
+    } else if (roll < 0.76 && !(eng.curses || []).includes("no_heal")) {
       eng.pickups.push(new Pickup(x, y, "heal", 22));
-    } else if (roll < 0.90) {
+    } else if (roll < 0.87) {
       eng.pickups.push(new Pickup(x, y, "xp_purple", 10));
-    } else if (roll < 0.95) {
+    } else if (roll < 0.915) {
       eng.pickups.push(new Pickup(x, y, "magnet", 1));
-    } else if (roll < 0.98) {
+    } else if (roll < 0.945) {
       eng.pickups.push(new Pickup(x, y, "shield_orb", 1));
-    } else {
+    } else if (roll < 0.968) {
       eng.pickups.push(new Pickup(x, y, "overdrive_orb", 1));
+    } else if (roll < 0.98) {
+      eng.pickups.push(new Pickup(x, y, "blood_chalice", 1));
+    } else if (roll < 0.991) {
+      eng.pickups.push(new Pickup(x, y, "chrono_orb", 1));
+    } else {
+      eng.pickups.push(new Pickup(x, y, "golden_nova", 1));
     }
   }
 }
@@ -186,6 +192,30 @@ export const MAP_SPAWN_PROFILES: Record<MapId, MapSpawnProfile> = {
     heavyMob: "knight",
     rangedMob: "lich_acolyte",
     formations: ["phalanx", "pincer", "ambush"],
+  },
+  blood_forest: {
+    early: ["bat", "spider", "werewolf", "leech", "skeleton"],
+    mid: ["werewolf", "leech", "hellhound", "cultist", "banshee", "zombie"],
+    late: ["werewolf", "leech", "demon", "banshee", "summoner", "knight", "hellhound"],
+    miniBossPool: ["werewolf", "leech", "hellhound", "demon", "banshee"],
+    bossOrder: ["boss_vampire", "boss_hydra", "boss_reaper", "boss_dragon", "boss_necromancer", "boss_golem"],
+    bossEscort: "werewolf",
+    fastMob: "werewolf",
+    heavyMob: "leech",
+    rangedMob: "banshee",
+    formations: ["ambush", "pincer", "ring"],
+  },
+  sunken_ruins: {
+    early: ["leech", "spider", "wraith", "skeleton", "bat"],
+    mid: ["leech", "wraith", "banshee", "gargoyle", "cultist", "knight"],
+    late: ["gargoyle", "lich_acolyte", "summoner", "wraith", "knight", "leech", "banshee"],
+    miniBossPool: ["gargoyle", "wraith", "lich_acolyte", "summoner", "knight"],
+    bossOrder: ["boss_hydra", "boss_golem", "boss_necromancer", "boss_reaper", "boss_dragon", "boss_vampire"],
+    bossEscort: "gargoyle",
+    fastMob: "wraith",
+    heavyMob: "gargoyle",
+    rangedMob: "lich_acolyte",
+    formations: ["ring", "phalanx", "ambush"],
   },
 };
 

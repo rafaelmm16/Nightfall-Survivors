@@ -146,7 +146,11 @@ export function renderWorldEntities(
                     ? { primary: '#f59e0b', light: '#fef08a', dark: 'rgba(62, 38, 10, 0.44)', label: 'REDEMOINHO (+DASH)' }
                     : z.kind === 'storm_spire'
                       ? { primary: '#38bdf8', light: '#fde047', dark: 'rgba(10, 30, 56, 0.46)', label: 'ESPIRAL (+ULT)' }
-                      : { primary: '#a67cc4', light: '#dec8f0', dark: 'rgba(34, 20, 48, 0.4)', label: 'SANTUÁRIO (+FÚRIA)' };
+                      : z.kind === 'blood_bloom'
+                        ? { primary: '#e11d48', light: '#fda4af', dark: 'rgba(66, 10, 24, 0.46)', label: 'ALTAR FLORAL (+FÚRIA)' }
+                        : z.kind === 'tidal_surge'
+                          ? { primary: '#14b8a6', light: '#99f6e4', dark: 'rgba(8, 42, 48, 0.46)', label: 'CORRENTE (+DASH/ULT)' }
+                          : { primary: '#a67cc4', light: '#dec8f0', dark: 'rgba(34, 20, 48, 0.4)', label: 'SANTUÁRIO (+FÚRIA)' };
 
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -284,6 +288,65 @@ export function renderWorldEntities(
         ctx.beginPath();
         ctx.arc(0, 0, 5 + Math.sin(t * 10) * 1.5, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      } else if (z.kind === 'blood_bloom') {
+        // Gothic 6-petal sanguine rose geometry + pulsing ruby core
+        ctx.save();
+        ctx.translate(zx, zy);
+        ctx.rotate(t * 0.35);
+        const bloomPulse = 0.94 + Math.sin(t * 4.2) * 0.06;
+        ctx.strokeStyle = `${theme.light}aa`;
+        ctx.fillStyle = `${theme.primary}2c`;
+        ctx.lineWidth = 1.5;
+        for (let p = 0; p < 6; p++) {
+          const ang = (Math.PI * 2 * p) / 6;
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(r * 0.34 * bloomPulse, -r * 0.24, r * 0.74 * bloomPulse, 0);
+          ctx.quadraticCurveTo(r * 0.34 * bloomPulse, r * 0.24, 0, 0);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = theme.light;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5 + Math.sin(t * 6) * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (z.kind === 'tidal_surge') {
+        // Counter-rotating abyssal hydro currents + expanding seafoam pulse ring
+        ctx.save();
+        ctx.translate(zx, zy);
+        const wavePhase = (t * 0.85) % 1;
+        ctx.strokeStyle = `${theme.light}88`;
+        ctx.lineWidth = 1.6;
+        ctx.globalAlpha = alpha * (1 - wavePhase * 0.75);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * (0.2 + wavePhase * 0.72), 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.globalAlpha = alpha;
+        ctx.rotate(-t * 1.05);
+        ctx.strokeStyle = `${theme.light}aa`;
+        ctx.lineWidth = 1.7;
+        for (let c = 0; c < 4; c++) {
+          const baseA = (Math.PI * c) / 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.62, baseA, baseA + 0.95);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 0.36, baseA + 0.4, baseA + 1.25);
+          ctx.stroke();
+        }
+        ctx.fillStyle = theme.light;
+        for (let d = 0; d < 4; d++) {
+          const da = (Math.PI * d) / 2 + 0.95;
+          ctx.beginPath();
+          ctx.arc(Math.cos(da) * r * 0.62, Math.sin(da) * r * 0.62, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       } else {
         // Spirit sanctuary: rotating runic ticks + center emblem

@@ -12,7 +12,10 @@ export type PickupKind =
   | 'freeze_all'
   | 'frenzy_orb'
   | 'overdrive_orb'
-  | 'shield_orb';
+  | 'shield_orb'
+  | 'blood_chalice'
+  | 'chrono_orb'
+  | 'golden_nova';
 
 export class Pickup {
   public x: number;
@@ -68,20 +71,40 @@ export class Pickup {
       this.kind === 'frenzy_orb' ||
       this.kind === 'magnet' ||
       this.kind === 'overdrive_orb' ||
-      this.kind === 'shield_orb'
+      this.kind === 'shield_orb' ||
+      this.kind === 'blood_chalice' ||
+      this.kind === 'chrono_orb' ||
+      this.kind === 'golden_nova'
     ) {
       const auraCol =
-        this.kind === 'freeze_all' || this.kind === 'shield_orb'
-          ? 'rgba(56, 189, 248, 0.3)'
-          : this.kind === 'frenzy_orb'
-            ? 'rgba(249, 115, 22, 0.28)'
-            : this.kind === 'magnet' || this.kind === 'overdrive_orb'
-              ? 'rgba(168, 85, 247, 0.3)'
-              : 'rgba(250, 204, 21, 0.28)';
+        this.kind === 'blood_chalice'
+          ? 'rgba(225, 29, 72, 0.34)'
+          : this.kind === 'chrono_orb'
+            ? 'rgba(99, 102, 241, 0.34)'
+            : this.kind === 'golden_nova'
+              ? 'rgba(250, 204, 21, 0.38)'
+              : this.kind === 'freeze_all' || this.kind === 'shield_orb'
+                ? 'rgba(56, 189, 248, 0.3)'
+                : this.kind === 'frenzy_orb'
+                  ? 'rgba(249, 115, 22, 0.28)'
+                  : this.kind === 'magnet' || this.kind === 'overdrive_orb'
+                    ? 'rgba(168, 85, 247, 0.3)'
+                    : 'rgba(250, 204, 21, 0.28)';
+      const pulseR = 15 + Math.sin(time * 7 + this.bobSeed) * 2;
       ctx.fillStyle = auraCol;
       ctx.beginPath();
-      ctx.arc(0, 0, 15 + Math.sin(time * 7 + this.bobSeed) * 2, 0, Math.PI * 2);
+      ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
       ctx.fill();
+      if (this.kind === 'blood_chalice' || this.kind === 'chrono_orb' || this.kind === 'golden_nova') {
+        ctx.strokeStyle =
+          this.kind === 'blood_chalice'
+            ? 'rgba(251, 113, 133, 0.72)'
+            : this.kind === 'chrono_orb'
+              ? 'rgba(103, 232, 249, 0.72)'
+              : 'rgba(254, 240, 138, 0.8)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
     }
     const spSprite = getPickupSprite(this.kind);
     if (spSprite) {

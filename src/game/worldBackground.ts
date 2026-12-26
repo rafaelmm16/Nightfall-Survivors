@@ -29,7 +29,15 @@ export function isRoadCol(c: number, mapId: MapId = 'graveyard'): boolean {
             ? 8
             : mapId === 'abyss'
               ? 12
-              : 11;
+              : mapId === 'desert'
+                ? 14
+                : mapId === 'citadel'
+                  ? 7
+                  : mapId === 'blood_forest'
+                    ? 11
+                    : mapId === 'sunken_ruins'
+                      ? 9
+                      : 11;
   return Math.abs(c) % step === 0;
 }
 
@@ -45,7 +53,15 @@ export function isRoadRow(r: number, mapId: MapId = 'graveyard'): boolean {
             ? 8
             : mapId === 'abyss'
               ? 10
-              : 9;
+              : mapId === 'desert'
+                ? 11
+                : mapId === 'citadel'
+                  ? 7
+                  : mapId === 'blood_forest'
+                    ? 10
+                    : mapId === 'sunken_ruins'
+                      ? 9
+                      : 9;
   return Math.abs(r) % step === 0;
 }
 
@@ -115,7 +131,15 @@ function getTileMeta(mapId: MapId, c: number, r: number, roadR: boolean, roadC: 
                 ? 'void_crystal'
                 : mapId === 'volcano'
                   ? 'brazier'
-                  : 'iron_lantern';
+                  : mapId === 'desert'
+                    ? 'brazier'
+                    : mapId === 'citadel'
+                      ? 'obelisk'
+                      : mapId === 'blood_forest'
+                        ? 'bone_totem'
+                        : mapId === 'sunken_ruins'
+                          ? 'sunken_lantern'
+                          : 'iron_lantern';
       propSize = 42;
     } else if (!roadR && !roadC && !sanctuary) {
       if (mapId === 'volcano') {
@@ -185,6 +209,65 @@ function getTileMeta(mapId: MapId, c: number, r: number, roadR: boolean, roadC: 
           propId = 'obelisk';
           propSize = 50;
         }
+      } else if (mapId === 'desert') {
+        if (hash > 0.948) {
+          propId = 'obelisk';
+          propSize = 52;
+        } else if (hash > 0.908) {
+          propId = 'pillar';
+          propSize = 48;
+        } else if (hash > 0.88) {
+          propId = 'brazier';
+          propSize = 42;
+        } else if (hash < 0.058) {
+          propId = 'bones';
+          propSize = 38;
+        }
+      } else if (mapId === 'citadel') {
+        if (hash > 0.945) {
+          propId = 'obelisk';
+          propSize = 52;
+        } else if (hash > 0.908) {
+          propId = 'gargoyle_statue';
+          propSize = 48;
+        } else if (hash > 0.875) {
+          propId = 'pillar';
+          propSize = 48;
+        } else if (hash < 0.045) {
+          propId = 'iron_lantern';
+          propSize = 42;
+        }
+      } else if (mapId === 'blood_forest') {
+        if (hash > 0.912) {
+          propId = 'blood_tree';
+          propSize = 56;
+        } else if (hash > 0.875) {
+          propId = 'bone_totem';
+          propSize = 48;
+        } else if (hash > 0.852) {
+          propId = 'tombstone';
+          propSize = 42;
+        } else if (hash < 0.03) {
+          propId = 'mushrooms';
+          propSize = 36;
+        } else if (hash < 0.062) {
+          propId = 'bones';
+          propSize = 38;
+        }
+      } else if (mapId === 'sunken_ruins') {
+        if (hash > 0.915) {
+          propId = 'coral_pillar';
+          propSize = 52;
+        } else if (hash > 0.88) {
+          propId = 'sunken_lantern';
+          propSize = 46;
+        } else if (hash > 0.855) {
+          propId = 'pillar';
+          propSize = 46;
+        } else if (hash < 0.042) {
+          propId = 'mushrooms';
+          propSize = 38;
+        }
       } else {
         if (hash > 0.968) {
           propId = 'gargoyle_statue';
@@ -224,14 +307,21 @@ function getTileMeta(mapId: MapId, c: number, r: number, roadR: boolean, roadC: 
   return meta;
 }
 
-type GlowKind = 'fire' | 'frost' | 'mire' | 'candle' | 'crimson' | 'void';
+type GlowKind = 'fire' | 'frost' | 'mire' | 'candle' | 'crimson' | 'void' | 'aqua';
 
 function getGlowCanvas(kind: GlowKind): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const cached = glowCanvasCache.get(kind);
   if (cached) return cached;
 
-  const r = kind === 'fire' || kind === 'crimson' ? 66 : kind === 'void' ? 60 : kind === 'frost' ? 54 : 48;
+  const r =
+    kind === 'fire' || kind === 'crimson'
+      ? 66
+      : kind === 'void' || kind === 'aqua'
+        ? 60
+        : kind === 'frost'
+          ? 54
+          : 48;
   const size = r * 2;
   const c = document.createElement('canvas');
   c.width = size;
@@ -255,6 +345,10 @@ function getGlowCanvas(kind: GlowKind): HTMLCanvasElement | null {
   } else if (kind === 'void') {
     grad.addColorStop(0, 'rgba(192, 132, 252, 0.32)');
     grad.addColorStop(0.52, 'rgba(107, 33, 168, 0.14)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  } else if (kind === 'aqua') {
+    grad.addColorStop(0, 'rgba(45, 212, 191, 0.32)');
+    grad.addColorStop(0.52, 'rgba(13, 148, 136, 0.14)');
     grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   } else if (kind === 'frost') {
     grad.addColorStop(0, 'rgba(56, 189, 248, 0.27)');
@@ -517,6 +611,64 @@ function getGroundTileCanvas(
       alt2 = '#070d17';
       detail = '#1e3a5f';
     }
+  } else if (mapId === 'blood_forest') {
+    curbColor = '#be123c';
+    borderAccent = 'rgba(225, 29, 72, 0.4)';
+    if (kind === 'sanctuary') {
+      base = '#290c14';
+      alt1 = '#3a111d';
+      alt2 = '#1a070c';
+      detail = '#fb7185';
+    } else if (kind.startsWith('road')) {
+      base = '#2b171d';
+      alt1 = '#381f26';
+      alt2 = '#1c0e12';
+      detail = '#e11d48';
+    } else if (kind === 'forest') {
+      base = '#1d0a11';
+      alt1 = '#2b0f19';
+      alt2 = '#12060a';
+      detail = '#be123c';
+    } else if (kind === 'blood') {
+      base = '#2e0a14';
+      alt1 = '#420f1d';
+      alt2 = '#1d060c';
+      detail = '#f43f5e';
+    } else {
+      base = '#190910';
+      alt1 = '#240d17';
+      alt2 = '#10050a';
+      detail = '#9f1239';
+    }
+  } else if (mapId === 'sunken_ruins') {
+    curbColor = '#0d9488';
+    borderAccent = 'rgba(45, 212, 191, 0.42)';
+    if (kind === 'sanctuary') {
+      base = '#0d2b30';
+      alt1 = '#133d45';
+      alt2 = '#081c20';
+      detail = '#5eead4';
+    } else if (kind.startsWith('road')) {
+      base = '#122d33';
+      alt1 = '#1a3d45';
+      alt2 = '#0b1e22';
+      detail = '#14b8a6';
+    } else if (kind === 'forest') {
+      base = '#0a2429';
+      alt1 = '#10343b';
+      alt2 = '#06181c';
+      detail = '#2dd4bf';
+    } else if (kind === 'blood') {
+      base = '#08212e';
+      alt1 = '#0e3142';
+      alt2 = '#05161f';
+      detail = '#38bdf8';
+    } else {
+      base = '#081b21';
+      alt1 = '#0e2830';
+      alt2 = '#051217';
+      detail = '#0f766e';
+    }
   } else {
     if (kind === 'sanctuary') {
       base = '#231d36';
@@ -651,6 +803,22 @@ function getGroundTileCanvas(
           ctx.fillStyle = detail;
           ctx.fillRect(gx * px, gy * px, px * 2, px);
         }
+      } else if (mapId === 'sunken_ruins') {
+        // Flooded temple flagstones with subtle bioluminescent reef specks
+        const seam = gx % 8 === 0 || gy % 8 === 0;
+        if (h > 0.982) {
+          ctx.fillStyle = '#5eead4';
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (seam) {
+          ctx.fillStyle = alt2;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h > 0.76) {
+          ctx.fillStyle = alt1;
+          ctx.fillRect(gx * px, gy * px, px, px);
+        } else if (h > 0.49 && h < 0.515) {
+          ctx.fillStyle = detail;
+          ctx.fillRect(gx * px, gy * px, px * 2, px);
+        }
       } else {
         if (h > 0.78) {
           ctx.fillStyle = alt1;
@@ -690,11 +858,19 @@ function getGroundTileCanvas(
               ? '#f43f5e44'
               : mapId === 'abyss'
                 ? '#c084fc55'
-                : kind === 'forest'
-                  ? '#22c55e44'
-                  : kind === 'blood'
-                    ? '#f43f5e38'
-                    : '#64748b44';
+                : mapId === 'desert'
+                  ? '#fbbf2455'
+                  : mapId === 'citadel'
+                    ? '#38bdf855'
+                    : mapId === 'blood_forest'
+                      ? '#fb718566'
+                      : mapId === 'sunken_ruins'
+                        ? '#2dd4bf66'
+                        : kind === 'forest'
+                          ? '#22c55e44'
+                          : kind === 'blood'
+                            ? '#f43f5e38'
+                            : '#64748b44';
     ctx.fillRect(tuftX, tuftY, px * 2, px * 2);
     ctx.fillRect(tuftX + px * 2, tuftY + px, px, px);
   }
@@ -721,13 +897,29 @@ function drawSanctuaryMedallion(
             ? '#e11d48'
             : mapId === 'abyss'
               ? '#c084fc'
-              : '#cfa34e';
+              : mapId === 'desert'
+                ? '#f59e0b'
+                : mapId === 'citadel'
+                  ? '#38bdf8'
+                  : mapId === 'blood_forest'
+                    ? '#e11d48'
+                    : mapId === 'sunken_ruins'
+                      ? '#14b8a6'
+                      : '#cfa34e';
   const secondary =
     mapId === 'cathedral'
       ? '#d6ab52'
       : mapId === 'abyss'
         ? '#67e8f9'
-        : accent;
+        : mapId === 'desert'
+          ? '#fef08a'
+          : mapId === 'citadel'
+            ? '#fde047'
+            : mapId === 'blood_forest'
+              ? '#fda4af'
+              : mapId === 'sunken_ruins'
+                ? '#99f6e4'
+                : accent;
 
   ctx.save();
   ctx.translate(sx, sy);
@@ -861,10 +1053,19 @@ export function drawBackground(
             const drawSz = glow.width + flicker;
             ctx.drawImage(glow, cx - drawSz / 2, cy - 6 - drawSz / 2, drawSz, drawSz);
           }
-        } else if (propId === 'stained_arch') {
+        } else if (propId === 'stained_arch' || propId === 'bone_totem') {
           const glow = getGlowCanvas('crimson');
           if (glow) {
-            ctx.drawImage(glow, cx - glow.width / 2, cy - glow.height / 2);
+            const flicker = propId === 'bone_totem' ? Math.sin(time * 6.5 + c * 2.7 + r * 3.9) * 4 : 0;
+            const drawSz = glow.width + flicker;
+            ctx.drawImage(glow, cx - drawSz / 2, cy - drawSz / 2, drawSz, drawSz);
+          }
+        } else if (propId === 'sunken_lantern' || propId === 'coral_pillar') {
+          const glow = getGlowCanvas('aqua');
+          if (glow) {
+            const pulse = Math.sin(time * 4.2 + c * 2.4 + r * 3.1) * 4;
+            const drawSz = glow.width + pulse;
+            ctx.drawImage(glow, cx - drawSz / 2, cy - drawSz / 2, drawSz, drawSz);
           }
         } else if (propId === 'void_crystal' || propId === 'astral_monolith') {
           const glow = getGlowCanvas('void');
@@ -902,13 +1103,20 @@ export function drawBackground(
 
   // 3A) Soft environmental light shafts or low-lying fog ribbons
   if (!reducedParticles) {
-    if (mapId === 'cathedral') {
-      // Diagonal stained-glass ruby/gold sunbeam shafts
+    if (mapId === 'cathedral' || mapId === 'sunken_ruins') {
+      // Diagonal stained-glass ruby/gold sunbeam shafts or submerged aqua caustic shafts
       ctx.save();
       for (let s = 0; s < 3; s++) {
         const beamX = posMod(s * (width * 0.38) - camX * 0.14 + 120, width + 320) - 160;
         const breathe = 0.045 + Math.sin(time * 0.9 + s * 1.7) * 0.015;
-        ctx.fillStyle = s % 2 === 0 ? `rgba(225, 29, 72, ${breathe.toFixed(3)})` : `rgba(214, 171, 82, ${breathe.toFixed(3)})`;
+        ctx.fillStyle =
+          mapId === 'sunken_ruins'
+            ? s % 2 === 0
+              ? `rgba(20, 184, 166, ${(breathe * 1.1).toFixed(3)})`
+              : `rgba(153, 246, 228, ${(breathe * 0.85).toFixed(3)})`
+            : s % 2 === 0
+              ? `rgba(225, 29, 72, ${breathe.toFixed(3)})`
+              : `rgba(214, 171, 82, ${breathe.toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(beamX, 0);
         ctx.lineTo(beamX + 110, 0);
@@ -918,14 +1126,16 @@ export function drawBackground(
         ctx.fill();
       }
       ctx.restore();
-    } else if (mapId === 'graveyard' || mapId === 'swamp' || mapId === 'abyss') {
-      // Slow parallax mist / cosmic nebula bands
+    } else if (mapId === 'graveyard' || mapId === 'swamp' || mapId === 'abyss' || mapId === 'blood_forest') {
+      // Slow parallax mist / cosmic nebula / crimson canopy haze bands
       const mistColor =
         mapId === 'swamp'
           ? 'rgba(74, 222, 128, 0.045)'
           : mapId === 'abyss'
             ? 'rgba(168, 85, 247, 0.055)'
-            : 'rgba(180, 176, 210, 0.042)';
+            : mapId === 'blood_forest'
+              ? 'rgba(225, 29, 72, 0.052)'
+              : 'rgba(180, 176, 210, 0.042)';
       ctx.fillStyle = mistColor;
       for (let f = 0; f < 4; f++) {
         const fy = posMod(f * (height * 0.27) + Math.sin(time * 0.35 + f) * 26, height + 120) - 60;
@@ -937,8 +1147,12 @@ export function drawBackground(
     }
   }
 
-  // 3B) Animated biome weather motes (Embers / 2-layer Snow / Spores / Candle Dust / Stars)
-  const moteCount = reducedParticles ? 10 : mapId === 'glacier' || mapId === 'abyss' ? 36 : 26;
+  // 3B) Animated biome weather motes (Embers / 2-layer Snow / Spores / Candle Dust / Stars / Blood Petals / Sea Bubbles)
+  const moteCount = reducedParticles
+    ? 10
+    : mapId === 'glacier' || mapId === 'abyss' || mapId === 'blood_forest' || mapId === 'sunken_ruins'
+      ? 34
+      : 26;
   const moteColor =
     mapId === 'volcano'
       ? '#fb923c'
@@ -954,7 +1168,11 @@ export function drawBackground(
                 ? '#fde68a'
                 : mapId === 'citadel'
                   ? '#7dd3fc'
-                  : '#c4b5fd';
+                  : mapId === 'blood_forest'
+                    ? '#fb7185'
+                    : mapId === 'sunken_ruins'
+                      ? '#5eead4'
+                      : '#c4b5fd';
 
   for (let m = 0; m < moteCount; m++) {
     const seedX = tileHash(m, 11, 7) * width;
@@ -985,6 +1203,18 @@ export function drawBackground(
       const drop = isNear ? 88 : 52;
       driftX = posMod(seedX + time * 18 - camX * parallax, width);
       driftY = posMod(seedY + time * drop - camY * parallax, height);
+    } else if (mapId === 'blood_forest') {
+      // Drifting crimson forest petals swaying downward
+      const sway = Math.sin(time * 2.1 + m * 1.3) * (isNear ? 22 : 12);
+      const fall = isNear ? 32 : 18;
+      driftX = posMod(seedX + time * (isNear ? 16 : 9) + sway - camX * parallax, width);
+      driftY = posMod(seedY + time * fall - camY * parallax, height);
+    } else if (mapId === 'sunken_ruins') {
+      // Rising abyssal sea bubbles & bioluminescent plankton
+      const rise = isNear ? 34 : 18;
+      const wobble = Math.sin(time * 2.6 + m * 1.7) * (isNear ? 12 : 7);
+      driftX = posMod(seedX + wobble - camX * parallax, width);
+      driftY = posMod(seedY - time * rise - camY * parallax, height);
     } else {
       driftX = posMod(seedX + Math.sin(time * 1.4 + m) * 26 - camX * parallax, width);
       driftY = posMod(seedY - time * (16 + (m % 5) * 5) - camY * parallax, height);
@@ -1002,10 +1232,26 @@ export function drawBackground(
           ? '#67e8f9'
           : mapId === 'volcano' && isNear
             ? '#fde047'
-            : moteColor;
+            : mapId === 'blood_forest' && m % 3 === 0
+              ? '#e11d48'
+              : mapId === 'sunken_ruins' && m % 3 === 0
+                ? '#ccfbf1'
+                : moteColor;
 
     const sz = isNear ? 3 : 2;
-    ctx.fillRect(Math.round(driftX), Math.round(driftY), sz, sz);
+    if (mapId === 'blood_forest' && isNear) {
+      // Slightly elongated falling ruby petal
+      ctx.fillRect(Math.round(driftX), Math.round(driftY), 4, 2);
+    } else if (mapId === 'sunken_ruins' && isNear) {
+      // Hollow underwater bubble glint
+      ctx.strokeStyle = '#99f6e4';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(Math.round(driftX), Math.round(driftY), 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillRect(Math.round(driftX), Math.round(driftY), sz, sz);
+    }
     if (mapId === 'volcano' && isNear) {
       ctx.globalAlpha = alpha * 0.35;
       ctx.fillRect(Math.round(driftX), Math.round(driftY + 3), 2, 4);

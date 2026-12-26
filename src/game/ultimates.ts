@@ -378,6 +378,89 @@ export function triggerUltimate(eng: EngineState): boolean {
       prevY = e.y;
     }
     spawnParticles(eng, p.x, p.y, "#fde047", 24, 240);
+  } else if (charId === "draven") {
+    p.invulnTimer = Math.max(p.invulnTimer, 1.8);
+    const pullRadius = 420;
+    for (const e of eng.enemies) {
+      if (e.hp <= 0 || e.isBoss) continue;
+      const dx = p.x - e.x;
+      const dy = p.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 48 && d <= pullRadius) {
+        const pull = Math.min(d - 44, (1 - d / pullRadius) * 190 + 65);
+        e.x += (dx / d) * pull;
+        e.y += (dy / d) * pull;
+        e.slowTimer = Math.max(e.slowTimer, 2.5);
+      }
+    }
+    eng.visualEffects.push({
+      kind: "explosion",
+      x: p.x,
+      y: p.y,
+      radius: 340,
+      style: "arcane",
+      evolved: true,
+      life: 0.48,
+      maxLife: 0.48,
+    });
+    spawnParticles(eng, p.x, p.y, "#a855f7", 34, 270);
+    damageRadius(p.x, p.y, 340, Math.round(baseDmg * 1.25), 0, 2.5);
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI * 2 * i) / 6;
+      eng.projectiles.push(
+        new Projectile({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(a) * 290,
+          vy: Math.sin(a) * 290,
+          radius: 15,
+          damage: 135,
+          pierce: 5,
+          life: 2.2,
+          spin: 8,
+          color: i % 2 === 0 ? "#c084fc" : "#9333ea",
+          weaponId: "void_orb",
+          aoeRadius: 115,
+          gravityPull: 185,
+          evolved: true,
+        }),
+      );
+    }
+  } else if (charId === "isolde") {
+    p.furyBuffTimer = Math.max(p.furyBuffTimer, 5.0);
+    p.invulnTimer = Math.max(p.invulnTimer, 1.4);
+    if (!noHeal) p.healWithShield(Math.round(p.maxHp * 0.18));
+    eng.visualEffects.push({
+      kind: "explosion",
+      x: p.x,
+      y: p.y,
+      radius: 260,
+      style: "blood",
+      evolved: true,
+      life: 0.36,
+      maxLife: 0.36,
+    });
+    spawnParticles(eng, p.x, p.y, "#f43f5e", 32, 260);
+    for (let i = 0; i < 12; i++) {
+      const a = (Math.PI * 2 * i) / 12 + 0.2;
+      eng.projectiles.push(
+        new Projectile({
+          x: p.x,
+          y: p.y,
+          vx: Math.cos(a) * 510,
+          vy: Math.sin(a) * 510,
+          radius: 15,
+          damage: 112,
+          pierce: 99,
+          life: 3.4,
+          spin: 24,
+          color: i % 2 === 0 ? "#f43f5e" : "#e11d48",
+          weaponId: "sawblade",
+          screenBounce: true,
+          evolved: true,
+        }),
+      );
+    }
   } else {
     p.furyBuffTimer = Math.max(p.furyBuffTimer, 3.0);
     p.invulnTimer = Math.max(p.invulnTimer, 0.8);

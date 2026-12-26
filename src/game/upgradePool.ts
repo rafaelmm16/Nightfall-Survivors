@@ -235,6 +235,11 @@ export function pickBestAutoUpgradeIndex(choices: UpgradeChoice[]): number {
   return bestIdx;
 }
 
+export function pickRandomUpgradeIndex(choices: UpgradeChoice[], rng: () => number = Math.random): number {
+  if (choices.length <= 1) return 0;
+  return Math.min(choices.length - 1, Math.max(0, Math.floor(rng() * choices.length)));
+}
+
 export function buildChestReward(
   eng: EngineState,
   unlockedWeapons: WeaponId[],

@@ -331,7 +331,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
                 ? 'rgba(245, 158, 11, 0.36)'
                 : eng.mapId === 'citadel'
                   ? 'rgba(56, 189, 248, 0.38)'
-                  : 'rgba(125, 112, 97, 0.24)';
+                  : eng.mapId === 'blood_forest'
+                    ? 'rgba(225, 29, 72, 0.36)'
+                    : eng.mapId === 'sunken_ruins'
+                      ? 'rgba(20, 184, 166, 0.36)'
+                      : 'rgba(125, 112, 97, 0.24)';
 
   const landmarkColor =
     eng.mapId === 'volcano'
@@ -348,7 +352,11 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
                 ? 'rgba(251, 191, 36, 0.85)'
                 : eng.mapId === 'citadel'
                   ? 'rgba(56, 189, 248, 0.88)'
-                  : 'rgba(156, 122, 67, 0.65)';
+                  : eng.mapId === 'blood_forest'
+                    ? 'rgba(251, 113, 133, 0.85)'
+                    : eng.mapId === 'sunken_ruins'
+                      ? 'rgba(45, 212, 191, 0.86)'
+                      : 'rgba(156, 122, 67, 0.65)';
 
   // Draw road grid lines directly in O(rows + cols) instead of O(rows * cols) per-tile fillRects
   ctx.fillStyle = roadColor;
@@ -396,7 +404,15 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
               ? 'rgba(225, 29, 72, 0.32)'
               : z.kind === 'void_well'
                 ? 'rgba(168, 85, 247, 0.34)'
-                : 'rgba(166, 124, 196, 0.32)';
+                : z.kind === 'sandstorm'
+                  ? 'rgba(245, 158, 11, 0.32)'
+                  : z.kind === 'storm_spire'
+                    ? 'rgba(56, 189, 248, 0.34)'
+                    : z.kind === 'blood_bloom'
+                      ? 'rgba(225, 29, 72, 0.34)'
+                      : z.kind === 'tidal_surge'
+                        ? 'rgba(20, 184, 166, 0.34)'
+                        : 'rgba(166, 124, 196, 0.32)';
     ctx.beginPath();
     ctx.arc(mx, my, mr, 0, Math.PI * 2);
     ctx.fill();
@@ -452,19 +468,31 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
       pk.kind === 'freeze_all' ||
       pk.kind === 'frenzy_orb' ||
       pk.kind === 'overdrive_orb' ||
-      pk.kind === 'shield_orb'
+      pk.kind === 'shield_orb' ||
+      pk.kind === 'blood_chalice' ||
+      pk.kind === 'chrono_orb' ||
+      pk.kind === 'golden_nova'
     ) {
       ctx.fillStyle =
-        pk.kind === 'nuke'
+        pk.kind === 'nuke' || pk.kind === 'golden_nova'
           ? '#fde047'
-          : pk.kind === 'freeze_all' || pk.kind === 'shield_orb'
-            ? '#38bdf8'
-            : pk.kind === 'overdrive_orb'
-              ? '#e879f9'
-              : '#fb923c';
+          : pk.kind === 'blood_chalice'
+            ? '#f43f5e'
+            : pk.kind === 'chrono_orb'
+              ? '#67e8f9'
+              : pk.kind === 'freeze_all' || pk.kind === 'shield_orb'
+                ? '#38bdf8'
+                : pk.kind === 'overdrive_orb'
+                  ? '#e879f9'
+                  : '#fb923c';
       ctx.beginPath();
-      ctx.arc(mx, my, 2.4, 0, Math.PI * 2);
+      ctx.arc(mx, my, pk.kind === 'blood_chalice' || pk.kind === 'chrono_orb' || pk.kind === 'golden_nova' ? 2.8 : 2.4, 0, Math.PI * 2);
       ctx.fill();
+      if (pk.kind === 'blood_chalice' || pk.kind === 'chrono_orb' || pk.kind === 'golden_nova') {
+        ctx.strokeStyle = '#ebe2d0';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
     }
   }
 

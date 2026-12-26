@@ -598,13 +598,16 @@ export function updateDestructibles(
       spawnParticles(eng, d.x, d.y, d.kind === "urn" ? "#cbd5e1" : "#d97706", 10, 140);
       const roll = Math.random();
       const noHeal = (eng.curses || []).includes("no_heal");
-      if (roll < 0.44 || (roll < 0.62 && noHeal)) eng.pickups.push(new Pickup(d.x, d.y, "gold", 16));
-      else if (roll < 0.62) eng.pickups.push(new Pickup(d.x, d.y, "heal", 30));
-      else if (roll < 0.72) eng.pickups.push(new Pickup(d.x, d.y, "magnet", 1));
-      else if (roll < 0.80) eng.pickups.push(new Pickup(d.x, d.y, "shield_orb", 1));
-      else if (roll < 0.87) eng.pickups.push(new Pickup(d.x, d.y, "overdrive_orb", 1));
-      else if (roll < 0.92) eng.pickups.push(new Pickup(d.x, d.y, "freeze_all", 1));
-      else if (roll < 0.97) eng.pickups.push(new Pickup(d.x, d.y, "frenzy_orb", 1));
+      if (roll < 0.40 || (roll < 0.56 && noHeal)) eng.pickups.push(new Pickup(d.x, d.y, "gold", 16));
+      else if (roll < 0.56) eng.pickups.push(new Pickup(d.x, d.y, "heal", 30));
+      else if (roll < 0.65) eng.pickups.push(new Pickup(d.x, d.y, "magnet", 1));
+      else if (roll < 0.73) eng.pickups.push(new Pickup(d.x, d.y, "shield_orb", 1));
+      else if (roll < 0.80) eng.pickups.push(new Pickup(d.x, d.y, "overdrive_orb", 1));
+      else if (roll < 0.85) eng.pickups.push(new Pickup(d.x, d.y, "freeze_all", 1));
+      else if (roll < 0.90) eng.pickups.push(new Pickup(d.x, d.y, "frenzy_orb", 1));
+      else if (roll < 0.935) eng.pickups.push(new Pickup(d.x, d.y, "blood_chalice", 1));
+      else if (roll < 0.965) eng.pickups.push(new Pickup(d.x, d.y, "chrono_orb", 1));
+      else if (roll < 0.985) eng.pickups.push(new Pickup(d.x, d.y, "golden_nova", 1));
       else eng.pickups.push(new Pickup(d.x, d.y, "nuke", 1));
     }
   }
@@ -881,13 +884,22 @@ export function updateBiomeZones(
                   ? "sandstorm"
                   : eng.mapId === "citadel"
                     ? "storm_spire"
-                    : "spirit";
+                    : eng.mapId === "blood_forest"
+                      ? "blood_bloom"
+                      : eng.mapId === "sunken_ruins"
+                        ? "tidal_surge"
+                        : "spirit";
     eng.biomeZones.push({
       id: `bz_${Math.floor(eng.elapsed * 10)}_${Math.random().toString(36).slice(2, 6)}`,
       kind,
       x: p.x + Math.cos(ang) * dist,
       y: p.y + Math.sin(ang) * dist,
-      radius: kind === "void_well" || kind === "sandstorm" ? 88 : 78,
+      radius:
+        kind === "void_well" || kind === "sandstorm" || kind === "tidal_surge"
+          ? 88
+          : kind === "blood_bloom"
+            ? 82
+            : 78,
       life: 14,
       maxLife: 14,
     });
@@ -928,6 +940,26 @@ export function updateBiomeZones(
       } else if (z.kind === "storm_spire") {
         // Voltaic conduit: rapidly charges Ultimate while fighting inside the spire
         eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + dt * 5.5);
+      } else if (z.kind === "blood_bloom") {
+        // Sanguine floral altar: grants Fury + small heal/shield pulse unless no_heal curse is active
+        p.furyBuffTimer = Math.max(p.furyBuffTimer, 0.5);
+        if (!(eng.curses || []).includes("no_heal")) {
+          const healAmt = dt * 5.0;
+          const missing = Math.max(0, p.maxHp - p.hp);
+          const toHp = Math.min(missing, healAmt);
+          p.hp += toHp;
+          const overflow = healAmt - toHp;
+          if (overflow > 0) {
+            const maxShield = Math.round(p.maxHp * 0.35);
+            if (p.shield < maxShield) {
+              p.shield = Math.min(maxShield, p.shield + overflow * 1.1);
+            }
+          }
+        }
+      } else if (z.kind === "tidal_surge") {
+        // Abyssal current: accelerates player dash cooldown & charges Ultimate
+        if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt * 1.5);
+        eng.ultCharge = Math.min(100, (eng.ultCharge ?? 0) + dt * 4.0);
       }
     }
 
@@ -982,6 +1014,21 @@ export function updateBiomeZones(
         } else if (z.kind === "storm_spire") {
           e.slowTimer = Math.max(e.slowTimer, 1.1);
           if (Math.random() < dt * 2.8) damageEnemyFn(e, 24, "thunder_bell");
+        } else if (z.kind === "blood_bloom") {
+          // Weakens & drains enemies inside with crimson floral thorns
+          e.slowTimer = Math.max(e.slowTimer, 1.2);
+          e.burnTimer = Math.max(e.burnTimer, 1.5);
+          if (Math.random() < dt * 2.5) damageEnemyFn(e, 22, "blood_lance");
+        } else if (z.kind === "tidal_surge") {
+          // Slows enemies inside with hydro undertow & pulses abyssal damage
+          e.slowTimer = Math.max(e.slowTimer, 2.2);
+          if (!e.isBoss && d > 10) {
+            const nx = dx / d;
+            const ny = dy / d;
+            e.x += (nx * 18 + ny * 46) * dt;
+            e.y += (ny * 18 - nx * 46) * dt;
+          }
+          if (Math.random() < dt * 2.4) damageEnemyFn(e, 19, "abyssal_storm");
         } else if (z.kind === "spirit") {
           if (Math.random() < dt * 2.2) damageEnemyFn(e, 15, "aura");
         }

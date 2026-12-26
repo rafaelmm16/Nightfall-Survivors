@@ -24,7 +24,15 @@ import {
 } from 'lucide-react';
 import { gameAudio, MUSIC_TRACKS, MusicTrackId } from '@/game/audio';
 import { getStorageDiagnostics } from '@/game/storage';
-import { formatTime, GameSettings, HighScore, MetaProgress, RunHistoryEntry } from '@/game/types';
+import {
+  AutoPickMode,
+  formatTime,
+  GameSettings,
+  HighScore,
+  MetaProgress,
+  resolveAutoPickMode,
+  RunHistoryEntry,
+} from '@/game/types';
 import { GameIcon } from '../GameIcon';
 
 export function SettingsTab({
@@ -209,24 +217,39 @@ export function SettingsTab({
         <div className="shop-card">
           <div className="shop-name">
             <Sparkles size={15} />
-            <span>Auto-Escolher Dádivas (6/6)</span>
+            <span>Auto-Escolher Dádivas &amp; Baús</span>
           </div>
           <div className="shop-desc">
-            Após preencher todos os 6 slots de armas e 6 de passivos, escolhe automaticamente fusões, evoluções e melhorias ao subir de nível.
+            Escolha entre seleção manual, automática após 6/6 slots, automática em tudo (inteligente) ou <strong>tudo automático e aleatório</strong> (dádivas e baús sem pausar).
           </div>
-          <button
-            type="button"
-            className={`shop-buy-btn ${settings.autoPickFullSlots ? 'can-buy' : 'toggle-off'}`}
-            onClick={() => onUpdateSettings?.({ autoPickFullSlots: !settings.autoPickFullSlots })}
-          >
-            {settings.autoPickFullSlots ? (
-              <>
-                <Check size={12} /> ATIVADO
-              </>
-            ) : (
-              'DESATIVADO'
-            )}
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {(
+              [
+                { id: 'off', label: 'Manual' },
+                { id: 'full_slots_smart', label: 'Auto 6/6' },
+                { id: 'all_smart', label: 'Auto Tudo' },
+                { id: 'all_random', label: 'Tudo Aleatório' },
+              ] as Array<{ id: AutoPickMode; label: string }>
+            ).map((opt) => {
+              const active = resolveAutoPickMode(settings) === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`shop-buy-btn ${active ? 'can-buy' : 'toggle-off'}`}
+                  style={{ flex: '1 1 46%', padding: '6px 8px', fontSize: 11 }}
+                  onClick={() =>
+                    onUpdateSettings?.({
+                      autoPickMode: opt.id,
+                      autoPickFullSlots: opt.id !== 'off',
+                    })
+                  }
+                >
+                  {active && <Check size={12} />} {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="shop-card">

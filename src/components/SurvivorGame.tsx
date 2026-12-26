@@ -26,6 +26,7 @@ import {
   createInitialEngineState,
   getMerchantRerollCost,
   pickBestAutoUpgradeIndex,
+  pickRandomUpgradeIndex,
   purchaseMerchantOffer,
   rerollMerchantOffers,
   spawnEnemy,
@@ -40,6 +41,7 @@ import { renderGame } from '@/game/renderer';
 import { PixiVfxOverlay } from '@/game/render/pixiOverlay';
 import { getTodayKey } from '@/game/storage';
 import {
+  AutoPickMode,
   ChestReward,
   DEFAULT_SETTINGS,
   EngineState,
@@ -48,6 +50,7 @@ import {
   HudSnapshot,
   MerchantOffer,
   MerchantOfferId,
+  resolveAutoPickMode,
   UpgradeChoice,
 } from '@/game/types';
 import { useGameInput } from '@/hooks/useGameInput';
@@ -75,6 +78,7 @@ export default function SurvivorGame() {
     setSelectedMapId,
     selectedCurses,
     toggleCurse,
+    setSelectedCurses,
     selectedArcana,
     setSelectedArcana,
     rerollsLeft,
@@ -587,45 +591,55 @@ export default function SurvivorGame() {
     if (triggerDash(engRef.current)) syncHud(null);
   }, [syncHud]);
 
+  const applyChestReward = useCallback(
+    (reward: ChestReward, preserveJoystick = false) => {
+      const eng = engRef.current;
+      const p = eng.player;
+      eng.state = 'playing';
+      if (p) {
+        if (!(eng.curses || []).includes('no_heal')) {
+          p.hp = Math.min(p.maxHp, p.hp + reward.heal);
+        }
+        p.gold += reward.gold;
+        handleDailyProgress({ gold: reward.gold });
+        const allowInf = eng.mode === 'infinite';
+        for (const item of reward.items) {
+          if (item.kind === 'weapon' && item.itemId) {
+            const wId = item.itemId as WeaponId;
+            if (item.fusionConsume) {
+              for (const oldId of item.fusionConsume) {
+                delete p.weapons[oldId];
+              }
+              p.addWeapon(wId, true);
+              p.evolveWeapon(wId);
+              incrementTotalEvos();
+            } else if (item.isEvolution) {
+              p.evolveWeapon(wId);
+              incrementTotalEvos();
+            } else {
+              p.addWeapon(wId, allowInf || Boolean(p.weapons[wId]?.evolved));
+            }
+          } else if (item.kind === 'passive' && item.itemId) {
+            p.addPassive(item.itemId as HudSnapshot['passives'][number]['id'], allowInf);
+          }
+        }
+        gameAudio.playLevelUp();
+      }
+      setChestReward(null);
+      if (!preserveJoystick) clearTransientInputs();
+      setGameState('playing');
+      syncHud(null);
+    },
+    [clearTransientInputs, handleDailyProgress, incrementTotalEvos, syncHud]
+  );
+  const applyChestRewardRef = useRef(applyChestReward);
+  applyChestRewardRef.current = applyChestReward;
+
   const collectChestModal = useCallback(() => {
     const eng = engRef.current;
-    const p = eng.player;
     if (eng.state !== 'chest' || !chestReward) return;
-    eng.state = 'playing';
-    if (p) {
-      if (!(eng.curses || []).includes('no_heal')) {
-        p.hp = Math.min(p.maxHp, p.hp + chestReward.heal);
-      }
-      p.gold += chestReward.gold;
-      handleDailyProgress({ gold: chestReward.gold });
-      const allowInf = eng.mode === 'infinite';
-      for (const item of chestReward.items) {
-        if (item.kind === 'weapon' && item.itemId) {
-          const wId = item.itemId as WeaponId;
-          if (item.fusionConsume) {
-            for (const oldId of item.fusionConsume) {
-              delete p.weapons[oldId];
-            }
-            p.addWeapon(wId, true);
-            p.evolveWeapon(wId);
-            incrementTotalEvos();
-          } else if (item.isEvolution) {
-            p.evolveWeapon(wId);
-            incrementTotalEvos();
-          } else {
-            p.addWeapon(wId, allowInf || Boolean(p.weapons[wId]?.evolved));
-          }
-        } else if (item.kind === 'passive' && item.itemId) {
-          p.addPassive(item.itemId as HudSnapshot['passives'][number]['id'], allowInf);
-        }
-      }
-      gameAudio.playLevelUp();
-    }
-    setChestReward(null);
-    clearTransientInputs();
-    setGameState('playing');
-    syncHud(null);
-  }, [chestReward, clearTransientInputs, handleDailyProgress, incrementTotalEvos, syncHud]);
+    applyChestReward(chestReward, false);
+  }, [applyChestReward, chestReward]);
 
   const skipChestModal = useCallback(() => {
     if (engRef.current.state !== 'chest') return;
@@ -885,17 +899,32 @@ export default function SurvivorGame() {
           onLevelUp: (choices) => {
             const engNow = engRef.current;
             const pl = engNow.player;
+            const autoMode = resolveAutoPickMode(engNow.settings);
             const fullSlots =
               Boolean(pl) &&
               Object.keys(pl!.weapons).length >= 6 &&
               Object.keys(pl!.passives).length >= 6;
-            if (engNow.settings?.autoPickFullSlots && fullSlots && choices.length > 0) {
-              const bestIdx = pickBestAutoUpgradeIndex(choices);
-              const picked = choices[bestIdx];
-              applyUpgradeChoiceRef.current(bestIdx, true);
+            const shouldAutoPick =
+              choices.length > 0 &&
+              (autoMode === 'all_random' ||
+                autoMode === 'all_smart' ||
+                (autoMode === 'full_slots_smart' && fullSlots));
+            if (shouldAutoPick) {
+              const pickedIdx =
+                autoMode === 'all_random'
+                  ? pickRandomUpgradeIndex(choices)
+                  : pickBestAutoUpgradeIndex(choices);
+              const picked = choices[pickedIdx];
+              applyUpgradeChoiceRef.current(pickedIdx, true);
               if (pl && engNow.floatingTexts.length < 40) {
                 engNow.floatingTexts.push(
-                  new FloatingText(pl.x, pl.y - 34, `⚡ AUTO: ${picked.name}`, '#fde047', 14)
+                  new FloatingText(
+                    pl.x,
+                    pl.y - 34,
+                    autoMode === 'all_random' ? `🎲 ALEATÓRIO: ${picked.name}` : `⚡ AUTO: ${picked.name}`,
+                    autoMode === 'all_random' ? '#e879f9' : '#fde047',
+                    14
+                  )
                 );
               }
               return;
@@ -905,6 +934,18 @@ export default function SurvivorGame() {
             setGameState('levelup');
           },
           onChestOpen: (reward) => {
+            const engNow = engRef.current;
+            const pl = engNow.player;
+            const autoMode = resolveAutoPickMode(engNow.settings);
+            if (autoMode === 'all_smart' || autoMode === 'all_random') {
+              applyChestRewardRef.current(reward, true);
+              if (pl && engNow.floatingTexts.length < 40) {
+                engNow.floatingTexts.push(
+                  new FloatingText(pl.x, pl.y - 42, `🎁 BAÚ AUTO: ${reward.title}`, '#fde047', 15)
+                );
+              }
+              return;
+            }
             setChestReward(reward);
             setGameState('chest');
           },
@@ -1056,6 +1097,7 @@ export default function SurvivorGame() {
           runHistory={runHistory}
           selectedCurses={selectedCurses}
           onToggleCurse={toggleCurse}
+          onSetCurses={setSelectedCurses}
           selectedArcana={selectedArcana}
           onSelectArcana={setSelectedArcana}
           onStartGame={handleStartCurrentRun}
@@ -1106,19 +1148,25 @@ export default function SurvivorGame() {
           adRerollsLeft={areRewardedAdsAvailable() ? adRerollsLeft : 0}
           adBusy={adBusy}
           banishesLeft={banishesLeft}
-          autoPickFullSlots={Boolean(meta.settings?.autoPickFullSlots)}
+          autoPickMode={resolveAutoPickMode(meta.settings)}
           onSelect={applyUpgradeChoice}
           onReroll={rerollUpgradeChoices}
           onAdReroll={handleAdReroll}
           onBanish={banishUpgradeChoice}
           onBuyPotion={buyLevelUpPotion}
-          onEnableAutoPick={() => {
-            const patch = { autoPickFullSlots: true };
+          onSetAutoPickMode={(nextMode: AutoPickMode) => {
+            const patch = {
+              autoPickMode: nextMode,
+              autoPickFullSlots: nextMode !== 'off',
+            };
             updateSettings(patch);
             engRef.current.settings = { ...DEFAULT_SETTINGS, ...metaRef.current.settings, ...patch };
-            if (upgradeChoices.length > 0) {
-              const bestIdx = pickBestAutoUpgradeIndex(upgradeChoices);
-              applyUpgradeChoice(bestIdx);
+            if (nextMode !== 'off' && upgradeChoices.length > 0) {
+              const idx =
+                nextMode === 'all_random'
+                  ? pickRandomUpgradeIndex(upgradeChoices)
+                  : pickBestAutoUpgradeIndex(upgradeChoices);
+              applyUpgradeChoice(idx);
             }
           }}
         />
