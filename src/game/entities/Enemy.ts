@@ -13,6 +13,7 @@ export class Enemy {
   public xp: number;
   public isBoss: boolean;
   public isMiniBoss = false;
+  public isBounty = false;
   public enraged = false;
   public dead = false;
   public affix?: 'swift' | 'vampiric' | 'explosive';

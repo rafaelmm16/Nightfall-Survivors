@@ -561,10 +561,28 @@ export function ControlsTab() {
         <div className="shop-card">
           <div className="shop-name">
             <Crown size={15} />
-            <span>Mercador Errante & Chefe Final</span>
+            <span>Mercador Errante &amp; Chefe Final</span>
           </div>
           <div className="shop-desc">
             Procure o <strong>Mercador Errante</strong> no mapa para relíquias exclusivas da partida. No modo Caçada (10m), vença o <strong>Senhor do Eclipse</strong> em 3 fases.
+          </div>
+        </div>
+        <div className="shop-card">
+          <div className="shop-name">
+            <Flame size={15} />
+            <span>Relíquias Voláteis (Reação em Cadeia)</span>
+          </div>
+          <div className="shop-desc">
+            Acerte ou dê <strong>Dash</strong> em <strong>Pólvora Rúnica</strong>, <strong>Cristais Criogênicos</strong>, <strong>Bobinas Voltaicas</strong> e <strong>Minas do Vazio</strong> espalhadas no mapa para detonar hordas e disparar <strong>Reações em Cadeia</strong> com ouro e carga de Especial extras!
+          </div>
+        </div>
+        <div className="shop-card">
+          <div className="shop-name">
+            <Award size={15} />
+            <span>Alvos Procurados (Jackpot Dourado)</span>
+          </div>
+          <div className="shop-desc">
+            Durante a caçada, um <strong>Alvo Procurado</strong> coroado aparece com contagem regressiva. Abata-o antes que escape para explodir uma chuva de moedas, XP épico, +22% de Especial e um Orbe Raro garantido!
           </div>
         </div>
       </div>

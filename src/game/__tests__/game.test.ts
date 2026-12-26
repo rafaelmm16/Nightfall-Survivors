@@ -6,6 +6,14 @@ import {
   recordAdaptiveRevival,
   updateAdaptiveDifficulty,
 } from '../adaptiveDifficulty';
+import {
+  detonateVolatileTrap,
+  handleBountyDefeated,
+  spawnBountyTarget,
+  spawnVolatileTrap,
+  updateBountyContract,
+  updateVolatileTraps,
+} from '../worldEvents';
 import { MUSIC_TRACKS, SoundEngine } from '../audio';
 import { DEFAULT_SETTINGS } from '../types';
 import {
@@ -1571,5 +1579,86 @@ describe('Survivor Game Core Logic', () => {
     const boss = spawnBiomeBoss(eng, 1280, 720, 1);
     expect(boss.type.id).toBe('boss_dragon');
     expect(eng.enemies.length).toBeGreaterThanOrEqual(4); // boss + escort guards
+  });
+
+  it('triggers volatile elemental traps, domino chain reactions, and golden bounty jackpots', () => {
+    const eng = createInitialEngineState('normal', 'timed', 'graveyard');
+    const p = new Player(CHARACTERS[0], {});
+    eng.player = p;
+    eng.state = 'playing';
+
+    // 1) Fire Keg + nearby Frost Crystal -> chain detonation ×2
+    const keg = spawnVolatileTrap(eng, p, 'fire_keg', { x: 100, y: 0 });
+    const crystal = spawnVolatileTrap(eng, p, 'frost_crystal', { x: 220, y: 0 });
+    const foe1 = new Enemy(ENEMY_TYPES.skeleton, 130, 0, 10, 1, 1);
+    const foe2 = new Enemy(ENEMY_TYPES.skeleton, 240, 0, 10, 1, 1);
+    eng.enemies.push(foe1, foe2);
+
+    let hits = 0;
+    const mockDmg = (e: Enemy, dmg: number) => {
+      e.hp -= dmg;
+      hits++;
+    };
+
+    // Trigger keg via player dash
+    p.x = 100;
+    p.y = 0;
+    p.dashTimer = 0.2;
+    updateVolatileTraps(eng, p, 0.05, mockDmg);
+    expect(hits).toBeGreaterThan(0);
+    expect(foe1.burnTimer).toBeGreaterThan(0);
+    expect(crystal.primedTimer).toBeDefined();
+    expect(crystal.chainDepth).toBe(2);
+
+    // Advance timer -> primed Frost Crystal detonates as Chain ×2
+    p.dashTimer = 0;
+    updateVolatileTraps(eng, p, 0.2, mockDmg);
+    expect(eng.volatileTraps?.length).toBe(0);
+    expect(foe2.slowTimer).toBeGreaterThan(0);
+    expect(eng.projectiles.some((pr) => pr.weaponId === 'frost')).toBe(true);
+    expect(eng.pickups.filter((pk) => pk.kind === 'gold').length).toBeGreaterThanOrEqual(4);
+    expect(eng.bannerText).toContain('REAÇÃO EM CADEIA ×2');
+    expect(keg.kind).toBe('fire_keg');
+
+    // 2) Storm Coil resets dash cooldown & charges ult; Void Mine pulls enemies inward
+    p.dashCooldown = 3.5;
+    eng.ultCharge = 20;
+    const coil = spawnVolatileTrap(eng, p, 'storm_coil', { x: 0, y: 0 });
+    detonateVolatileTrap(eng, coil, mockDmg, 1);
+    expect(p.dashCooldown).toBe(0);
+    expect(eng.ultCharge).toBeGreaterThanOrEqual(35);
+
+    const farFoe = new Enemy(ENEMY_TYPES.zombie, 180, 0, 2, 1, 1);
+    eng.enemies = [farFoe];
+    const mine = spawnVolatileTrap(eng, p, 'void_mine', { x: 0, y: 0 });
+    detonateVolatileTrap(eng, mine, mockDmg, 1);
+    expect(farFoe.x).toBeLessThan(100);
+
+    // 3) Golden Bounty Contract: spawn -> defeat triggers jackpot fountain; expiration cleans up
+    eng.enemies = [];
+    eng.pickups = [];
+    eng.ultCharge = 10;
+    eng.comboCount = 5;
+    const bountyFoe = spawnBountyTarget(eng, 1280, 720);
+    expect(bountyFoe).not.toBeNull();
+    expect(bountyFoe!.isBounty).toBe(true);
+    expect(eng.bounty).not.toBeNull();
+
+    handleBountyDefeated(eng, bountyFoe!);
+    expect(eng.bounty).toBeNull();
+    expect(eng.pickups.filter((pk) => pk.kind === 'gold').length).toBeGreaterThanOrEqual(10);
+    expect(eng.pickups.filter((pk) => pk.kind === 'xp_purple').length).toBeGreaterThanOrEqual(5);
+    expect(
+      eng.pickups.some((pk) => ['overdrive_orb', 'frenzy_orb', 'shield_orb', 'nuke'].includes(pk.kind)),
+    ).toBe(true);
+    expect(eng.ultCharge).toBeGreaterThanOrEqual(32);
+    expect(eng.comboCount).toBeGreaterThanOrEqual(20);
+
+    // Bounty escape when timer expires
+    eng.enemies = [];
+    const escapedFoe = spawnBountyTarget(eng, 1280, 720)!;
+    updateBountyContract(eng, 1280, 720, 30);
+    expect(eng.bounty).toBeNull();
+    expect(escapedFoe.dead).toBe(true);
   });
 });

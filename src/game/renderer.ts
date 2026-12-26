@@ -200,6 +200,54 @@ export function renderGame(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElem
         ctx.stroke();
         ctx.restore();
       }
+      if (e.isBounty && eng.bounty) {
+        const ex = e.x - camX;
+        const ey = e.y - camY;
+        const timeRatio = Math.max(0, Math.min(1, eng.bounty.timeLeft / Math.max(1, eng.bounty.duration)));
+        ctx.save();
+        // Rotating golden hunter crosshair
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(eng.elapsed * 1.4);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.2;
+        for (let k = 0; k < 4; k++) {
+          const a = (Math.PI * k) / 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * (e.radius + 9), Math.sin(a) * (e.radius + 9));
+          ctx.lineTo(Math.cos(a) * (e.radius + 17), Math.sin(a) * (e.radius + 17));
+          ctx.stroke();
+        }
+        ctx.restore();
+        // Draining golden bounty countdown arc
+        ctx.strokeStyle = 'rgba(20, 15, 10, 0.75)';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.arc(ex, ey, e.radius + 11, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = timeRatio < 0.25 ? '#f43f5e' : '#fbbf24';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(ex, ey, e.radius + 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * timeRatio);
+        ctx.stroke();
+        // Floating golden crown silhouette above target
+        const crownY = ey - e.radius - 23 + Math.sin(eng.elapsed * 6) * 2;
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#422006';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(ex - 8, crownY + 5);
+        ctx.lineTo(ex - 9, crownY - 4);
+        ctx.lineTo(ex - 3, crownY + 1);
+        ctx.lineTo(ex, crownY - 7);
+        ctx.lineTo(ex + 3, crownY + 1);
+        ctx.lineTo(ex + 9, crownY - 4);
+        ctx.lineTo(ex + 8, crownY + 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
       if (e.isMiniBoss && e.affix) {
         const ex = e.x - camX;
         const ey = e.y - camY;

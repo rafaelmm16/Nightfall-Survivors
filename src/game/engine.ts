@@ -61,6 +61,14 @@ import {
 import { buildChestReward, buildUpgradePool, pickBestAutoUpgradeIndex } from "./upgradePool";
 import { triggerUltimate } from "./ultimates";
 import { updateWeapons } from "./weapons";
+import {
+  detonateVolatileTrap,
+  handleBountyDefeated,
+  spawnBountyTarget,
+  spawnVolatileTrap,
+  updateBountyContract,
+  updateVolatileTraps,
+} from "./worldEvents";
 
 export {
   buildChestReward,
@@ -77,6 +85,9 @@ export {
   spawnEnemy,
   spawnParticles,
   spawnScatteredItems,
+  spawnVolatileTrap,
+  detonateVolatileTrap,
+  spawnBountyTarget,
 };
 
 export function createInitialEngineState(
@@ -124,6 +135,10 @@ export function createInitialEngineState(
     banishesLeft: 2,
     banishedIds: [],
     shrines: [],
+    volatileTraps: [],
+    nextVolatileTrapTime: 10,
+    bounty: null,
+    nextBountyTime: 48,
     destructibles: [],
     nightEvent: null,
     nextNightEventTime: 75,
@@ -905,6 +920,10 @@ export function updateEngine(
       if (eng.settings?.screenShake !== false) eng.screenShake = 12;
       eng.bannerText = "CHEFE DERROTADO! PEGUE O BAÚ!";
       eng.bannerTimer = 2.5;
+    } else if (enemy.isBounty) {
+      handleBountyDefeated(eng, enemy, (g) => {
+        if (g > 0) cb.onDailyProgress?.({ gold: g });
+      });
     } else if (enemy.isMiniBoss) {
       gameAudio.playEnemyDeath(true);
       if (enemy.affix === "explosive") {
@@ -1258,6 +1277,8 @@ export function updateEngine(
   }
 
   updateDestructibles(eng, p, dt, spawnParticles);
+  updateVolatileTraps(eng, p, dt, damageEnemy);
+  updateBountyContract(eng, viewW, viewH, dt);
   updateBiomeZones(eng, p, dt, damageEnemy);
   updateNightEvents(eng, p, dt, viewW, viewH, spawnParticles, spawnEnemy, damageEnemy);
 

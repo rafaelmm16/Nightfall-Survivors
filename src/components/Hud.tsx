@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  Crown,
   Flame,
   Heart,
   Hourglass,
@@ -503,6 +504,32 @@ export function Hud({
                   className="hud-event-bar-fill"
                   style={{
                     width: `${Math.max(0, Math.min(100, (hud.nightEvent.timeLeft / Math.max(1, hud.nightEvent.duration)) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {hud.bounty && (
+            <div
+              className={`hud-event-banner event-bounty ${hud.bounty.timeLeft <= 6 ? 'urgent' : ''}`}
+              title={`Elimine ${hud.bounty.name} antes do tempo acabar para ganhar o Jackpot Dourado!`}
+            >
+              <div className="hud-event-row">
+                <span className="hud-event-icon">
+                  <Crown size={13} />
+                </span>
+                <div className="hud-event-copy">
+                  <span className="hud-event-title">PROCURADO: {hud.bounty.name}</span>
+                  <span className="hud-event-sub">Jackpot de Ouro, XP &amp; Orbe Raro</span>
+                </div>
+                <span className="hud-event-timer">{Math.max(0, Math.ceil(hud.bounty.timeLeft))}s</span>
+              </div>
+              <div className="hud-event-bar-track">
+                <div
+                  className="hud-event-bar-fill"
+                  style={{
+                    width: `${Math.max(0, Math.min(100, hud.bounty.hpPercent))}%`,
                   }}
                 />
               </div>

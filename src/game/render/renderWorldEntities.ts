@@ -461,6 +461,166 @@ export function renderWorldEntities(
     ctx.restore();
   }
 
+  // 3b) Volatile Elemental Traps (Dash or shoot to trigger chain reactions!)
+  if (eng.volatileTraps && eng.volatileTraps.length > 0) {
+    for (const tr of eng.volatileTraps) {
+      if (tr.x < minX - 90 || tr.x > maxX + 90 || tr.y < minY - 90 || tr.y > maxY + 90) continue;
+      const tx = tr.x - camX;
+      const ty = tr.y - camY;
+      const isPrimed = tr.primedTimer !== undefined;
+      const fadeOut = Math.min(1, tr.life / 2.0);
+      const bob = Math.sin(t * 4.2 + tr.x * 0.03) * 2.2;
+
+      // Detect if any enemy is currently inside the trap's blast radius so the ring pulses "ARMED!"
+      let foesInBlast = 0;
+      const brSq = tr.blastRadius * tr.blastRadius;
+      for (let ei = 0; ei < eng.enemies.length; ei++) {
+        const foe = eng.enemies[ei];
+        if (foe.hp <= 0) continue;
+        const edx = foe.x - tr.x;
+        const edy = foe.y - tr.y;
+        if (edx * edx + edy * edy <= brSq) {
+          foesInBlast++;
+          if (foesInBlast >= 3) break;
+        }
+      }
+
+      const cfg =
+        tr.kind === 'fire_keg'
+          ? { color: '#f97316', bright: '#fde047', dark: '#5c1414', label: 'PÓLVORA RÚNICA' }
+          : tr.kind === 'frost_crystal'
+            ? { color: '#38bdf8', bright: '#e0f2fe', dark: '#0c3048', label: 'CRISTAL CRIO' }
+            : tr.kind === 'storm_coil'
+              ? { color: '#eab308', bright: '#fef9c3', dark: '#1e2c3f', label: 'BOBINA VOLTAICA' }
+              : { color: '#a855f7', bright: '#f3e8ff', dark: '#281040', label: 'MINA DO VAZIO' };
+
+      ctx.save();
+      ctx.globalAlpha = fadeOut;
+
+      // Subtle dashed blast radius indicator (brightens when enemies walk inside!)
+      const ringAlpha = isPrimed
+        ? 0.85
+        : foesInBlast > 0
+          ? 0.34 + Math.sin(t * 10) * 0.14
+          : 0.14;
+      ctx.strokeStyle = isPrimed ? '#fef08a' : cfg.color;
+      ctx.globalAlpha = fadeOut * ringAlpha;
+      ctx.lineWidth = isPrimed ? 2.4 : foesInBlast > 0 ? 1.6 : 1.1;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.arc(tx, ty, tr.blastRadius * (isPrimed ? 0.65 + (tr.primedTimer ?? 0) * 2 : 1), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Ground shadow & radiant halo
+      ctx.globalAlpha = fadeOut;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+      ctx.beginPath();
+      ctx.ellipse(tx, ty + 14, 15, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const haloR = (isPrimed ? 34 : 26) + Math.sin(t * 6) * 2.5;
+      const haloGrad = ctx.createRadialGradient(tx, ty + bob, 3, tx, ty + bob, haloR);
+      haloGrad.addColorStop(0, `${cfg.color}${isPrimed ? '88' : '44'}`);
+      haloGrad.addColorStop(1, `${cfg.color}00`);
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(tx, ty + bob, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Custom gothic silhouette per element
+      const cy = ty + bob;
+      if (tr.kind === 'fire_keg') {
+        // Iron-banded crimson keg with glowing ember fuse
+        ctx.fillStyle = cfg.dark;
+        ctx.strokeStyle = cfg.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(tx - 11, cy - 13, 22, 24, 5);
+        ctx.fill();
+        ctx.stroke();
+        // Brass bands
+        ctx.fillStyle = '#cfa34e';
+        ctx.fillRect(tx - 11, cy - 7, 22, 3);
+        ctx.fillRect(tx - 11, cy + 4, 22, 3);
+        // Burning fuse spark
+        const sparkR = 3.5 + Math.sin(t * 22) * 1.4;
+        ctx.fillStyle = cfg.bright;
+        ctx.beginPath();
+        ctx.arc(tx + 2, cy - 16, sparkR, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tr.kind === 'frost_crystal') {
+        // Faceted crystalline ice diamond
+        ctx.fillStyle = cfg.dark;
+        ctx.strokeStyle = cfg.bright;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tx, cy - 17);
+        ctx.lineTo(tx + 12, cy - 3);
+        ctx.lineTo(tx + 8, cy + 13);
+        ctx.lineTo(tx - 8, cy + 13);
+        ctx.lineTo(tx - 12, cy - 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = cfg.color;
+        ctx.beginPath();
+        ctx.moveTo(tx, cy - 12);
+        ctx.lineTo(tx + 6, cy - 2);
+        ctx.lineTo(tx, cy + 8);
+        ctx.lineTo(tx - 6, cy - 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (tr.kind === 'storm_coil') {
+        // Tesla brass spire with crackling electric halo
+        ctx.fillStyle = '#2a241f';
+        ctx.strokeStyle = '#cfa34e';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(tx - 9, cy + 5, 18, 8);
+        ctx.strokeRect(tx - 9, cy + 5, 18, 8);
+        ctx.fillStyle = cfg.dark;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.fillRect(tx - 5, cy - 10, 10, 15);
+        ctx.strokeRect(tx - 5, cy - 10, 10, 15);
+        // Glowing coil orb
+        ctx.fillStyle = cfg.bright;
+        ctx.beginPath();
+        ctx.arc(tx, cy - 13, 5 + Math.sin(t * 16) * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Swirling gravitational void sphere
+        ctx.fillStyle = '#12071f';
+        ctx.strokeStyle = cfg.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(tx, cy, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(tx, cy);
+        ctx.rotate(t * 3.4);
+        ctx.strokeStyle = cfg.bright;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 17, 6.5, 0.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (foesInBlast > 0 || isPrimed) {
+        drawWorldPlaque(
+          ctx,
+          tx,
+          cy - 25,
+          isPrimed ? 'DETONANDO!' : `${cfg.label} · ${foesInBlast >= 3 ? 'PRONTO!' : 'ATACAR'}`,
+          cfg.color,
+        );
+      }
+
+      ctx.restore();
+    }
+  }
+
   // 4) Pickups
   for (const pk of eng.pickups) {
     if (pk.x >= minX && pk.x <= maxX && pk.y >= minY && pk.y <= maxY) {

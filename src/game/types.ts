@@ -277,6 +277,34 @@ export interface HudSnapshot {
   adaptiveIntensity?: number;
   adaptiveTier?: AdaptiveTier;
   adaptiveLabel?: string;
+  bounty?: {
+    name: string;
+    timeLeft: number;
+    duration: number;
+    hpPercent: number;
+  } | null;
+}
+
+export type VolatileTrapKind = 'fire_keg' | 'frost_crystal' | 'storm_coil' | 'void_mine';
+
+export interface VolatileTrap {
+  id: string;
+  kind: VolatileTrapKind;
+  x: number;
+  y: number;
+  radius: number;
+  blastRadius: number;
+  life: number;
+  maxLife: number;
+  primedTimer?: number;
+  chainDepth?: number;
+}
+
+export interface BountyContract {
+  enemyName: string;
+  timeLeft: number;
+  duration: number;
+  rewardGold: number;
 }
 
 export type NightEventKind =
@@ -621,6 +649,10 @@ export interface EngineState {
   banishesLeft?: number;
   banishedIds?: string[];
   shrines?: MapShrine[];
+  volatileTraps?: VolatileTrap[];
+  nextVolatileTrapTime?: number;
+  bounty?: BountyContract | null;
+  nextBountyTime?: number;
   biomeZones?: BiomeZone[];
   familiarTimer?: number;
   familiarPos?: { x: number; y: number };

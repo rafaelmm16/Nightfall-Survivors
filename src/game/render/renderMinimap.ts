@@ -2,7 +2,18 @@ import { getPickupSprite } from '../sprites';
 import { EngineState } from '../types';
 import { isRoadCol, isRoadRow, tileHash } from '../worldBackground';
 
-type PointerKind = 'chest' | 'boss' | 'merchant' | 'goblin' | 'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive';
+type PointerKind =
+  | 'chest'
+  | 'boss'
+  | 'bounty'
+  | 'merchant'
+  | 'goblin'
+  | 'fury'
+  | 'heal'
+  | 'gold'
+  | 'chaos'
+  | 'magnet'
+  | 'overdrive';
 
 function getShrineColor(kind: 'fury' | 'heal' | 'gold' | 'chaos' | 'magnet' | 'overdrive'): string {
   if (kind === 'fury') return '#d96b2b';
@@ -35,7 +46,7 @@ function drawIndicatorSymbol(ctx: CanvasRenderingContext2D, kind: PointerKind, c
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  if (kind === 'boss') {
+  if (kind === 'boss' || kind === 'bounty') {
     // Crown silhouette
     ctx.beginPath();
     ctx.moveTo(-6, 4);
@@ -155,6 +166,8 @@ export function drawOffscreenIndicators(
     if (e.hp <= 0) continue;
     if (e.isBoss) {
       targets.push({ x: e.x, y: e.y, color: '#c42b39', kind: 'boss' });
+    } else if (e.isBounty) {
+      targets.push({ x: e.x, y: e.y, color: '#fde047', kind: 'bounty' });
     } else if (e.type.id === 'treasure_goblin') {
       targets.push({ x: e.x, y: e.y, color: '#e6c987', kind: 'goblin' });
     }
@@ -474,6 +487,29 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
     ctx.restore();
   }
 
+  // Volatile Elemental Traps (small glowing triangle markers)
+  for (const tr of eng.volatileTraps || []) {
+    const dx = tr.x - p.x;
+    const dy = tr.y - p.y;
+    if (Math.abs(dx) > range || Math.abs(dy) > range) continue;
+    const mx = cx + dx * scale;
+    const my = cy + dy * scale;
+    ctx.fillStyle =
+      tr.kind === 'fire_keg'
+        ? '#f97316'
+        : tr.kind === 'frost_crystal'
+          ? '#38bdf8'
+          : tr.kind === 'storm_coil'
+            ? '#fde047'
+            : '#c084fc';
+    ctx.beginPath();
+    ctx.moveTo(mx, my - 3.2);
+    ctx.lineTo(mx + 3, my + 2.4);
+    ctx.lineTo(mx - 3, my + 2.4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   // Wandering Merchant
   if (eng.merchant) {
     const dx = eng.merchant.x - p.x;
@@ -504,6 +540,14 @@ export function drawMinimap(ctx: CanvasRenderingContext2D, viewW: number, viewH:
       ctx.fill();
       ctx.strokeStyle = '#e6c987';
       ctx.lineWidth = 1.2;
+      ctx.stroke();
+    } else if (e.isBounty) {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(mx, my, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fffbeb';
+      ctx.lineWidth = 1.1;
       ctx.stroke();
     } else if (e.isMiniBoss) {
       ctx.fillStyle = '#cfa34e';

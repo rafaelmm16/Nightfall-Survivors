@@ -30,6 +30,7 @@ import {
   rerollMerchantOffers,
   spawnEnemy,
   spawnScatteredItems,
+  spawnVolatileTrap,
   triggerDash,
   triggerUltimate,
   updateEngine,
@@ -233,6 +234,19 @@ export default function SurvivorGame() {
       adaptiveIntensity: Number(getAdaptiveMultipliers(eng).intensity.toFixed(2)),
       adaptiveTier: getAdaptiveMultipliers(eng).tier,
       adaptiveLabel: getAdaptiveMultipliers(eng).label,
+      bounty: eng.bounty
+        ? (() => {
+            const bEnemy = eng.enemies.find((e) => e.isBounty && e.hp > 0);
+            return bEnemy
+              ? {
+                  name: eng.bounty.enemyName,
+                  timeLeft: eng.bounty.timeLeft,
+                  duration: eng.bounty.duration,
+                  hpPercent: Math.max(0, (bEnemy.hp / bEnemy.maxHp) * 100),
+                }
+              : null;
+          })()
+        : null,
     });
   }, []);
 
@@ -363,6 +377,9 @@ export default function SurvivorGame() {
         spawnEnemy(fresh, viewW, viewH);
       }
       spawnScatteredItems(fresh, 5, 220, 740);
+      if (fresh.player) {
+        spawnVolatileTrap(fresh, fresh.player);
+      }
 
       clearInputs();
       setUpgradeChoices([]);
